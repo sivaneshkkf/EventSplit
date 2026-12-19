@@ -660,3 +660,7 @@ Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them)
 
   The role-by-role RLS checks have not yet run against the hosted database with real user JWTs.
 - **Manual:** `npm run dev` was checked in the browser at 375 px (phone), 768 px (tablet) and 1280 px (desktop) with no horizontal overflow. The signed-in shell was checked with a stand-in session against an unreachable API, which also exercises the error states and offline sign-out.
+
+## Credits
+
+- Sign-in and register background: Poombarai village near Kodaikanal, photo by [Abhishek Prasad](https://unsplash.com/@whatsabhidoing) on [Unsplash](https://unsplash.com/photos/jxPFAa8_9o0) (Unsplash License). Stored in `public/images/login-poombarai.webp` (1000 × 1333 WebP, about 300 KB); it is not in the offline precache and is only loaded on large screens.

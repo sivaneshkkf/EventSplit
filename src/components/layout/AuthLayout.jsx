@@ -9,27 +9,76 @@ const HIGHLIGHTS = [
   'See who owes whom and settle up',
 ]
 
-/** Public layout for the auth screens: brand panel on desktop, single column on phones. */
+/** Poombarai village near Kodaikanal, by Abhishek Prasad (Unsplash License): public/images. */
+const HERO = {
+  src: '/images/login-poombarai.webp',
+  credit: 'Abhishek Prasad',
+  creditUrl: 'https://unsplash.com/@whatsabhidoing?utm_source=eventsplit&utm_medium=referral',
+  place: 'Poombarai, Kodaikanal',
+}
+
+/**
+ * Public layout for the auth screens: a photo panel on desktop, single column
+ * on phones. The photo is a CSS background on the panel, which is hidden
+ * below lg, so phones never download it.
+ */
 export function AuthLayout() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-brand-strong p-10 text-white lg:flex">
-        <div className="flex items-center gap-2 text-lg font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-white/15">ES</span>
-          EventSplit
+      <aside className="relative hidden overflow-hidden bg-brand-strong text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${HERO.src})` }}
+          role="img"
+          aria-label={`Terraced fields and houses of ${HERO.place}`}
+        />
+        {/* Brand gradient over the photo, darker at the top and bottom where the text sits. */}
+        <div
+          className="absolute inset-0 bg-linear-to-br from-brand-strong/85 via-brand-strong/45 to-accent/30"
+          aria-hidden="true"
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-black/20" aria-hidden="true" />
+
+        <div className="relative flex w-full flex-col justify-between p-10">
+          <div className="flex items-center gap-2 text-lg font-semibold">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">ES</span>
+            EventSplit
+          </div>
+          <div className="[text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
+            <p className="max-w-md text-3xl leading-tight font-semibold xl:text-4xl">{APP_TAGLINE}</p>
+            <ul className="mt-8 space-y-3 text-white/90">
+              {HIGHLIGHTS.map((text) => (
+                <li key={text} className="flex items-center gap-3">
+                  <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex items-end justify-between gap-4 text-sm">
+            <p className="text-white/75">For friends, family, colleagues and groups.</p>
+            <p className="shrink-0 text-right text-xs text-white/65">
+              {HERO.place} · Photo by{' '}
+              <a
+                href={HERO.creditUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-white/40 underline-offset-2 hover:text-white"
+              >
+                {HERO.credit}
+              </a>
+              {' / '}
+              <a
+                href="https://unsplash.com/?utm_source=eventsplit&utm_medium=referral"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-white/40 underline-offset-2 hover:text-white"
+              >
+                Unsplash
+              </a>
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="max-w-md text-3xl leading-tight font-semibold">{APP_TAGLINE}</p>
-          <ul className="mt-8 space-y-3 text-white/85">
-            {HIGHLIGHTS.map((text) => (
-              <li key={text} className="flex items-center gap-3">
-                <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-sm text-white/60">For friends, family, colleagues and groups.</p>
       </aside>
 
       <main className="flex flex-col items-center justify-center px-4 py-10 sm:px-6">
