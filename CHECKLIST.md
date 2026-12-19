@@ -1,0 +1,214 @@
+# EventSplit implementation checklist
+
+Legend: `[x]` done and verified · `[~]` done locally but not verified against real Supabase · `[ ]` not done.
+Last updated: 2026-12-17 (Phases 1–4).
+
+## Phase 1: Project setup
+
+- [x] React + Vite (JavaScript, no TypeScript); dependencies installed
+- [x] Tailwind CSS v4 with the spec §3.2 palette as tokens; Inter font
+- [x] React Router route table (spec §15) with guards, unauthorized page and not-found page
+- [x] Supabase client (`src/services/supabase.js`) and `.env.example`; the app runs without credentials and explains the setup
+- [x] Reusable components: sidebar, mobile bottom navigation, top navigation, page header, stat card, avatar, status badge, data table, search field, filter dropdown (select), modal (bottom sheet on phones), confirmation dialog, form controls, empty state, loading skeleton, error message, toasts
+- [x] Responsive layout: collapsible sidebar (tablet starts collapsed), top bar, bottom bar with a More sheet, no horizontal overflow at 375, 768 or 1280 px
+- [x] Login and registration screens (plus forgot password, reset password, check-your-email)
+- [x] Event card (grid and list layouts)
+- [ ] Expense card and chart wrappers: built with their data in Phases 5 and 7
+- [x] Header search (opens the event list with the query)
+
+## Phase 2: Database and authentication
+
+- [x] Migrations written: profiles plus 16 core tables, constraints, indexes and default categories
+- [x] Profile created by an `after insert on auth.users` trigger (plus email sync)
+- [x] RLS helper functions (security definer, empty search_path, authenticated-only, in the `private` schema)
+- [x] RLS enabled on every table; no `using (true)`; anon has no access; column-level write grants
+- [x] Private `expense-receipts` bucket (5 MB, JPEG/PNG/PDF) and storage policies
+- [x] Auth context (session persistence, recovery session, cache cleared on user change)
+- [x] Protected routes: RequireAuth, GuestOnly, RequireEventMember, RequireEventRole
+- [x] Email/password sign-up, sign-in, sign-out (works offline), password reset, resend verification, profile editing, change password
+- [x] Supabase project linked (`gijnvvqovipsuhgasanq`), CLI logged in, `.env.local` set with the URL and publishable key
+- [x] Migrations applied to Supabase: `npx supabase db push --remote` succeeded on 2026-12-17, and the remote migration history shows all seven
+- [x] Hosted schema checked read-only: 17 tables with RLS, 26 policies, auth triggers, 11 categories, private 5 MB bucket, `anon` denied
+- [~] Permission tests: 90 constraint and RLS checks pass on PGlite (Postgres 17) with Supabase stand-ins. They have not run against the hosted database with real user JWTs, or with pgTAP
+- [x] Security advisor clean: the RLS helpers moved to the unexposed `private` schema (migration `20261217110340`), and `db advisors --type all` finds no issues
+- [ ] Auth URL configuration: set the Site URL and redirect URLs to `http://localhost:5173` in the dashboard
+- [~] Auth against real Supabase: connected, but sign-up and sign-in haven't been tried yet. The UI flows are covered by unit tests with mocked services
+- [ ] Google OAuth (optional)
+
+## Phase 3: Event management
+
+- [x] Migration `20261217130000_event_management.sql`: `create_event` (event + organizer membership + audit + activity, idempotent), `delete_event`, `list_my_events`, `get_event_summary`, event audit trigger, private `event-covers` bucket and policies
+- [x] Migration checked on PGlite (71 checks pass) and applied to the hosted project on 2026-12-17 (functions, trigger, bucket and policies confirmed read-only)
+- [x] Event service and query hooks (`src/services/event.service.js`, `src/hooks/useEvents.js`)
+- [x] Event list: search, type/status/date filters, sorting, grid and list views, filters in the URL
+- [x] Create event: every spec §5.3 field, optional cover image, draft or dated status, duplicate-submit protection
+- [x] Event details: header (cover, name, type, dates, location, status, member count), summary cards, details, participants, activity
+- [x] Edit event, cover, status (complete, cancel, archive and back), delete with typed confirmation: organizer only
+- [x] Event roles in the UI (role badges, organizer-only settings and edit) and on the server (RLS + RPC checks)
+- [x] Activity history tab
+- [x] Dashboard "Your events"
+- [x] Tests: 39 new frontend tests (113 total) pass; lint and build clean
+- [ ] Spec §13 `create-event` Edge Function: replaced by calling the RPC directly (see README, "Phase 3 decisions")
+- [ ] Checked in the browser against the hosted project with a real account (needs a sign-in)
+- [ ] Optional: turn on leaked password protection (advisor warning; Auth → Attack Protection)
+
+## Phase 4: Participants
+
+- [x] Migration `20261217140000_participants.sql`: add/remove/leave, role change, hand-over, invite links (create, cancel, preview, accept), roster with private contact details
+- [x] Migration checked on PGlite (97 checks; Phase 3's 72 still pass) and applied to the hosted project on 2026-12-17 (functions, grants and column privacy confirmed read-only)
+- [x] Participant list: avatar, name, contact details (managers and self), role, join and invitation status, former members, search
+- [x] Manual participant form (name, mobile, email, role) with optional invite link
+- [x] Contact Picker where supported, with a review step before saving; hidden elsewhere
+- [x] Invitation screen: Copy, WhatsApp and system share; one live link per person
+- [x] Invitation acceptance (`/invite/:token`): preview, join, and every failure state
+- [x] Role management: make admin / participant, make organizer, remove, leave (UI and server)
+- [x] Tests: 31 new frontend tests (144 total); lint and build clean
+- [x] Paid / share / outstanding per participant (added in Phase 6)
+- [ ] Checked in the browser against the hosted project with real accounts (add, invite, join from a second account)
+
+## Phase 5: Expenses
+
+- [x] Migration `20261217150000_expenses.sql`: create, edit (optimistic locking, revisions), approve, reject, void, receipt records, custom categories; tighter receipt storage rules
+- [x] Migration checked on PGlite (105 checks; Phase 3 and 4 checks still pass) and dry-run against the hosted project
+- [x] Migration applied to the hosted project on 2026-12-17, then checked read-only (RPCs, grants, storage policies, advisors)
+- [x] Migration 11 (`20261217150100_receipt_helper_grants.sql`, grant tidy-up) pushed on 2026-12-17
+- [x] Split functions in `src/utils/money.js` (equal, custom, percentage, weighted, validation), mirrored by `private.allocate_shares`
+- [x] Categories: 11 defaults plus your own custom ones (add, delete unused)
+- [x] Add expense: multiple payers, selected participants, four split methods with live preview, receipts
+- [x] Expense list with totals, search, category, status, date and "mine" filters
+- [x] Expense details: payers, shares, receipts via signed URLs, history; approve, reject (reason required), void
+- [x] Edit expense, with the rules by role and status
+- [x] Tests: 53 new frontend tests (197 total); lint and build clean; checked in the browser at desktop and phone width
+- [ ] Checked end to end against the hosted project with real accounts (needs the migration applied)
+- [ ] Receipt files of a deleted event are left in the bucket (clean-up job, Phase 9)
+
+## Phase 6: Financial engine
+
+- [x] Migration `20261217160000_settlements.sql`: `get_event_balances`, `record_settlement`, `confirm_settlement`, `reject_settlement`, `cancel_settlement`, `attach_settlement_proof`; `review_note` and `proof_path` columns; private `settlement-proofs` bucket and policies
+- [x] Migration checked on PGlite (72 checks; Phase 3, 4 and 5 checks still pass)
+- [x] Migrations 11 and 12 pushed to the hosted project on 2026-12-17 and checked read-only (RPCs, grants, bucket, policies, columns, advisors)
+- [x] Money engine: `computeBalances`, `suggestSettlements`, `checkSettlement`, `toSignedPaise` (integer paise, sums checked to zero)
+- [x] Balances screen: your balance, who pays whom, everyone's paid, share, settled and balance
+- [x] Settlement recording: from, to, amount (partial allowed, overpayment refused), date, method, reference, notes, optional proof; idempotent
+- [x] Settlement confirmation and rejection by the receiver (managers for people without an account), cancel, attach proof
+- [x] Payment history with filters; "waiting for you to confirm"
+- [x] Paid / share / balance on the participant list
+- [x] Audit history for the organizer and admins (Activity → Audit log)
+- [x] Tests: 41 new frontend tests (238 total); lint and build clean; error states and audit log checked in the browser
+- [ ] Checked end to end against the hosted project with real accounts (needs the migration applied)
+
+## Phase 7: Reports
+
+- [x] Migration `20261217170000_dashboard.sql`: `get_my_dashboard()` (totals, categories, months per currency; recent expenses, pending payments, activity)
+- [x] Migration checked on PGlite (29 checks; Phase 3–6 checks still pass)
+- [x] Migration 13 pushed to the hosted project on 2026-12-17 and checked read-only (grants, search path, anon refused, advisors)
+- [x] Dashboard statistics: event counts, your spending, you need to pay, you will receive, per currency
+- [x] Dashboard charts: monthly spending, spending by category; lists: your events, payments waiting, recent expenses, recent activity; quick actions
+- [x] Event report: summary, category report, member-wise report, expense history, settlement report
+- [x] PDF export (all sections from spec §10.6), Excel export (one sheet per section, numeric amounts), Print
+- [x] Tests: 20 new frontend tests (258 total); lint and build clean; exports generated in the browser; checked at desktop and phone width
+- [ ] Checked end to end against the hosted project with real data (needs the migration applied and some expenses)
+
+## Initial collection and event fund ([INITIAL_COLLECTION_SPEC.md](INITIAL_COLLECTION_SPEC.md))
+
+- [x] Feature request saved as `INITIAL_COLLECTION_SPEC.md`
+- [x] Migration `20261217180000_initial_collection.sql`: settings, contributions, payments, fund, append-only ledger, `expense_payments.source`, RLS, receipts bucket, triggers, 13 RPCs, audit rows
+- [x] Migration checked on PGlite (102 checks, all 10 scenarios; Phase 3–7 checks still pass)
+- [x] Migration 14 pushed to the hosted project on 2026-12-17 and checked read-only (grants, search path, RLS, triggers, bucket, anon refused, advisors)
+- [x] Collection settings when creating an event and in event settings (fixed or custom, amount, deadline, on/off)
+- [x] Collection screen: overview, progress, participant table with search/filter/sort, history, record payment with receipt, quick entry, reverse, change expected amount, close/reopen
+- [x] Event fund: balance, summary, ledger with running balance; refunds, carry forward, adjustments
+- [x] Expenses paid by the event fund, personally, or mixed; fund spending needs an organizer or admin
+- [x] Balances: contributions and refunds counted, fund refunds first, then member payments; event can't complete while the fund holds money
+- [x] Offline payment drafts (Dexie), never shown as received until recorded
+- [x] Report, PDF and Excel: collection, fund report, fund ledger, participant statements
+- [x] Tests: 38 new frontend tests (296 total); lint and build clean; create-event form checked at desktop and phone width
+- [ ] Checked end to end against the hosted project with real data (set up a collection on a test event and record payments)
+- [ ] Collection notifications (needs the notification types extended)
+
+## Phase 8: PWA
+
+- [x] Web app manifest and icons (64, 192, 512, maskable 512, Apple touch 180)
+- [x] Service worker (Workbox): precached app shell, every route falls back to it, fonts cached; API responses never cached
+- [x] Install: browser prompt kept and offered as **Install app**; iPhone via Add to Home Screen
+- [x] Update notification with Reload / Later; hourly check for installed apps
+- [x] IndexedDB (Dexie v2): expense drafts, collection drafts, offline copy of reads (per user, 14 days, cleared on sign-out)
+- [x] Offline expense creation: client UUID → PENDING_SYNC → shown in the list → sync on reconnect with the same id → server validates → result stored → SYNCED
+- [x] Duplicate prevention (idempotent id, one sync at a time) and explicit conflict handling (both versions, never overwrite a newer record)
+- [x] Critical operations need a connection and say so at once
+- [x] Offline banner with what still works and how many expenses wait
+- [x] Tests: 22 new (318 total) for creation, reconnection, duplicates, conflicts, receipts, offline data, install; lint and build clean
+- [x] Checked on a production build: manifest, icons, service worker, precache, deep link offline shell, update prompt → Reload
+- [ ] Real offline round trip on a phone (airplane mode → add expense → reconnect) and installing from the browser prompt
+- [ ] Push notifications (optional per spec §17; `user_devices` is ready)
+
+## Phase 9: testing and deployment
+
+- [x] Automated tests: 356 Vitest tests (27 files) and the PGlite SQL suites (Phases 3–9) all pass
+- [x] Spec §23 gaps filled: logout, password reset, invalid sessions
+- [x] Financial calculations validated: 1,000 random events checked against the engine's invariants
+- [x] Permission and RLS checks re-run for every phase with the new migration applied
+- [x] No placeholder screens: Notifications (list, unread count, mark read, mark all) and Settings (currency, notification preferences, app and offline data)
+- [x] Migration 15 (preferences and the remaining notifications), 40 SQL checks, dry-run against the hosted project
+- [x] Migration 15 pushed to the hosted project (2026-12-17) and verified read-only; Settings and Notifications load signed in
+- [x] Mobile layouts: 16 screens at 375 px, no sideways scroll
+- [x] Production config: `netlify.toml`, `vercel.json`, security headers (CSP, HSTS…), build secret check, `npm run verify`
+- [x] Production build checked under the CSP against the hosted database: no violations
+- [ ] Deploy the frontend (Netlify or Vercel) with the two `VITE_` variables
+- [ ] Supabase production settings: Site URL and redirect URLs, leaked-password protection, SMTP, backups
+- [ ] Custom domain
+- [ ] Production checks (end of DEPLOYMENT.md)
+
+## Redesign: landing page and event workspace
+
+- [x] Landing page at `/`: welcome header, Create New Event, 4 event-count cards (the 5 money cards across events were removed on 2026-12-19 at the user's request; money stays per event, on the cards and the event dashboard)
+- [x] My Events: search (name, location, category), status tabs, category and date filters, three sorts, grid/list, empty and no-match states; cards show collected, expenses, participants and status and open the event dashboard
+- [x] Event workspace layout: grouped sidebar (Overview, Management, Financial, Other), event name and category icon, user menu, All Events, Logout; collapsible on desktop, drawer on phones
+- [x] Event dashboard: header, role-aware quick actions, 8 cards, 3 charts, recent activity, recent expenses, pending collections
+- [x] Event Fund page: balance, collections, fund expenses, refunds, adjustments, statement, full ledger, refund and adjustment actions
+- [x] New routes `/events/:id/{dashboard, participants, collections, fund, expenses, splits, settlements, reports, activity, settings}`; old paths redirect
+- [x] Migration 16 `20261219100000_event_stats.sql` (`get_my_event_stats()`): 31 SQL checks on PGlite (Phases 3–9 still pass); dry-run against the hosted project
+- [x] Migration 16 pushed to the hosted project (2026-12-19), verified read-only (definer, empty search path, anon refused, advisors) and the money cards checked signed in
+- [x] Tests: 390 Vitest tests (29 files) pass; lint and build clean; checked in the browser at 800 px and 375 px (no sideways scroll)
+- [ ] The design screenshot the request mentions was not attached: compare against it when available
+
+## Splits moved to Split Management (2026-12-19)
+
+- [x] Add and edit expense: no split controls; a "Shared by" summary (new expenses are shared equally by everyone) with a link to Split Management when editing
+- [x] Edit expense refuses an amount that no longer fits a custom or percentage split, and says where to change it
+- [x] Split Management: "Expense splits" list with Change split for the expenses you may edit; dialog with who shares it and the four methods, live preview, version check, server errors shown
+- [x] Expense details: Change split link for editors; `?expense=<id>` opens the dialog
+- [x] Tests: 397 Vitest tests (30 files) pass; lint and build clean; checked in the browser (the test event has no expenses, so the dialog was checked by tests only)
+
+## Final acceptance criteria (spec §27)
+
+- [~] Users can register and log in (built and unit-tested; not yet run against Supabase)
+- [~] Users can create events (built, tested and deployed to the database; not yet tried signed in)
+- [~] Users can invite participants (built, tested and deployed; not yet tried with real accounts)
+- [~] Users can assign event roles (built, tested and deployed; not yet tried with real accounts)
+- [~] Participants can join events (built, tested and deployed; not yet tried with real accounts)
+- [~] Users can add expenses (built, tested and deployed; not yet tried signed in)
+- [~] Users can add multiple payers (same)
+- [~] Users can select expense participants (same)
+- [~] All supported split methods work (equal, custom, percentage, weighted; client and server tested)
+- [~] Expense totals and shares match (checked by the form, the RPC and the deferred DB constraint)
+- [~] Member balances are accurate (engine and SQL tested against the spec §8 table; not yet on the hosted project)
+- [~] Settlement suggestions work (tested; not yet on the hosted project)
+- [~] Partial settlements work (tested; not yet on the hosted project)
+- [~] Payment confirmations work (tested; not yet on the hosted project)
+- [~] Reports display real database data (built from live data; dashboard migration applied, not yet viewed signed in)
+- [~] PDF export works (generated and checked; not yet from a real event)
+- [~] Excel export works (generated and read back; not yet from a real event)
+- [~] Unauthorized access is blocked (route guards plus RLS; RLS checked role by role on PGlite, and anonymous access confirmed blocked on the hosted project)
+- [~] RLS policies are tested (role by role on PGlite; hosted checks with real user JWTs still pending)
+- [~] Receipt uploads are private (private bucket, signed URLs, upload and delete rules tested on PGlite; applied to the hosted project)
+- [~] PWA can be installed (manifest, icons and service worker verified on a production build; the install prompt itself not yet tried on a phone)
+- [~] Offline expense synchronization works (queue, same-id sync, duplicate prevention and conflicts tested; a real airplane-mode round trip still to do)
+- [x] Mobile and desktop layouts work (all 16 screens checked at 375 px in Phase 9)
+- [x] No critical console or runtime errors remain (Phase 9 sweep on the production build, signed in; after migration 15, no failed requests)
+
+## Landing page money cards removed (2026-12-19)
+
+- [x] Total Members, Total Collected, Total Expenses, Pending Collection and Remaining Event Fund removed from `/`; the event-count cards stay
+- [x] Event cards keep their own collected and expenses; if those can't load, an error with retry shows above the list
+- [x] Tests: 393 Vitest tests (30 files) pass; lint and build clean; checked in the browser

@@ -1,0 +1,206 @@
+import { FUND_PAYER_ID } from '@/config/constants'
+import { todayISO } from '@/utils/dates'
+import { paiseToDecimalString, toPaise } from '@/utils/money'
+
+/**
+ * Pure rules behind the expense screens. Who may do what mirrors the RPCs in
+ * migration 20261217150000 (and roles-and-routes): the UI hides what the
+ * server would refuse, the server still decides.
+ */
+
+const MANAGERS = ['organizer', 'admin']
+const READ_ONLY_EVENTS = ['cancelled', 'archived']
+
+export const isManager = (role) => MANAGERS.includes(role)
+
+/** me: the membership from RequireEventMember ({ id, role, event }). */
+export function expensePermissions(me, expense) {
+  const none = { edit: false, approve: false, reject: false, void: false, receipts: false }
+  if (!me || !expense) return none
+  if (READ_ONLY_EVENTS.includes(me.event?.status)) return none
+  if (expense.status === 'voided') return none
+  const manager = isManager(me.role)
+  const mine = expense.submitted_by === me.id
+  const review = manager && !mine && expense.status === 'pending'
+  return {
+    edit: manager || (mine && ['pending', 'rejected'].includes(expense.status)),
+    approve: review,
+    reject: review,
+    void: me.role === 'organizer',
+    receipts: manager || mine,
+  }
+}
+
+export const canAddExpenses = (me) => Boolean(me) && !READ_ONLY_EVENTS.includes(me.event?.status)
+
+/** Members who can go on a new expense, plus anyone already on the one being edited. */
+export function expenseCandidates(roster, expense = null) {
+  const onExpense = new Set([
+    ...(expense?.payments ?? []).map((p) => p.member_id),
+    ...(expense?.splits ?? []).map((s) => s.member_id),
+  ])
+  return (roster ?? []).filter((m) => ['invited', 'active'].includes(m.status) || onExpense.has(m.id))
+}
+
+const amountText = (value) =>
+  value === null || value === undefined || value === '' ? '' : paiseToDecimalString(toPaise(value))
+
+/** A payment row's payer id: the member, or FUND_PAYER_ID for the event fund. */
+export const payerKey = (payment) => (payment.source === 'fund' ? FUND_PAYER_ID : payment.member_id)
+
+/** "Event fund" or the member's name. */
+export const payerName = (payment, nameOf) => (payment.source === 'fund' ? 'Event fund' : nameOf(payment.member_id))
+
+const payerRowsFor = (candidates, withFund, amountOf = () => '') => [
+  ...(withFund ? [{ memberId: FUND_PAYER_ID, amount: amountOf(FUND_PAYER_ID) }] : []),
+  ...candidates.map((m) => ({ memberId: m.id, amount: amountOf(m.id) })),
+]
+
+/**
+ * Form defaults for a new expense: you paid, everyone shares equally.
+ * fund: the event has an event fund, so it can be chosen as the payer.
+ */
+export function newExpenseForm(me, candidates, { fund = false } = {}) {
+  return {
+    title: '',
+    amount: '',
+    categoryId: '',
+    expenseDate: todayISO(),
+    description: '',
+    notes: '',
+    payerMode: 'single',
+    payerId: candidates.some((m) => m.id === me.id) ? me.id : (candidates[0]?.id ?? ''),
+    payerRows: payerRowsFor(candidates, fund),
+    splitType: 'equal',
+    shareRows: candidates.map((m) => ({
+      memberId: m.id,
+      name: m.display_name,
+      selected: true,
+      amount: '',
+      percent: '',
+      weight: '1',
+    })),
+  }
+}
+
+/** Form values for editing an existing expense. */
+export function expenseToForm(expense, candidates, { fund = false } = {}) {
+  const paid = new Map(expense.payments.map((p) => [payerKey(p), p.amount]))
+  const withFund = fund || paid.has(FUND_PAYER_ID)
+  const shared = new Map(expense.splits.map((s) => [s.member_id, s]))
+  const splitType = expense.splits[0]?.split_type ?? 'equal'
+  const single = expense.payments.length === 1 && amountText(expense.payments[0].amount) === amountText(expense.amount)
+  return {
+    title: expense.title,
+    amount: amountText(expense.amount),
+    categoryId: expense.category_id,
+    expenseDate: expense.expense_date,
+    description: expense.description ?? '',
+    notes: expense.notes ?? '',
+    payerMode: single ? (expense.payments[0].source === 'fund' ? 'fund' : 'single') : 'multiple',
+    payerId: single && expense.payments[0].source !== 'fund' ? expense.payments[0].member_id : '',
+    payerRows: payerRowsFor(candidates, withFund, (id) => (paid.has(id) ? amountText(paid.get(id)) : '')),
+    splitType,
+    shareRows: candidates.map((m) => {
+      const split = shared.get(m.id)
+      return {
+        memberId: m.id,
+        name: m.display_name,
+        selected: Boolean(split),
+        amount: split ? amountText(split.share_amount) : '',
+        percent: split?.percentage != null ? String(Number(split.percentage)) : '',
+        weight: split?.weight != null ? String(Number(split.weight)) : '1',
+      }
+    }),
+  }
+}
+
+/** "Asha", "Asha and Ravi", "Asha + 2 more". */
+export function payerLabel(expense, nameOf) {
+  const names = (expense.payments ?? [])
+    .slice()
+    .sort((a, b) => toPaise(b.amount) - toPaise(a.amount))
+    .map((p) => payerName(p, nameOf))
+  if (names.length <= 1) return names[0] ?? '—'
+  if (names.length === 2) return `${names[0]} and ${names[1]}`
+  return `${names[0]} + ${names.length - 1} more`
+}
+
+export const EXPENSE_FILTER_DEFAULTS = { query: '', categoryId: '', status: '', from: '', to: '', mine: false }
+
+export function filterExpenses(expenses, filters, { meId, nameOf = () => '' } = {}) {
+  const query = filters.query.trim().toLowerCase()
+  return (expenses ?? []).filter((e) => {
+    if (filters.categoryId && e.category_id !== filters.categoryId) return false
+    if (filters.status === 'review' ? e.status !== 'pending' : filters.status && e.status !== filters.status)
+      return false
+    if (filters.from && e.expense_date < filters.from) return false
+    if (filters.to && e.expense_date > filters.to) return false
+    if (
+      filters.mine &&
+      !(
+        e.submitted_by === meId ||
+        e.payments.some((p) => p.member_id === meId) ||
+        e.splits.some((s) => s.member_id === meId)
+      )
+    ) {
+      return false
+    }
+    if (!query) return true
+    const haystack = [e.title, e.description, e.notes, e.category?.name, ...e.payments.map((p) => payerName(p, nameOf))]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(query)
+  })
+}
+
+/** Totals for the list header. Voided and rejected expenses don't count. */
+export function expenseTotals(expenses) {
+  let approvedPaise = 0
+  let pendingPaise = 0
+  let pendingCount = 0
+  for (const e of expenses ?? []) {
+    if (e.status === 'approved') approvedPaise += toPaise(e.amount)
+    if (e.status === 'pending') {
+      pendingPaise += toPaise(e.amount)
+      pendingCount += 1
+    }
+  }
+  return { approvedPaise, pendingPaise, pendingCount }
+}
+
+/** Your own share of an expense in paise, or null if you're not in it. */
+export function myShare(expense, meId) {
+  const split = expense.splits?.find((s) => s.member_id === meId)
+  return split ? toPaise(split.share_amount) : null
+}
+
+export const SPLIT_TYPE_LABELS = {
+  equal: 'Split equally',
+  custom: 'Custom amounts',
+  percentage: 'By percentage',
+  weighted: 'By weight',
+}
+
+/** The expense's own timeline, newest first: added, edits, reviews, voided. */
+export function expenseHistory(expense, nameOf) {
+  const items = [
+    ...(expense.revisions ?? []).map((r) => ({
+      key: `rev-${r.id}`,
+      at: r.created_at,
+      text: r.revision_number === 1 ? `Added by ${nameOf(r.changed_by)}` : `Edited by ${nameOf(r.changed_by)}`,
+    })),
+    ...(expense.approvals ?? []).map((a) => ({
+      key: `review-${a.id}`,
+      at: a.reviewed_at,
+      text: `${a.decision === 'approved' ? 'Approved' : 'Rejected'} by ${nameOf(a.reviewer_id)}`,
+      comment: a.comments,
+    })),
+  ]
+  if (expense.status === 'voided')
+    items.push({ key: 'voided', at: expense.updated_at, text: 'Voided by the organizer' })
+  if (!items.length)
+    items.push({ key: 'created', at: expense.created_at, text: `Added by ${nameOf(expense.submitted_by)}` })
+  return items.sort((a, b) => b.at.localeCompare(a.at))
+}
