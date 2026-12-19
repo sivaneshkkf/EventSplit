@@ -7,6 +7,18 @@
 | Server logic | Postgres RPCs and triggers, applied as migrations |
 | Domain | Your custom domain, on the frontend host |
 
+## Live deployment (2026-12-19)
+
+| | |
+|---|---|
+| Repository | https://github.com/sivaneshkkf/EventSplit (private, branch `main`) |
+| Vercel project | `eventsplit` in "sivaneshkkf's projects", linked to the repository: **every push to `main` deploys to production**; other branches get preview deployments |
+| Production URL | https://eventsplit-gamma.vercel.app |
+| Environment variables | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key) for production, preview and development. No service-role key |
+| Supabase project | `gijnvvqovipsuhgasanq` (production) |
+
+Still to do in the Supabase dashboard (Authentication → URL Configuration): set *Site URL* to `https://eventsplit-gamma.vercel.app` and add `https://eventsplit-gamma.vercel.app/**` to *Redirect URLs*, so sign-up confirmation and password-reset emails link to the live site (step 4.1).
+
 There are no Edge Functions to deploy: every server operation is a security-definer RPC in `supabase/migrations/`.
 
 ## 1. Before every deploy
