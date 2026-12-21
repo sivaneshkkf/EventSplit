@@ -1,3 +1,4 @@
+import { formatDate } from '@/utils/dates'
 import { toPaise } from '@/utils/money'
 import { memberKeys, memberSchema } from '@/validations/member.schemas'
 
@@ -149,3 +150,33 @@ export function parsePeopleList(text, roster = []) {
   }
   return { people, problems }
 }
+
+/** Whether someone has joined with an account, as a badge tone and label. */
+export function joinState(member) {
+  if (member.status === 'active') return { tone: 'receive', label: 'Joined' }
+  if (member.status === 'invited') return { tone: 'pending', label: 'Not joined yet' }
+  if (member.status === 'left') return { tone: 'muted', label: 'Left' }
+  return { tone: 'muted', label: 'Removed' }
+}
+
+/** Invitation details are only sent to the organizer and admins. */
+export function inviteNote(member, isManager) {
+  if (!isManager || member.status !== 'invited' || member.user_id) return null
+  switch (member.invitation_status) {
+    case 'pending':
+      return `Invite link sent · expires ${formatDate(member.invitation_expires_at?.slice(0, 10)) ?? 'soon'}`
+    case 'expired':
+      return 'Invite link expired'
+    case 'revoked':
+      return 'Invite link cancelled'
+    default:
+      return 'No invite link yet'
+  }
+}
+
+/** The Participants page shows people as a card list or a table; the choice is kept on this device. */
+export const MEMBER_VIEWS = [
+  { value: 'list', label: 'List' },
+  { value: 'table', label: 'Table' },
+]
+export const MEMBER_VIEW_KEY = 'eventsplit.membersView'

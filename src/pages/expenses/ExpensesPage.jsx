@@ -6,13 +6,13 @@ import { StatCard } from '@/components/cards/StatCard'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { Skeleton } from '@/components/feedback/Skeleton'
+import { FilterBar } from '@/components/forms/FilterBar'
 import { SearchField } from '@/components/forms/SearchField'
 import { SelectField } from '@/components/forms/SelectField'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { TextField } from '@/components/forms/TextField'
-import { Button } from '@/components/common/Button'
 import { useEventMembership } from '@/context/eventMembershipContext'
-import { ExpenseRow } from '@/features/expense-management/ExpenseRow'
+import { ExpensesTable } from '@/features/expense-management/ExpensesTable'
 import {
   canAddExpenses,
   EXPENSE_FILTER_DEFAULTS,
@@ -26,6 +26,7 @@ import { useCategories, useExpenses } from '@/hooks/useExpenses'
 import { useExpenseDrafts } from '@/hooks/useOfflineExpenses'
 import { useRoster } from '@/hooks/useMembers'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { countActiveFilters } from '@/utils/filters'
 import { formatMoney } from '@/utils/money'
 
 const STATUS_OPTIONS = [
@@ -48,9 +49,9 @@ function ListSkeleton() {
 
 /**
  * Expenses (mobile-first spec §9–§10): total, event-fund and personal totals
- * at the top; search; filters for category, payment source, date and status;
- * and every expense as its own card ("Paid through: Event Fund" or who paid).
- * Cards, never a wide table, so it reads on a phone.
+ * at the top; search, with category, payment source, date and status behind
+ * the Filters button; and the expenses as a table ("Paid through: Event Fund"
+ * or who paid). On a phone the table keeps to the title and the amount.
  */
 export default function ExpensesPage() {
   const membership = useEventMembership()
@@ -71,7 +72,7 @@ export default function ExpensesPage() {
   const nameOf = (memberId) => names.get(memberId) ?? 'Someone'
   const visible = filterExpenses(expenses.data, filters, { meId: membership.id, nameOf })
   const totals = expenseTotals(expenses.data)
-  const filtered = JSON.stringify(filters) !== JSON.stringify(EXPENSE_FILTER_DEFAULTS)
+  const activeCount = countActiveFilters(filters, EXPENSE_FILTER_DEFAULTS)
   const usedCategories = (categories.data ?? []).filter((c) =>
     (expenses.data ?? []).some((e) => e.category_id === c.id),
   )
@@ -166,14 +167,19 @@ export default function ExpensesPage() {
         />
       ) : (
         <>
-          <div className="space-y-3 rounded-xl border border-line bg-card p-3 sm:p-4">
-            <SearchField
-              value={filters.query}
-              onChange={set('query')}
-              label="Search expenses"
-              placeholder="Search by title, note or payer…"
-            />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <FilterBar
+            search={
+              <SearchField
+                value={filters.query}
+                onChange={set('query')}
+                label="Search expenses"
+                placeholder="Search by title, note or payer…"
+              />
+            }
+            activeCount={activeCount}
+            onClear={() => setFilters((f) => ({ ...EXPENSE_FILTER_DEFAULTS, query: f.query }))}
+          >
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <SelectField
                 label="Category"
                 placeholder="All categories"
@@ -198,33 +204,21 @@ export default function ExpensesPage() {
               <TextField label="From" type="date" value={filters.from} onChange={(e) => set('from')(e.target.value)} />
               <TextField label="To" type="date" value={filters.to} onChange={(e) => set('to')(e.target.value)} />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <SwitchField
-                label="Only expenses I'm in"
-                checked={filters.mine}
-                onChange={(e) => set('mine')(e.target.checked)}
-              />
-              {filtered && (
-                <Button variant="ghost" size="sm" onClick={() => setFilters(EXPENSE_FILTER_DEFAULTS)}>
-                  Clear filters
-                </Button>
-              )}
-            </div>
-          </div>
+            <SwitchField
+              label="Only expenses I'm in"
+              checked={filters.mine}
+              onChange={(e) => set('mine')(e.target.checked)}
+            />
+          </FilterBar>
 
           {visible.length ? (
-            <ul className="space-y-3" aria-label="Expenses">
-              {visible.map((expense) => (
-                <ExpenseRow
-                  key={expense.id}
-                  expense={expense}
-                  currency={event.currency}
-                  meId={membership.id}
-                  nameOf={nameOf}
-                  to={`/events/${event.id}/expenses/${expense.id}`}
-                />
-              ))}
-            </ul>
+            <ExpensesTable
+              expenses={visible}
+              currency={event.currency}
+              meId={membership.id}
+              nameOf={nameOf}
+              hrefFor={(expense) => `/events/${event.id}/expenses/${expense.id}`}
+            />
           ) : (
             <p className="text-sm text-ink-muted">No expenses match these filters.</p>
           )}

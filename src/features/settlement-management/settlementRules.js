@@ -1,5 +1,6 @@
 import { PAYMENT_METHODS } from '@/config/constants'
 import { isManager } from '@/features/expense-management/expenseRules'
+import { formatDate, formatRelative } from '@/utils/dates'
 import { suggestSettlements } from '@/utils/money'
 
 /**
@@ -250,4 +251,32 @@ export function finalizeChecks({ balances, fundPaise = null, expenseTotals, mone
       : null,
   })
   return { checks, ready: checks.every((c) => c.ok), sharesPaise, waitingPaise }
+}
+
+/** One line on where a payment stands: waiting, confirmed (by whom), rejected or cancelled (and why). */
+export function settlementStatusNote(settlement, nameOf) {
+  switch (settlement.status) {
+    case 'pending':
+      return `Waiting for ${nameOf(settlement.to_member_id)} to confirm`
+    case 'confirmed':
+      return settlement.confirmed_by && settlement.confirmed_by !== settlement.to_member_id
+        ? `Confirmed by ${nameOf(settlement.confirmed_by)} ${formatRelative(settlement.confirmed_at)}`
+        : `Confirmed ${formatRelative(settlement.confirmed_at)}`
+    case 'rejected':
+      return `Rejected by ${nameOf(settlement.confirmed_by)}${settlement.review_note ? `: “${settlement.review_note}”` : ''}`
+    case 'cancelled':
+      return `Cancelled${settlement.review_note ? `: “${settlement.review_note}”` : ''}`
+    default:
+      return null
+  }
+}
+
+/** How a payment was made: method, reference, date paid and who recorded it (if not the payer). */
+export function settlementDetails(settlement, nameOf) {
+  return [
+    PAYMENT_METHOD_LABELS[settlement.payment_method],
+    settlement.reference_number && `Ref ${settlement.reference_number}`,
+    settlement.paid_at && `Paid ${formatDate(settlement.paid_at.slice(0, 10))}`,
+    settlement.created_by !== settlement.from_member_id && `Recorded by ${nameOf(settlement.created_by)}`,
+  ].filter(Boolean)
 }

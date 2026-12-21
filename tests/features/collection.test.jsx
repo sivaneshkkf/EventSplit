@@ -197,7 +197,8 @@ describe('CollectionPage', () => {
     expect(within(summary).getAllByText(/./, { selector: 'p.text-sm.font-medium' })).toHaveLength(3)
     const table = screen.getByRole('table', { name: 'Participant collection' })
     const ajith = within(table).getByText('Ajith').closest('tr')
-    expect(within(ajith).getByText('Partial')).toBeInTheDocument()
+    // Once under the name (phones) and once in the Status column (wider screens).
+    expect(within(ajith).getAllByText('Partial')).toHaveLength(2)
     expect(within(ajith).getAllByText('₹1,000.00')).toHaveLength(2)
     // The fund's details moved to the Event Fund page; the collection links to it.
     expect(screen.getByRole('link', { name: 'Open event fund' })).toHaveAttribute(
@@ -211,12 +212,21 @@ describe('CollectionPage', () => {
     const user = userEvent.setup()
     open()
     const table = await screen.findByRole('table', { name: 'Participant collection' })
-    await user.selectOptions(screen.getByLabelText('Status'), 'unpaid')
+    // The filters stay folded away until the Filters button is pressed.
+    const section = screen.getByRole('region', { name: 'Participants' })
+    const filters = within(section).getByRole('button', { name: 'Filters' })
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    expect(within(section).queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument()
+    await user.click(filters)
+    expect(filters).toHaveAttribute('aria-expanded', 'true')
+    await user.selectOptions(within(section).getByRole('combobox', { name: 'Status' }), 'unpaid')
     const names = within(table)
       .getAllByRole('row')
       .slice(1)
-      .map((row) => row.cells[0].textContent)
+      .map((row) => within(row.cells[0]).getByRole('button').textContent)
     expect(names).toEqual(['Anish', 'Kumar'])
+    // The button counts the filters that are on.
+    expect(within(section).getByRole('button', { name: 'Filters (1 on)' })).toBeInTheDocument()
   })
 
   it('records a part payment with a single idempotency key (scenario 2)', async () => {
@@ -335,24 +345,37 @@ describe('CollectionPage', () => {
 })
 
 describe('Collection payment history (mobile-first spec §8)', () => {
-  const history = () => screen.getByRole('list', { name: 'Collection payments' })
+  const history = () => screen.getByRole('table', { name: 'Collection payments' })
+  const rows = (table = history()) => within(table).getAllByRole('row').slice(1)
   const count = () => screen.getByText(/payments? ·/).closest('p')
+  const cell = (row, header) => {
+    const headers = within(row.closest('table'))
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent)
+    return row.cells[headers.indexOf(header)]
+  }
+  const openFilters = async (user) =>
+    user.click(within(history().closest('section')).getByRole('button', { name: /^Filters/ }))
 
-  it('shows every payment as its own card, a reversal kept and marked, and the received total', async () => {
+  it('shows every payment as its own row, a reversal kept and marked, and the received total', async () => {
     open()
-    const list = await screen.findByRole('list', { name: 'Collection payments' })
-    const cards = within(list).getAllByRole('listitem')
-    expect(cards).toHaveLength(5)
-    expect(cards[0]).toHaveTextContent('Bala')
-    expect(cards[0]).toHaveTextContent('3 Dec 2026 · UPI')
-    expect(cards[0]).toHaveTextContent('₹1,500.00')
-    expect(cards[0]).toHaveTextContent('ReferenceUPI-77')
-    expect(cards[0]).toHaveTextContent('Notesfirst part')
-    expect(cards[0]).toHaveTextContent('Recorded bySiva')
-    expect(cards[1]).toHaveTextContent('Recorded byArun')
-    expect(within(cards[2]).getByText('Reversed')).toBeInTheDocument()
-    expect(cards[2]).toHaveTextContent('Reversed bySiva: “Entered twice”')
-    expect(within(cards[2]).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
+    const table = await screen.findByRole('table', { name: 'Collection payments' })
+    const all = rows(table)
+    expect(all).toHaveLength(5)
+    expect(cell(all[0], 'Participant')).toHaveTextContent('Bala')
+    expect(cell(all[0], 'Date')).toHaveTextContent('3 Dec 2026')
+    expect(cell(all[0], 'Method')).toHaveTextContent('UPI')
+    // Phones get the date and method under the name instead of their columns.
+    expect(cell(all[0], 'Participant')).toHaveTextContent('3 Dec 2026 · UPI')
+    expect(cell(all[0], 'Amount')).toHaveTextContent('₹1,500.00')
+    expect(cell(all[0], 'Details')).toHaveTextContent('Ref UPI-77')
+    expect(cell(all[0], 'Details')).toHaveTextContent('first part')
+    expect(cell(all[0], 'Recorded by')).toHaveTextContent('Siva')
+    expect(cell(all[1], 'Recorded by')).toHaveTextContent('Arun')
+    expect(within(cell(all[2], 'Amount')).getByText('Reversed')).toBeInTheDocument()
+    expect(cell(all[2], 'Details')).toHaveTextContent('Reversed by Siva: “Entered twice”')
+    expect(within(all[2]).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
+    expect(within(all[0]).getByRole('button', { name: 'Reverse' })).toBeInTheDocument()
     // Reversed money does not count.
     expect(count()).toHaveTextContent('5 payments · ₹6,500.00 received')
   })
@@ -360,23 +383,29 @@ describe('Collection payment history (mobile-first spec §8)', () => {
   it('searches by participant and filters by method, dates and reversals', async () => {
     const user = userEvent.setup()
     open()
-    await screen.findByRole('list', { name: 'Collection payments' })
+    await screen.findByRole('table', { name: 'Collection payments' })
+    // Search stays in view; method, dates and reversals are behind Filters.
+    expect(screen.queryByRole('combobox', { name: 'Method' })).not.toBeInTheDocument()
     await user.type(screen.getByRole('searchbox', { name: 'Search by participant' }), 'ajith')
-    expect(within(history()).getAllByRole('listitem')).toHaveLength(2)
+    expect(rows()).toHaveLength(2)
     expect(count()).toHaveTextContent('2 payments · ₹1,000.00 received')
 
+    await openFilters(user)
     await user.selectOptions(screen.getByRole('combobox', { name: 'Method' }), 'cash')
-    expect(within(history()).getAllByRole('listitem')).toHaveLength(1)
+    expect(rows()).toHaveLength(1)
 
+    // Clearing the filters keeps the search.
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(within(history()).getAllByRole('listitem')).toHaveLength(5)
+    expect(rows()).toHaveLength(2)
+    await user.clear(screen.getByRole('searchbox', { name: 'Search by participant' }))
+    expect(rows()).toHaveLength(5)
 
-    const card = screen.getByRole('list', { name: 'Collection payments' }).closest('section, div.rounded-xl')
+    const card = history().closest('section')
     await user.type(within(card).getByLabelText('From'), '2026-12-01')
     await user.type(within(card).getByLabelText('To'), '2026-12-02')
-    expect(within(history()).getAllByRole('listitem')).toHaveLength(2)
+    expect(rows()).toHaveLength(2)
     await user.click(screen.getByRole('switch', { name: 'Show reversed payments' }))
-    expect(within(history()).getAllByRole('listitem')).toHaveLength(1)
+    expect(rows()).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     await user.type(screen.getByRole('searchbox', { name: 'Search by participant' }), 'nobody')
@@ -386,8 +415,8 @@ describe('Collection payment history (mobile-first spec §8)', () => {
   it('corrects a payment by reversing it (organizer), never by deleting it', async () => {
     const user = userEvent.setup()
     open()
-    const list = await screen.findByRole('list', { name: 'Collection payments' })
-    await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Reverse' }))
+    const table = await screen.findByRole('table', { name: 'Collection payments' })
+    await user.click(within(rows(table)[0]).getByRole('button', { name: 'Reverse' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reverse this payment?' })
     expect(dialog).toHaveTextContent('₹1,500.00 from Bala on 3 Dec 2026')
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
@@ -396,9 +425,9 @@ describe('Collection payment history (mobile-first spec §8)', () => {
   it('shows participants their own payments without a reverse action', async () => {
     vi.mocked(listCollectionPayments).mockResolvedValue(PAYMENTS.filter((p) => p.member_id === 'm3'))
     open('collections', 'participant', 'm3')
-    const list = await screen.findByRole('list', { name: 'Collection payments' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
-    expect(within(list).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
+    const table = await screen.findByRole('table', { name: 'Collection payments' })
+    expect(rows(table)).toHaveLength(2)
+    expect(within(table).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
   })
 
   it('has an empty state and an error with retry', async () => {
@@ -412,7 +441,7 @@ describe('Collection payment history (mobile-first spec §8)', () => {
     open()
     expect(await screen.findByText("Couldn't load the payment history")).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Try again' }).at(-1))
-    expect(await screen.findByRole('list', { name: 'Collection payments' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Collection payments' })).toBeInTheDocument()
   })
 })
 

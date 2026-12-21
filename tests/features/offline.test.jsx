@@ -187,7 +187,7 @@ describe('offline expense creation (spec §16.1)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('list', { name: 'Expenses saved on this device' })).not.toBeInTheDocument(),
     )
-    expect(within(screen.getByRole('list', { name: 'Expenses' })).getByText('Boat ride')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Expenses' })).getByText('Boat ride')).toBeInTheDocument()
   })
 
   it('shows both versions of a conflict and saves mine only against the version shown', async () => {

@@ -78,7 +78,7 @@ npm run dev                         # http://localhost:5173
 |---|---|
 | `npm run dev` | Vite dev server on port 5173 |
 | `npm run build` / `npm run preview` | Production build / serve it |
-| `npm test` | Vitest + React Testing Library (406 tests in 29 files) |
+| `npm test` | Vitest + React Testing Library (410 tests in 29 files) |
 | `npm run lint` | oxlint |
 | `npm run supabase -- <args>` | The Supabase CLI (installed as a devDependency) |
 
@@ -152,7 +152,8 @@ These are implemented as described and are easy to change:
   - Net balance sign convention: **positive = gets money back, negative = owes**, always shown with a "Gets back" / "Owes" label. Net = contributed − refunded by the fund + paid personally − share + confirmed payments sent − confirmed payments received. The spec's "+ refunds received" is written from the other side: a refund the fund pays a member reduces what they are still owed, so it is subtracted here. All nets add up to what the event fund holds (the fund is its own counterparty).
   - The Description field is shown only on older expenses that already have one (the spec's form has no description).
   - Payment source "Mixed" (the fund paid part, people the rest) is kept, because existing records use it; the totals split it by payment row, so Event fund + Personal payments = Total.
-  - Tables in the event workspace (collection, fund ledger, reports) are cards below 1024 px, not only on phones, because tablets also show the sidebar.
+  - Lists are tables at every size instead of the spec's cards (asked for on 2026-12-21). Each table drops its less important columns as **it** gets narrower (container queries, so it also fits beside the tablet sidebar and inside cards), and a cell carries those details instead. Participants keep the card list too, with a List / Table switch remembered on the device.
+  - Filters sit behind a **Filters** button (with a count of the filters that are on and "Clear filters"); the search box stays in view. The landing page's status tabs stay visible.
   - Reports and Activity stay as pages, reached from the event menu ("⋯"), not from the main navigation.
 - **React Router 7**, not 8: v8 needs Node ≥ 22.22 and this machine has 22.13.1. Upgrade Node to move to v8.
 
@@ -191,7 +192,7 @@ Rules the code follows:
   - **MainLayout** (landing page and account pages): below `md` a bottom bar (Home, Create, Alerts, Settings, More); from `md` up a collapsible sidebar.
   - **EventWorkspaceLayout** (`/events/:eventId/*`): the event's own sidebar, grouped Overview / Management / Financial / Other, with the user, **All Events** and **Logout** at the foot. From `md` up it is persistent and collapsible (icons only, remembered); on phones a menu button opens it as a slide-out drawer that closes when you pick a page.
 
-  The page never scrolls sideways, and wide tables turn into cards on phones.
+  The page never scrolls sideways. Tables keep their most important columns when narrow (`DataTable` `hideBelow` / `hideFrom`, measured on the table's own width), and anything still too wide scrolls inside the table.
 
 ### Routes
 
@@ -489,10 +490,10 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 **Screens.**
 - Landing: four count cards, search by name or location, All / Upcoming / Active / Completed; event cards show type, location, dates, participants, status and cover, no money.
 - Overview: event header, three shortcuts (Add Participant, Record Collection, Add Expense by role), five figures (participants, collected, pending, expenses, remaining fund) and the spec's empty-state lines as next steps.
-- Participants: card per person with collection status, contributed, share and net; detail sheet (contact, notes, every collection payment, personal expense payments); edit; add one or several (one per line).
-- Collections: expected / received / pending at the top, each participant's status, and the payment history (every payment its own card with method, reference, notes, recorded by; search, method and date filters; reversals kept and marked, never counted).
-- Expenses: totals for all, event fund and personal; payment-source filter; "Paid through: Event Fund" or the payer on each card.
-- Split: totals (expenses, shares allocated, remaining fund), unresolved items, each participant's contributed / paid personally / share / net, fund refunds, who pays whom, and the organizer's "Review and finalize" (all checks must pass before "Mark event completed"). Expense splits, payments between members and the event fund ledger are views of the same page.
+- Participants: a card per person, or a table (List / Table switch, remembered on the device), with collection status, contributed, share and net; former members behind Filters; detail sheet (contact, notes, every collection payment, personal expense payments); edit; add one or several (one per line).
+- Collections: expected / received / pending at the top, a table of each participant's status, and the payment history (a row per payment with method, reference, notes, recorded by; search, with method, date and reversed filters behind Filters; reversals kept and marked, never counted).
+- Expenses: totals for all, event fund and personal; a table of expenses with "Paid through: Event Fund" or the payer; search, with category, payment source, status, date and "only mine" behind Filters.
+- Split: totals (expenses, shares allocated, remaining fund), unresolved items, each participant's contributed / paid personally / share / net, fund refunds, who pays whom, and the organizer's "Review and finalize" (all checks must pass before "Mark event completed"). Expense splits, payments between members and the event fund ledger are views of the same page, all as tables; the payment table's actions are in a "⋯" menu per row (the "waiting for you to confirm" card keeps its buttons).
 
 **Data.** Migration `20261221100000_participant_details.sql` (17):
 - `event_members.notes` (≤ 500 characters), readable only through `list_event_members`: managers see everyone's, others only their own.

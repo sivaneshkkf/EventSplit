@@ -227,6 +227,10 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Migration 17 `20261221100000_participant_details.sql`: 42 SQL checks on PGlite (phases 3–10 still pass); dry run against the hosted project lists only this migration
 - [x] Migration 17 pushed to the hosted project (2026-12-21) and verified read-only (definer, empty search path, `anon` refused, notes column not readable through the table, 17 migrations in the remote history)
 - [x] Tests: 406 Vitest tests (29 files) pass; lint, Prettier and build clean
+- [x] Lists as tables (2026-12-21, follow-up request): members (List / Table switch, remembered), collections, payment history, expenses, split results, expense splits, payments, fund ledger and reports; columns drop out by the table's own width; row menus float so a table can't cut them off
+- [x] Filters folded behind a Filters button (count of filters on, Clear filters) on members, collections, payment history, expenses and payments; search stays in view
+- [x] Tests: 410 Vitest tests (29 files) pass; lint, Prettier and build clean
+- [x] Browser: every table fits without sideways scrolling at 375, 768, 1024 and 1280 px; at 320 px the page doesn't scroll sideways (the fund ledger table scrolls inside itself)
 - [x] Browser (dev server, signed in): 375 px, 768 px and 1280 px; no sideways scroll on any section; bottom bar never covers content; old links redirect; Split nets add up to the fund
 - [x] After the push, in the browser: the payment history lists the test event's two partial payments as separate records (₹3,000 + ₹1,000); the participant edit form opens with their details (not saved, to keep production data unchanged)
 - [ ] Saving a participant edit and reversing a payment were not run on production data (covered by Vitest and the SQL checks); try them on a test event

@@ -12,6 +12,7 @@ import { TextField } from '@/components/forms/TextField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { Modal } from '@/components/modals/Modal'
 import { DataTable } from '@/components/tables/DataTable'
+import { FilterBar } from '@/components/forms/FilterBar'
 
 describe('Button', () => {
   it('is disabled and busy while loading, so it cannot be double-submitted', async () => {
@@ -163,12 +164,29 @@ describe('DataTable', () => {
     { key: 'amount', header: 'Amount', align: 'right', render: (row) => `₹${row.amount}` },
   ]
 
-  it('renders a table plus mobile cards for the same rows', () => {
+  it('renders one table at every size, with no card copy of the rows', () => {
     render(<DataTable caption="expenses" columns={columns} rows={[{ id: 1, name: 'Fuel', amount: '500.00' }]} />)
-    const table = screen.getByRole('table')
+    const table = screen.getByRole('table', { name: 'expenses' })
     expect(within(table).getByRole('columnheader', { name: 'Amount' })).toBeInTheDocument()
     expect(within(table).getByRole('cell', { name: '₹500.00' })).toHaveClass('text-right', 'tabular-nums')
-    expect(screen.getByRole('list', { name: 'expenses' })).toHaveTextContent('Fuel')
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('drops less important columns when the table is narrow, and can show a column only then', () => {
+    render(
+      <DataTable
+        caption="expenses"
+        columns={[
+          ...columns,
+          { key: 'note', header: 'Note', hideBelow: 'md' },
+          { key: 'short', header: 'Short', hideFrom: 'sm' },
+        ]}
+        rows={[{ id: 1, name: 'Fuel', amount: '500.00', note: 'Full tank', short: 'F' }]}
+      />,
+    )
+    expect(screen.getByRole('columnheader', { name: 'Note' })).toHaveClass('hidden', '@lg:table-cell')
+    expect(screen.getByRole('cell', { name: 'Full tank' })).toHaveClass('hidden', '@lg:table-cell')
+    expect(screen.getByRole('cell', { name: 'F' })).toHaveClass('@sm:hidden')
   })
 
   it('shows the empty state when there are no rows', () => {
@@ -183,5 +201,48 @@ describe('DataTable', () => {
       <DataTable caption="expenses" columns={columns} rows={[]} error={{ message: 'TypeError: Failed to fetch' }} />,
     )
     expect(screen.getByRole('alert')).toHaveTextContent(/can't reach the server/i)
+  })
+})
+
+describe('FilterBar', () => {
+  it('keeps the filters folded away until the Filters button is pressed', async () => {
+    const user = userEvent.setup()
+    const onClear = vi.fn()
+    const { rerender } = render(
+      <FilterBar search={<input aria-label="Search" />} activeCount={0} onClear={onClear}>
+        <label>
+          Status <select aria-label="Status" />
+        </label>
+      </FilterBar>,
+    )
+    const button = screen.getByRole('button', { name: 'Filters' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('textbox', { name: 'Search' })).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument()
+    await user.click(button)
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+
+    rerender(
+      <FilterBar search={<input aria-label="Search" />} activeCount={2} onClear={onClear}>
+        <select aria-label="Status" />
+      </FilterBar>,
+    )
+    expect(screen.getByRole('button', { name: 'Filters (2 on)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(onClear).toHaveBeenCalled()
+  })
+
+  it('starts open when filters are already on, and shows no button without filters', () => {
+    const { unmount } = render(
+      <FilterBar activeCount={1}>
+        <select aria-label="Status" />
+      </FilterBar>,
+    )
+    expect(screen.getByRole('button', { name: 'Filters (1 on)' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument()
+    unmount()
+    render(<FilterBar search={<input aria-label="Search" />}>{false}</FilterBar>)
+    expect(screen.queryByRole('button', { name: /Filters/ })).not.toBeInTheDocument()
   })
 })

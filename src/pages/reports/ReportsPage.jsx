@@ -275,16 +275,40 @@ export default function ReportsPage() {
             rows={statements}
             columns={[
               { key: 'name', header: 'Participant', render: (r) => r.name },
-              { key: 'expected', header: 'Expected', align: 'right', render: (r) => money(r.expectedPaise) },
-              { key: 'contributed', header: 'Contributed', align: 'right', render: (r) => money(r.contributedPaise) },
-              { key: 'returned', header: 'Refunded', align: 'right', render: (r) => money(r.returnedPaise) },
-              { key: 'personal', header: 'Paid personally', align: 'right', render: (r) => money(r.personalPaise) },
-              { key: 'share', header: 'Share', align: 'right', render: (r) => money(r.sharePaise) },
+              {
+                key: 'expected',
+                header: 'Expected',
+                align: 'right',
+                hideBelow: 'xl',
+                render: (r) => money(r.expectedPaise),
+              },
+              {
+                key: 'contributed',
+                header: 'Contributed',
+                align: 'right',
+                hideBelow: 'md',
+                render: (r) => money(r.contributedPaise),
+              },
+              {
+                key: 'returned',
+                header: 'Refunded',
+                align: 'right',
+                hideBelow: 'xl',
+                render: (r) => money(r.returnedPaise),
+              },
+              {
+                key: 'personal',
+                header: 'Paid personally',
+                align: 'right',
+                hideBelow: 'md',
+                render: (r) => money(r.personalPaise),
+              },
+              { key: 'share', header: 'Share', align: 'right', hideBelow: 'sm', render: (r) => money(r.sharePaise) },
               {
                 key: 'net',
                 header: 'Balance',
                 align: 'right',
-                render: (r) => <BalanceAmount paise={r.netPaise} currency={event.currency} showLabel />,
+                render: (r) => <BalanceAmount paise={r.netPaise} currency={event.currency} showLabel stacked />,
               },
             ]}
           />
@@ -299,19 +323,20 @@ export default function ReportsPage() {
           rows={report.members}
           columns={[
             { key: 'name', header: 'Person', render: (r) => r.name },
-            { key: 'paid', header: 'Paid', align: 'right', render: (r) => money(r.paidPaise) },
-            { key: 'share', header: 'Share', align: 'right', render: (r) => money(r.sharePaise) },
+            { key: 'paid', header: 'Paid', align: 'right', hideBelow: 'sm', render: (r) => money(r.paidPaise) },
+            { key: 'share', header: 'Share', align: 'right', hideBelow: 'sm', render: (r) => money(r.sharePaise) },
             {
               key: 'settled',
               header: 'Paid back / received',
               align: 'right',
+              hideBelow: 'md',
               render: (r) => money(r.sentPaise + r.receivedPaise),
             },
             {
               key: 'net',
               header: 'Net balance',
               align: 'right',
-              render: (r) => <BalanceAmount paise={r.netPaise} currency={event.currency} showLabel />,
+              render: (r) => <BalanceAmount paise={r.netPaise} currency={event.currency} showLabel stacked />,
             },
           ]}
         />
@@ -323,12 +348,32 @@ export default function ReportsPage() {
           caption="Expense history"
           rows={report.history}
           columns={[
-            { key: 'date', header: 'Date', className: 'whitespace-nowrap', render: (e) => formatDate(e.expense_date) },
-            { key: 'title', header: 'Expense', render: (e) => e.title },
-            { key: 'category', header: 'Category', render: (e) => e.category?.name ?? '—' },
-            { key: 'paidBy', header: 'Paid by', render: (e) => payerLabel(e, nameOf) },
+            {
+              key: 'date',
+              header: 'Date',
+              hideBelow: 'sm',
+              className: 'whitespace-nowrap',
+              render: (e) => formatDate(e.expense_date),
+            },
+            {
+              key: 'title',
+              header: 'Expense',
+              render: (e) => (
+                <div className="min-w-0">
+                  <p className="break-words">{e.title}</p>
+                  <p className="text-xs text-ink-muted @sm:hidden">{formatDate(e.expense_date)}</p>
+                </div>
+              ),
+            },
+            { key: 'category', header: 'Category', hideBelow: 'lg', render: (e) => e.category?.name ?? '—' },
+            { key: 'paidBy', header: 'Paid by', hideBelow: 'md', render: (e) => payerLabel(e, nameOf) },
             { key: 'amount', header: 'Amount', align: 'right', render: (e) => formatAmount(e.amount, event.currency) },
-            { key: 'status', header: 'Status', render: (e) => <StatusBadge kind="expense" status={e.status} /> },
+            {
+              key: 'status',
+              header: 'Status',
+              hideBelow: 'sm',
+              render: (e) => <StatusBadge kind="expense" status={e.status} />,
+            },
           ]}
         />
       </section>
@@ -357,14 +402,25 @@ export default function ReportsPage() {
             {
               key: 'date',
               header: 'Date',
+              hideBelow: 'md',
               className: 'whitespace-nowrap',
               render: (p) => formatDate((p.paid_at ?? p.created_at).slice(0, 10)),
             },
             { key: 'from', header: 'From', render: (p) => nameOf(p.from_member_id) },
             { key: 'to', header: 'To', render: (p) => nameOf(p.to_member_id) },
-            { key: 'method', header: 'Method', render: (p) => PAYMENT_METHOD_LABELS[p.payment_method] },
+            {
+              key: 'method',
+              header: 'Method',
+              hideBelow: 'lg',
+              render: (p) => PAYMENT_METHOD_LABELS[p.payment_method],
+            },
             { key: 'amount', header: 'Amount', align: 'right', render: (p) => formatAmount(p.amount, event.currency) },
-            { key: 'status', header: 'Status', render: (p) => <StatusBadge kind="settlement" status={p.status} /> },
+            {
+              key: 'status',
+              header: 'Status',
+              hideBelow: 'sm',
+              render: (p) => <StatusBadge kind="settlement" status={p.status} />,
+            },
           ]}
         />
       </section>

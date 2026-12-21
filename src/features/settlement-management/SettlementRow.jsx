@@ -2,26 +2,8 @@ import { ArrowRight, Check, ExternalLink, MoreVertical, Paperclip, X } from 'luc
 import { Button } from '@/components/common/Button'
 import { Menu } from '@/components/common/Menu'
 import { StatusBadge } from '@/components/common/StatusBadge'
-import { formatDate, formatRelative } from '@/utils/dates'
 import { formatAmount } from '@/utils/money'
-import { PAYMENT_METHOD_LABELS } from './settlementRules'
-
-function statusNote(settlement, nameOf) {
-  switch (settlement.status) {
-    case 'pending':
-      return `Waiting for ${nameOf(settlement.to_member_id)} to confirm`
-    case 'confirmed':
-      return settlement.confirmed_by && settlement.confirmed_by !== settlement.to_member_id
-        ? `Confirmed by ${nameOf(settlement.confirmed_by)} ${formatRelative(settlement.confirmed_at)}`
-        : `Confirmed ${formatRelative(settlement.confirmed_at)}`
-    case 'rejected':
-      return `Rejected by ${nameOf(settlement.confirmed_by)}${settlement.review_note ? `: “${settlement.review_note}”` : ''}`
-    case 'cancelled':
-      return `Cancelled${settlement.review_note ? `: “${settlement.review_note}”` : ''}`
-    default:
-      return null
-  }
-}
+import { settlementDetails, settlementStatusNote } from './settlementRules'
 
 /**
  * One payment (spec §9.3): who paid whom, how much, how, its status and the
@@ -30,12 +12,7 @@ function statusNote(settlement, nameOf) {
  */
 export function SettlementRow({ settlement, currency, nameOf, meId, actions, proofUrl, busy = false, onAction }) {
   const you = (id) => (id === meId ? ' (you)' : '')
-  const details = [
-    PAYMENT_METHOD_LABELS[settlement.payment_method],
-    settlement.reference_number && `Ref ${settlement.reference_number}`,
-    settlement.paid_at && `Paid ${formatDate(settlement.paid_at.slice(0, 10))}`,
-    settlement.created_by !== settlement.from_member_id && `Recorded by ${nameOf(settlement.created_by)}`,
-  ].filter(Boolean)
+  const details = settlementDetails(settlement, nameOf)
   const menu = [
     actions.addProof && {
       key: 'proof',
@@ -83,7 +60,7 @@ export function SettlementRow({ settlement, currency, nameOf, meId, actions, pro
       </div>
       {settlement.notes && <p className="mt-2 text-sm break-words text-ink">{settlement.notes}</p>}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 text-xs break-words text-ink-muted">{statusNote(settlement, nameOf)}</p>
+        <p className="min-w-0 text-xs break-words text-ink-muted">{settlementStatusNote(settlement, nameOf)}</p>
         {settlement.proof_path &&
           (proofUrl ? (
             <a

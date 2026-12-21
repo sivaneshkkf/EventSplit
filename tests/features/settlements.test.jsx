@@ -143,11 +143,11 @@ beforeEach(() => {
 describe('Split page: summary', () => {
   it('shows each balance with a sign and the suggested payments (spec §8, §9.1)', async () => {
     open('split')
-    const list = await screen.findByRole('list', { name: 'Participant results' })
-    const siva = within(list).getByText('Siva').closest('li')
+    const table = await screen.findByRole('table', { name: 'Participant results' })
+    const siva = within(table).getByText('Siva').closest('tr')
     expect(within(siva).getByText('+₹4,000.00')).toBeInTheDocument()
     expect(within(siva).getByText('Gets back')).toBeInTheDocument()
-    const bala = within(list).getByText('Bala').closest('li')
+    const bala = within(table).getByText('Bala').closest('tr')
     expect(within(bala).getByText('−₹3,000.00')).toBeInTheDocument()
     expect(within(bala).getByText('Not joined yet')).toBeInTheDocument()
 
@@ -243,14 +243,16 @@ describe('Split page: summary', () => {
     expect(card('Shares allocated')).toHaveTextContent('Matches the expenses')
     expect(card('Remaining fund')).toHaveTextContent('No event fund')
 
-    const anish = within(screen.getByRole('list', { name: 'Participant results' }))
-      .getByText('Anish')
-      .closest('li')
-    expect(anish).toHaveTextContent('Paid personally₹2,000.00')
-    expect(anish).toHaveTextContent('Share₹3,000.00')
-    expect(anish).toHaveTextContent('Owes')
+    const table = screen.getByRole('table', { name: 'Participant results' })
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent)
+    const anish = within(table).getByText('Anish').closest('tr')
+    expect(anish.cells[headers.indexOf('Paid personally')]).toHaveTextContent('₹2,000.00')
+    expect(anish.cells[headers.indexOf('Share')]).toHaveTextContent('₹3,000.00')
+    expect(anish.cells[headers.indexOf('Net')]).toHaveTextContent('Owes')
     // Without a fund there is nothing contributed to show.
-    expect(within(anish).queryByText('Contributed')).not.toBeInTheDocument()
+    expect(headers).not.toContain('Contributed')
   })
 
   it('lets the organizer review before finalizing, and blocks it while anything is open', async () => {
@@ -283,7 +285,7 @@ describe('Split page: summary', () => {
 
   it('does not offer finalizing to admins and participants', async () => {
     open('split', 'admin', 'm2')
-    await screen.findByRole('list', { name: 'Participant results' })
+    await screen.findByRole('table', { name: 'Participant results' })
     expect(screen.queryByRole('button', { name: 'Review and finalize' })).not.toBeInTheDocument()
   })
 })
@@ -296,8 +298,8 @@ describe('Split page: Payments view', () => {
     expect(within(waiting).getAllByRole('listitem')).toHaveLength(1)
     expect(within(waiting).getByText('Kumar')).toBeInTheDocument()
 
-    const all = screen.getByRole('list', { name: 'Payments' })
-    expect(within(all).getAllByRole('listitem')).toHaveLength(3)
+    const all = screen.getByRole('table', { name: 'Payments' })
+    expect(within(all).getAllByRole('row').slice(1)).toHaveLength(3)
     expect(within(all).getByText('Waiting for Arun to confirm')).toBeInTheDocument()
     expect(within(all).getAllByText('Confirmed').length).toBeGreaterThan(0)
   })
@@ -334,10 +336,10 @@ describe('Split page: Payments view', () => {
     const user = userEvent.setup()
     vi.mocked(cancelSettlement).mockResolvedValue({})
     open('split?view=payments', 'participant', 'm4')
-    const all = await screen.findByRole('list', { name: 'Payments' })
+    const all = await screen.findByRole('table', { name: 'Payments' })
     expect(screen.queryByRole('list', { name: 'Payments waiting for your confirmation' })).not.toBeInTheDocument()
-    expect(within(all).queryByRole('button', { name: 'Confirm received' })).not.toBeInTheDocument()
-    await user.click(within(all).getByRole('button', { name: 'More actions for this payment' }))
+    await user.click(within(all).getByRole('button', { name: 'Actions for ₹1,000.00 from Anish to Arun' }))
+    expect(screen.queryByRole('menuitem', { name: 'Confirm received' })).not.toBeInTheDocument()
     await user.click(await screen.findByRole('menuitem', { name: 'Cancel payment' }))
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this payment?' })
     await user.click(within(dialog).getByRole('button', { name: 'Cancel payment' }))
@@ -347,9 +349,11 @@ describe('Split page: Payments view', () => {
   it('filters by status', async () => {
     const user = userEvent.setup()
     open('split?view=payments', 'participant', 'm3')
-    const all = await screen.findByRole('list', { name: 'Payments' })
-    await user.selectOptions(screen.getByLabelText('Show'), 'confirmed')
-    expect(within(all).getAllByRole('listitem')).toHaveLength(1)
+    const all = await screen.findByRole('table', { name: 'Payments' })
+    expect(screen.queryByRole('combobox', { name: 'Show' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'confirmed')
+    expect(within(all).getAllByRole('row').slice(1)).toHaveLength(1)
   })
 
   it('has an empty state', async () => {

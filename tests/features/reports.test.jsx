@@ -147,7 +147,8 @@ describe('ReportsPage', () => {
     const history = screen.getAllByRole('table', { name: 'Expense history' })[0]
     const rows = within(history).getAllByRole('row')
     expect(rows[1]).toHaveTextContent('Hotel')
-    expect(rows[2]).toHaveTextContent('ChaiFood and DrinksArun₹60.00Pending')
+    // The date has its own column and, for phones, a line under the title.
+    expect(rows[2]).toHaveTextContent('11 Jan 2027Chai11 Jan 2027Food and DrinksArun₹60.00Pending')
 
     const settlements = screen.getAllByRole('table', { name: 'Settlement history' })[0]
     expect(within(settlements).getByText('UPI')).toBeInTheDocument()

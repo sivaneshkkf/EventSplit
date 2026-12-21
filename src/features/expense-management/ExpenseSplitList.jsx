@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { SearchField } from '@/components/forms/SearchField'
+import { DataTable } from '@/components/tables/DataTable'
 import { useCollection } from '@/hooks/useCollection'
 import { useExpenses } from '@/hooks/useExpenses'
 import { useRoster } from '@/hooks/useMembers'
@@ -101,46 +102,97 @@ export function ExpenseSplitList({ membership }) {
         {matches.length === 0 ? (
           <p className="text-sm text-ink-muted">No expenses match.</p>
         ) : (
-          <ul className="divide-y divide-line" aria-label="Expense splits">
-            {visible.map((e) => {
-              const type = e.splits?.[0]?.split_type ?? 'equal'
-              const people = e.splits?.length ?? 0
-              const mine = myShare(e, membership.id)
-              return (
-                <li key={e.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
-                  <CategoryIcon icon={e.category?.icon} />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to={`/events/${event.id}/expenses/${e.id}`}
-                      className="block truncate text-sm font-medium text-ink hover:underline"
+          <DataTable
+            caption="Expense splits"
+            rows={visible}
+            empty={null}
+            columns={[
+              {
+                key: 'expense',
+                header: 'Expense',
+                render: (e) => {
+                  const type = e.splits?.[0]?.split_type ?? 'equal'
+                  const people = e.splits?.length ?? 0
+                  const mine = myShare(e, membership.id)
+                  return (
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="hidden shrink-0 @sm:block">
+                        <CategoryIcon icon={e.category?.icon} />
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          to={`/events/${event.id}/expenses/${e.id}`}
+                          className="font-medium break-words text-ink hover:underline"
+                        >
+                          {e.title}
+                        </Link>
+                        <p className="text-xs text-ink-muted @lg:hidden">
+                          {formatDate(e.expense_date)} · {SPLIT_TYPE_LABELS[type]} · {people}{' '}
+                          {people === 1 ? 'person' : 'people'}
+                          {mine !== null && ` · your share ${money(mine)}`}
+                        </p>
+                        {e.status !== 'approved' && (
+                          <p className="mt-1">
+                            <StatusBadge kind="expense" status={e.status} />
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )
+                },
+              },
+              {
+                key: 'date',
+                header: 'Date',
+                hideBelow: 'md',
+                className: 'whitespace-nowrap',
+                render: (e) => formatDate(e.expense_date),
+              },
+              {
+                key: 'split',
+                header: 'Split',
+                hideBelow: 'md',
+                render: (e) => SPLIT_TYPE_LABELS[e.splits?.[0]?.split_type ?? 'equal'],
+              },
+              {
+                key: 'people',
+                header: 'People',
+                align: 'right',
+                hideBelow: 'lg',
+                render: (e) => e.splits?.length ?? 0,
+              },
+              {
+                key: 'share',
+                header: 'Your share',
+                align: 'right',
+                hideBelow: 'lg',
+                render: (e) => {
+                  const mine = myShare(e, membership.id)
+                  return mine === null ? '—' : money(mine)
+                },
+              },
+              { key: 'amount', header: 'Amount', align: 'right', render: (e) => money(toPaise(e.amount)) },
+              {
+                key: 'action',
+                header: <span className="sr-only">Action</span>,
+                align: 'right',
+                className: 'w-px',
+                render: (e) =>
+                  canEditSplit(e) ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Scale}
+                      onClick={() => open(e.id)}
+                      aria-label={`Change split of ${e.title}`}
+                      className="px-2.5 @sm:px-3"
                     >
-                      {e.title}
-                    </Link>
-                    <p className="truncate text-xs text-ink-muted">
-                      {formatDate(e.expense_date)} · {SPLIT_TYPE_LABELS[type]} · {people}{' '}
-                      {people === 1 ? 'person' : 'people'}
-                      {mine !== null && ` · your share ${money(mine)}`}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    {e.status !== 'approved' && <StatusBadge kind="expense" status={e.status} />}
-                    <span className="text-sm font-medium text-ink tabular-nums">{money(toPaise(e.amount))}</span>
-                    {canEditSplit(e) && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={Scale}
-                        onClick={() => open(e.id)}
-                        aria-label={`Change split of ${e.title}`}
-                      >
-                        Change split
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+                      <span className="hidden @sm:inline">Change split</span>
+                    </Button>
+                  ) : null,
+              },
+            ]}
+          />
         )}
         {!needle && matches.length > PREVIEW && (
           <Button variant="ghost" size="sm" className="mt-2" onClick={() => setShowAll((v) => !v)}>

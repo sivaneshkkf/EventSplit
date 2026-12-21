@@ -1,4 +1,4 @@
-import { Contact, UserPlus, Users } from 'lucide-react'
+import { Contact, LayoutList, Table2, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -6,7 +6,9 @@ import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { Skeleton } from '@/components/feedback/Skeleton'
+import { FilterBar } from '@/components/forms/FilterBar'
 import { SearchField } from '@/components/forms/SearchField'
+import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { useEventMembership } from '@/context/eventMembershipContext'
@@ -15,11 +17,14 @@ import { ContactReviewModal } from '@/features/participant-management/ContactRev
 import { InviteLinkModal } from '@/features/participant-management/InviteLinkModal'
 import { EditParticipantModal } from '@/features/participant-management/EditParticipantModal'
 import { MemberRow } from '@/features/participant-management/MemberRow'
+import { MembersTable } from '@/features/participant-management/MembersTable'
 import { ParticipantDetailModal } from '@/features/participant-management/ParticipantDetailModal'
 import {
   canEditMember,
   canManageMembers,
   matchesMemberSearch,
+  MEMBER_VIEW_KEY,
+  MEMBER_VIEWS,
   splitRoster,
 } from '@/features/participant-management/memberRules'
 import { useCollection } from '@/hooks/useCollection'
@@ -62,6 +67,40 @@ const CONFIRMS = {
   }),
 }
 
+const VIEW_ICONS = { list: LayoutList, table: Table2 }
+const VIEW_OPTIONS = MEMBER_VIEWS.map(({ value, label }) => {
+  const Icon = VIEW_ICONS[value]
+  return {
+    value,
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon className="size-4" aria-hidden="true" />
+        {label}
+      </span>
+    ),
+  }
+})
+
+/** List or table, remembered on this device. */
+function useMemberView() {
+  const [view, setView] = useState(() => {
+    try {
+      return window.localStorage.getItem(MEMBER_VIEW_KEY) === 'table' ? 'table' : 'list'
+    } catch {
+      return 'list'
+    }
+  })
+  function change(next) {
+    setView(next)
+    try {
+      window.localStorage.setItem(MEMBER_VIEW_KEY, next)
+    } catch {
+      // Private mode: the choice lasts until the page is closed.
+    }
+  }
+  return [view, change]
+}
+
 function RosterSkeleton() {
   return (
     <div role="status" aria-live="polite" className="space-y-3">
@@ -75,7 +114,9 @@ function RosterSkeleton() {
 
 /**
  * Participants (mobile-first spec §6): a card per person with initials,
- * contact, collection status, total contributed, share and balance; search;
+ * contact, collection status, total contributed, share and balance, or the
+ * same as a table (List / Table switch, remembered on this device); search,
+ * with former members behind the Filters button;
  * their detail view (contact, notes, collection payments, personal expense
  * payments, share, balance). For the organizer and admins: adding one or
  * several people (or from contacts), editing details, invite links and
@@ -98,6 +139,7 @@ export default function ParticipantsPage() {
 
   const [query, setQuery] = useState('')
   const [showFormer, setShowFormer] = useState(false)
+  const [view, setView] = useMemberView()
   // ?add=1 (the dashboard's "Add Participant") opens the add dialog straight away.
   const [params, setParams] = useSearchParams()
   const [addOpen, setAddOpen] = useState(() => manager && params.get('add') === '1')
@@ -233,23 +275,29 @@ export default function ParticipantsPage() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              label="Search participants"
-              placeholder={manager ? 'Search by name, phone or email…' : 'Search by name…'}
-              className="min-w-0 flex-1"
-            />
+          <FilterBar
+            search={
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                label="Search participants"
+                placeholder={manager ? 'Search by name, phone or email…' : 'Search by name…'}
+              />
+            }
+            activeCount={showFormer ? 1 : 0}
+            onClear={() => setShowFormer(false)}
+            extra={
+              <SegmentedControl label="View" options={VIEW_OPTIONS} value={view} onChange={setView} className="w-44" />
+            }
+          >
             {former.length > 0 && (
               <SwitchField
                 label={`Show former members (${former.length})`}
                 checked={showFormer}
                 onChange={(e) => setShowFormer(e.target.checked)}
-                className="sm:shrink-0"
               />
             )}
-          </div>
+          </FilterBar>
 
           {current.length === 1 && manager && !query && (
             <EmptyState
@@ -264,7 +312,17 @@ export default function ParticipantsPage() {
             />
           )}
 
-          {visibleCurrent.length > 0 ? (
+          {visibleCurrent.length > 0 && view === 'table' ? (
+            <MembersTable
+              caption="Current participants"
+              members={visibleCurrent}
+              me={membership}
+              onAction={onAction}
+              contributions={contributions}
+              balances={balances}
+              currency={event.currency}
+            />
+          ) : visibleCurrent.length > 0 ? (
             <ul className="space-y-3" aria-label="Current participants">
               {visibleCurrent.map((member) => (
                 <MemberRow
@@ -287,18 +345,32 @@ export default function ParticipantsPage() {
               <h3 id="former-heading" className="mb-3 text-sm font-semibold text-ink-muted">
                 Former members
               </h3>
-              <ul className="space-y-3 opacity-80" aria-label="Former members">
-                {visibleFormer.map((member) => (
-                  <MemberRow
-                    key={member.id}
-                    member={member}
+              {view === 'table' ? (
+                <div className="opacity-80">
+                  <MembersTable
+                    caption="Former members"
+                    members={visibleFormer}
                     me={membership}
                     onAction={onAction}
-                    balance={balances.get(member.id)}
+                    contributions={new Map()}
+                    balances={balances}
                     currency={event.currency}
                   />
-                ))}
-              </ul>
+                </div>
+              ) : (
+                <ul className="space-y-3 opacity-80" aria-label="Former members">
+                  {visibleFormer.map((member) => (
+                    <MemberRow
+                      key={member.id}
+                      member={member}
+                      me={membership}
+                      onAction={onAction}
+                      balance={balances.get(member.id)}
+                      currency={event.currency}
+                    />
+                  ))}
+                </ul>
+              )}
             </section>
           )}
         </>

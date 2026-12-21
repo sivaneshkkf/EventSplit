@@ -147,11 +147,17 @@ beforeEach(() => {
 describe('ExpensesPage', () => {
   it('lists expenses with payers, totals and status', async () => {
     open('expenses')
-    const list = await screen.findByRole('list', { name: 'Expenses' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
-    const snacks = within(list).getByText('Snacks').closest('li')
+    const table = await screen.findByRole('table', { name: 'Expenses' })
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(2)
+    const snacks = within(table).getByRole('link', { name: 'Snacks' }).closest('tr')
+    expect(snacks.querySelector('a')).toHaveAttribute('href', `/events/${EVENT_ID}/expenses/e2`)
+    // Phones read "Paid by Carol" under the title; wider screens have a Paid through column.
     expect(within(snacks).getByText(/Paid by Carol/)).toBeInTheDocument()
-    expect(within(snacks).getByText('Pending')).toBeInTheDocument()
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent)
+    expect(snacks.cells[headers.indexOf('Paid through')]).toHaveTextContent('Carol')
+    expect(snacks.cells[headers.indexOf('Status')]).toHaveTextContent('Pending')
     // Total expenses (approved only), personal payments, and the row.
     expect(screen.getAllByText('₹6,000.00')).toHaveLength(3)
     const totals = screen.getByRole('region', { name: 'Expense totals' })
@@ -163,13 +169,18 @@ describe('ExpensesPage', () => {
 
   it('searches and filters', async () => {
     open('expenses')
-    const list = await screen.findByRole('list', { name: 'Expenses' })
+    const table = await screen.findByRole('table', { name: 'Expenses' })
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search expenses' }), 'hot')
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(1)
     await userEvent.clear(screen.getByRole('searchbox', { name: 'Search expenses' }))
-    await userEvent.selectOptions(screen.getByLabelText('Status'), 'pending')
-    expect(within(screen.getByRole('list', { name: 'Expenses' })).getByText('Snacks')).toBeInTheDocument()
+    // Category, source, status, dates and "only mine" are behind Filters.
+    expect(screen.queryByRole('combobox', { name: 'Status' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'pending')
+    expect(within(screen.getByRole('table', { name: 'Expenses' })).getByText('Snacks')).toBeInTheDocument()
     expect(screen.queryByText('Hotel')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByText('Hotel')).toBeInTheDocument()
   })
 
   it('shows an empty state', async () => {

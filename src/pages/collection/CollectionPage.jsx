@@ -21,10 +21,11 @@ import { StatCard } from '@/components/cards/StatCard'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
+import { FilterBar } from '@/components/forms/FilterBar'
 import { SearchField } from '@/components/forms/SearchField'
 import { SelectField } from '@/components/forms/SelectField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
-import { DataTable } from '@/components/tables/DataTable'
+import { CellActions, DataTable } from '@/components/tables/DataTable'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { ExpectedAmountModal, RecordCollectionModal, ReversePaymentModal } from '@/features/collection/CollectionModals'
 import {
@@ -47,6 +48,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { eventPath } from '@/config/navigation'
 import { formatDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
+import { countActiveFilters } from '@/utils/filters'
 import { formatMoney, toPaise } from '@/utils/money'
 
 function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDiscard, onRetry }) {
@@ -93,6 +95,8 @@ function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDisca
   )
 }
 
+const FILTER_DEFAULTS = { query: '', status: '', sort: 'name' }
+
 /**
  * Collections (mobile-first spec §7–§8): expected, received and pending at
  * the top; each participant's total and status (paid, partial, pending);
@@ -110,7 +114,7 @@ export default function CollectionPage() {
   const drafts = useCollectionDrafts(event.id)
   const setStatus = useSetCollectionStatus(event.id)
   const online = useOnlineStatus()
-  const [filters, setFilters] = useState({ query: '', status: '', sort: 'name' })
+  const [filters, setFilters] = useState(FILTER_DEFAULTS)
   const [modal, setModal] = useState(null) // { kind, ...props }
   const close = () => setModal(null)
   const currency = event.currency
@@ -172,40 +176,69 @@ export default function CollectionPage() {
     })
   }
 
+  const statusOf = (m) => COLLECTION_STATUS[collectionStatus(m)]
+  // Narrow tables: name (status under it), received, pending; tapping a name
+  // opens that person's payments, where a payment can be recorded too.
   const columns = [
     {
       key: 'name',
       header: 'Participant',
-      render: (m) => (
-        <span className="font-medium">
-          {m.name}
-          {isMe(m.memberId) && <span className="text-ink-muted"> (you)</span>}
-        </span>
-      ),
+      render: (m) => {
+        const s = statusOf(m)
+        const name = (
+          <>
+            {m.name}
+            {isMe(m.memberId) && <span className="font-normal text-ink-muted"> (you)</span>}
+          </>
+        )
+        return (
+          <div className="min-w-0">
+            {canOpen(m) ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openMember(m.memberId)
+                }}
+                className="text-left font-medium break-words text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+              >
+                {name}
+              </button>
+            ) : (
+              <span className="font-medium break-words">{name}</span>
+            )}
+            <p className="mt-1 @lg:hidden">
+              <Badge tone={s.tone}>{s.label}</Badge>
+            </p>
+          </div>
+        )
+      },
     },
-    { key: 'expected', header: 'Expected', align: 'right', render: (m) => money(m.expectedPaise) },
+    { key: 'expected', header: 'Expected', align: 'right', hideBelow: 'xl', render: (m) => money(m.expectedPaise) },
     { key: 'received', header: 'Received', align: 'right', render: (m) => money(m.receivedPaise) },
     { key: 'pending', header: 'Pending', align: 'right', render: (m) => money(remainingPaise(m)) },
     {
       key: 'status',
       header: 'Status',
+      hideBelow: 'md',
       render: (m) => {
-        const s = COLLECTION_STATUS[collectionStatus(m)]
+        const s = statusOf(m)
         return <Badge tone={s.tone}>{s.label}</Badge>
       },
     },
-    {
+    (can.record || members.some(canOpen)) && {
       key: 'action',
       header: <span className="sr-only">Action</span>,
       align: 'right',
+      hideBelow: 'lg',
       render: (m) => rowActions(m),
     },
-  ]
+  ].filter(Boolean)
 
   function rowActions(m) {
     const owe = remainingPaise(m) > 0
     return (
-      <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
+      <CellActions>
         {can.record && owe && (
           <Button size="sm" variant="secondary" onClick={() => setModal({ kind: 'record', memberId: m.memberId })}>
             Record
@@ -216,7 +249,7 @@ export default function CollectionPage() {
             View
           </Button>
         )}
-      </span>
+      </CellActions>
     )
   }
 
@@ -339,27 +372,33 @@ export default function CollectionPage() {
       </section>
 
       <section aria-label="Participants" className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_auto_auto]" data-print="hide">
-          <SearchField
-            label="Search participants"
-            placeholder="Search participants"
-            value={filters.query}
-            onChange={(query) => setFilters((f) => ({ ...f, query }))}
-            className="sm:col-span-2 xl:col-span-1"
-          />
-          <SelectField
-            label="Status"
-            options={COLLECTION_FILTERS}
-            value={filters.status}
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-          />
-          <SelectField
-            label="Sort by"
-            options={COLLECTION_SORTS}
-            value={filters.sort}
-            onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
-          />
-        </div>
+        <FilterBar
+          search={
+            <SearchField
+              label="Search participants"
+              placeholder="Search participants"
+              value={filters.query}
+              onChange={(query) => setFilters((f) => ({ ...f, query }))}
+            />
+          }
+          activeCount={countActiveFilters(filters, FILTER_DEFAULTS)}
+          onClear={() => setFilters((f) => ({ ...FILTER_DEFAULTS, query: f.query }))}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField
+              label="Status"
+              options={COLLECTION_FILTERS}
+              value={filters.status}
+              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+            />
+            <SelectField
+              label="Sort by"
+              options={COLLECTION_SORTS}
+              value={filters.sort}
+              onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
+            />
+          </div>
+        </FilterBar>
         <DataTable
           caption="Participant collection"
           columns={columns}
@@ -374,33 +413,6 @@ export default function CollectionPage() {
                   description: 'Add people on the Participants tab; each gets the default contribution.',
                 }
           }
-          renderMobileCard={(m) => {
-            const s = COLLECTION_STATUS[collectionStatus(m)]
-            return (
-              <div className="rounded-xl border border-line bg-card p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-medium text-ink">
-                    {m.name}
-                    {isMe(m.memberId) && <span className="text-ink-muted"> (you)</span>}
-                  </p>
-                  <Badge tone={s.tone}>{s.label}</Badge>
-                </div>
-                <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                  {[
-                    ['Expected', m.expectedPaise],
-                    ['Received', m.receivedPaise],
-                    ['Pending', remainingPaise(m)],
-                  ].map(([label, p]) => (
-                    <div key={label}>
-                      <dt className="text-xs text-ink-muted">{label}</dt>
-                      <dd className="font-semibold text-ink tabular-nums">{money(p)}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-3 flex justify-end">{rowActions(m)}</div>
-              </div>
-            )
-          }}
         />
       </section>
 

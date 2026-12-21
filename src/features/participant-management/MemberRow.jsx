@@ -1,48 +1,12 @@
-import {
-  Crown,
-  Eye,
-  Pencil,
-  Link2,
-  Link2Off,
-  LogOut,
-  Mail,
-  MoreVertical,
-  Phone,
-  ShieldCheck,
-  ShieldMinus,
-  UserMinus,
-} from 'lucide-react'
+import { Mail, Phone } from 'lucide-react'
 import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
-import { Menu } from '@/components/common/Menu'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
 import { BalanceAmount } from '@/features/settlement-management/BalanceAmount'
-import { formatDate } from '@/utils/dates'
 import { formatMoney } from '@/utils/money'
-import { canEditMember, canManageMembers, memberActions } from './memberRules'
-
-function joinState(member) {
-  if (member.status === 'active') return { tone: 'receive', label: 'Joined' }
-  if (member.status === 'invited') return { tone: 'pending', label: 'Not joined yet' }
-  if (member.status === 'left') return { tone: 'muted', label: 'Left' }
-  return { tone: 'muted', label: 'Removed' }
-}
-
-/** Invitation details are only sent to the organizer and admins. */
-function inviteNote(member, isManager) {
-  if (!isManager || member.status !== 'invited' || member.user_id) return null
-  switch (member.invitation_status) {
-    case 'pending':
-      return `Invite link sent · expires ${formatDate(member.invitation_expires_at?.slice(0, 10)) ?? 'soon'}`
-    case 'expired':
-      return 'Invite link expired'
-    case 'revoked':
-      return 'Invite link cancelled'
-    default:
-      return 'No invite link yet'
-  }
-}
+import { MemberActionsMenu } from './MemberActionsMenu'
+import { canManageMembers, inviteNote, joinState } from './memberRules'
 
 /**
  * One person on the Participants page (spec §5.4 "Participant List"): avatar,
@@ -54,66 +18,12 @@ function inviteNote(member, isManager) {
  * optional): their share and net.
  */
 export function MemberRow({ member, me, onAction, balance, contribution, currency = 'INR' }) {
-  const actions = memberActions(me, member)
   const state = joinState(member)
   const note = inviteNote(member, canManageMembers(me.role))
   const isSelf = member.id === me.id
   const contact = [member.phone, member.email].filter(Boolean)
 
   const status = contribution ? COLLECTION_STATUS[collectionStatus(contribution)] : null
-  const items = [
-    { key: 'view', label: 'View details', icon: Eye, onSelect: () => onAction('view', member) },
-    canEditMember(me, member) && {
-      key: 'edit',
-      label: 'Edit details',
-      icon: Pencil,
-      onSelect: () => onAction('edit', member),
-    },
-    actions.createInvite && {
-      key: 'invite',
-      label: member.invitation_status === 'pending' ? 'Get a new invite link' : 'Create invite link',
-      icon: Link2,
-      onSelect: () => onAction('invite', member),
-    },
-    actions.revokeInvite && {
-      key: 'revoke',
-      label: 'Cancel invite link',
-      icon: Link2Off,
-      onSelect: () => onAction('revoke', member),
-    },
-    actions.makeAdmin && {
-      key: 'admin',
-      label: 'Make admin',
-      icon: ShieldCheck,
-      onSelect: () => onAction('makeAdmin', member),
-    },
-    actions.makeParticipant && {
-      key: 'participant',
-      label: 'Make participant',
-      icon: ShieldMinus,
-      onSelect: () => onAction('makeParticipant', member),
-    },
-    actions.makeOrganizer && {
-      key: 'organizer',
-      label: 'Make organizer',
-      icon: Crown,
-      onSelect: () => onAction('makeOrganizer', member),
-    },
-    actions.remove && {
-      key: 'remove',
-      label: 'Remove from event',
-      icon: UserMinus,
-      tone: 'danger',
-      onSelect: () => onAction('remove', member),
-    },
-    actions.leave && {
-      key: 'leave',
-      label: 'Leave event',
-      icon: LogOut,
-      tone: 'danger',
-      onSelect: () => onAction('leave', member),
-    },
-  ].filter(Boolean)
 
   return (
     <li className="flex min-w-0 items-start gap-3 rounded-xl border border-line bg-card p-3 sm:items-center sm:p-4">
@@ -165,13 +75,7 @@ export function MemberRow({ member, me, onAction, balance, contribution, currenc
           </p>
         )}
       </div>
-      {items.length > 0 && (
-        <Menu
-          triggerLabel={`Actions for ${member.display_name}`}
-          trigger={<MoreVertical className="size-5 text-ink-muted" aria-hidden="true" />}
-          items={items}
-        />
-      )}
+      <MemberActionsMenu member={member} me={me} onAction={onAction} />
     </li>
   )
 }

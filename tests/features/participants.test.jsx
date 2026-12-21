@@ -123,6 +123,7 @@ const rowFor = (name) => within(list()).getByText(name).closest('li')
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.localStorage.clear()
   vi.mocked(listMembers).mockResolvedValue(ROSTER)
   vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
   vi.mocked(listExpenses).mockResolvedValue([])
@@ -146,8 +147,44 @@ describe('ParticipantsPage', () => {
     expect(within(rowFor('Test User')).getByText('(you)')).toBeInTheDocument()
     expect(screen.queryByText('Ravi')).not.toBeInTheDocument()
 
+    // "Show former members" sits behind the Filters button.
+    expect(screen.queryByRole('switch', { name: /Show former members/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     await userEvent.click(screen.getByRole('switch', { name: /Show former members \(1\)/ }))
     expect(within(screen.getByRole('list', { name: 'Former members' })).getByText('Ravi')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filters (1 on)' })).toBeInTheDocument()
+  })
+
+  it('switches between the list and a table, and remembers the choice on this device', async () => {
+    const user = userEvent.setup()
+    const first = openParticipants()
+    await screen.findByRole('list', { name: 'Current participants' })
+    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Table' }))
+    const table = screen.getByRole('table', { name: 'Current participants' })
+    expect(screen.queryByRole('list', { name: 'Current participants' })).not.toBeInTheDocument()
+    expect(within(table).getAllByRole('row').slice(1)).toHaveLength(4)
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent)
+    expect(headers).toEqual(['Participant', 'Role and status', 'Actions'])
+    const priya = within(table).getByRole('button', { name: 'Priya' }).closest('tr')
+    expect(within(priya).getAllByText('Not joined yet').length).toBeGreaterThan(0)
+    expect(within(priya).getByText('+91 98765 43210')).toBeInTheDocument()
+    expect(window.localStorage.getItem('eventsplit.membersView')).toBe('table')
+
+    // The same actions work from the table.
+    await user.click(within(priya).getByRole('button', { name: 'Actions for Priya' }))
+    await user.click(screen.getByRole('menuitem', { name: 'View details' }))
+    expect(await screen.findByRole('dialog', { name: 'Priya' })).toBeInTheDocument()
+    first.unmount()
+
+    // Opening the page again keeps the table.
+    openParticipants()
+    expect(await screen.findByRole('table', { name: 'Current participants' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
   })
 
   it('searches the roster', async () => {

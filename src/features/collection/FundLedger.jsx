@@ -11,17 +11,40 @@ import { LEDGER_LABELS } from './collectionRules'
  */
 export function FundLedger({ ledger, currency = 'INR' }) {
   const money = (p) => formatMoney(p, currency)
+  const label = (r) => LEDGER_LABELS[r.transaction_type] ?? r.transaction_type
+  // Narrow tables: the transaction (date and description under it), a signed
+  // amount and the balance; wider ones add the date, then split money in and
+  // out, then give the description its own column.
   const columns = [
-    { key: 'date', header: 'Date', render: (r) => formatDate(r.transaction_date) },
-    { key: 'type', header: 'Transaction', render: (r) => LEDGER_LABELS[r.transaction_type] ?? r.transaction_type },
+    {
+      key: 'date',
+      header: 'Date',
+      hideBelow: 'md',
+      className: 'whitespace-nowrap',
+      render: (r) => formatDate(r.transaction_date),
+    },
+    {
+      key: 'transaction',
+      header: 'Transaction',
+      render: (r) => (
+        <div className="min-w-0">
+          <p className="font-medium">{label(r)}</p>
+          <p className="text-xs break-words text-ink-muted @4xl:hidden">
+            <span className="@lg:hidden">{formatDate(r.transaction_date)} · </span>
+            {r.description}
+          </p>
+        </div>
+      ),
+    },
     {
       key: 'description',
       header: 'Description',
+      hideBelow: 'xl',
       render: (r) => (
         <span className="block min-w-0">
-          <span className="block truncate">{r.description}</span>
+          <span className="block break-words">{r.description}</span>
           {(r.notes || r.reference_number) && (
-            <span className="block truncate text-xs text-ink-muted">
+            <span className="block text-xs break-words text-ink-muted">
               {[r.reference_number && `Ref ${r.reference_number}`, r.notes].filter(Boolean).join(' · ')}
             </span>
           )}
@@ -29,15 +52,29 @@ export function FundLedger({ ledger, currency = 'INR' }) {
       ),
     },
     {
+      key: 'amount',
+      header: 'Amount',
+      align: 'right',
+      hideFrom: 'lg',
+      render: (r) => (
+        <span className={r.direction === 'in' ? 'text-receive' : 'text-ink'}>
+          {r.direction === 'in' ? '+' : '−'}
+          {money(r.amountPaise)}
+        </span>
+      ),
+    },
+    {
       key: 'in',
       header: 'Money in',
       align: 'right',
+      hideBelow: 'lg',
       render: (r) => (r.direction === 'in' ? money(r.amountPaise) : '—'),
     },
     {
       key: 'out',
       header: 'Money out',
       align: 'right',
+      hideBelow: 'lg',
       render: (r) => (r.direction === 'out' ? money(r.amountPaise) : '—'),
     },
     { key: 'balance', header: 'Balance', align: 'right', render: (r) => money(r.balancePaise) },
@@ -54,23 +91,6 @@ export function FundLedger({ ledger, currency = 'INR' }) {
         title: 'No fund transactions yet',
         description: 'Collections, fund expenses and refunds will appear here.',
       }}
-      renderMobileCard={(r) => (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card p-4">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-ink">{r.description}</p>
-            <p className="text-xs text-ink-muted">
-              {formatDate(r.transaction_date)} · {LEDGER_LABELS[r.transaction_type] ?? r.transaction_type}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className={`text-sm font-semibold tabular-nums ${r.direction === 'in' ? 'text-receive' : 'text-ink'}`}>
-              {r.direction === 'in' ? '+' : '−'}
-              {money(r.amountPaise)}
-            </p>
-            <p className="text-xs text-ink-muted tabular-nums">Balance {money(r.balancePaise)}</p>
-          </div>
-        </div>
-      )}
     />
   )
 }

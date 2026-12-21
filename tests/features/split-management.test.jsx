@@ -100,15 +100,15 @@ beforeEach(() => {
 describe('Split Management: expense splits', () => {
   it('lists each expense with how it is split', async () => {
     open()
-    const list = await screen.findByRole('list', { name: 'Expense splits' })
-    const dinner = within(list).getByText('Dinner').closest('li')
+    const table = await screen.findByRole('table', { name: 'Expense splits' })
+    const dinner = within(table).getByText('Dinner').closest('tr')
     expect(within(dinner).getByText(/Split equally · 3 people · your share ₹300.00/)).toBeInTheDocument()
     expect(within(dinner).getByRole('button', { name: 'Change split of Dinner' })).toBeInTheDocument()
   })
 
   it('lets participants change only their own pending expense', async () => {
     open('', 'participant', 'm3')
-    await screen.findByRole('list', { name: 'Expense splits' })
+    await screen.findByRole('table', { name: 'Expense splits' })
     expect(screen.queryByRole('button', { name: 'Change split of Dinner' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change split of Snacks' })).toBeInTheDocument()
   })

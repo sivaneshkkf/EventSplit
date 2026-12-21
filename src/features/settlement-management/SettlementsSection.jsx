@@ -7,6 +7,7 @@ import { Card, CardHeader } from '@/components/common/Card'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { Skeleton } from '@/components/feedback/Skeleton'
+import { FilterBar } from '@/components/forms/FilterBar'
 import { SelectField } from '@/components/forms/SelectField'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
@@ -15,6 +16,7 @@ import { AttachProofModal } from '@/features/settlement-management/AttachProofMo
 import { ReasonModal } from '@/features/settlement-management/ReasonModal'
 import { RecordPaymentModal } from '@/features/settlement-management/RecordPaymentModal'
 import { SettlementRow } from '@/features/settlement-management/SettlementRow'
+import { SettlementsTable } from '@/features/settlement-management/SettlementsTable'
 import {
   awaitingMyReview,
   balancesById,
@@ -180,25 +182,37 @@ export function SettlementsSection() {
       ) : (
         <Card>
           <CardHeader title="Payment history" />
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <SelectField
-              label="Show"
-              options={SETTLEMENT_FILTERS.filter((f) => f.value)}
-              placeholder="All payments"
-              value={filters.status}
-              onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-              className="sm:w-64"
-            />
-            <SwitchField
-              label="Only my payments"
-              checked={filters.mine}
-              onChange={(e) => setFilters((f) => ({ ...f, mine: e.target.checked }))}
-            />
-          </div>
+          <FilterBar
+            className="mb-4"
+            activeCount={(filters.status ? 1 : 0) + (filters.mine ? 1 : 0)}
+            onClear={() => setFilters({ status: '', mine: false })}
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <SelectField
+                label="Show"
+                options={SETTLEMENT_FILTERS.filter((f) => f.value)}
+                placeholder="All payments"
+                value={filters.status}
+                onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+                className="sm:w-64"
+              />
+              <SwitchField
+                label="Only my payments"
+                checked={filters.mine}
+                onChange={(e) => setFilters((f) => ({ ...f, mine: e.target.checked }))}
+              />
+            </div>
+          </FilterBar>
           {visible.length ? (
-            <ul className="space-y-3" aria-label="Payments">
-              {visible.map(row)}
-            </ul>
+            <SettlementsTable
+              settlements={visible}
+              currency={event.currency}
+              nameOf={nameOf}
+              meId={membership.id}
+              actionsFor={actionsFor}
+              proofUrls={proofUrls.data}
+              onAction={onAction}
+            />
           ) : (
             <p className="text-sm text-ink-muted">No payments match.</p>
           )}
