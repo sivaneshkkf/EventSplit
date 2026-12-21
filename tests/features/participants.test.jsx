@@ -155,6 +155,35 @@ describe('ParticipantsPage', () => {
     expect(screen.getByRole('button', { name: 'Filters (1 on)' })).toBeInTheDocument()
   })
 
+  it('shows how much each person has paid into the collection, in the table too', async () => {
+    window.localStorage.setItem('eventsplit.membersView', 'table')
+    vi.mocked(getCollection).mockResolvedValue({
+      settings: { enabled: true, status: 'active', defaultPaise: 400000 },
+      fund: { balancePaise: 500000 },
+      members: [
+        { memberId: 'm1', name: 'Test User', expectedPaise: 400000, receivedPaise: 400000 },
+        { memberId: 'm2', name: 'Bob', expectedPaise: 400000, receivedPaise: 100000 },
+        { memberId: 'm4', name: 'Carol', expectedPaise: 400000, receivedPaise: 0 },
+      ],
+    })
+    openParticipants()
+    const table = await screen.findByRole('table', { name: 'Current participants' })
+    const collection = (name) => {
+      const headers = within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent)
+      return within(table).getByRole('button', { name }).closest('tr').cells[headers.indexOf('Collection')]
+    }
+    await waitFor(() => expect(collection('Bob')).toHaveTextContent('Partial'))
+    expect(collection('Bob')).toHaveTextContent('₹1,000.00 of ₹4,000.00')
+    expect(collection(/^Test User/)).toHaveTextContent('Paid₹4,000.00 of ₹4,000.00')
+    expect(collection('Carol')).toHaveTextContent('Pending₹0.00 of ₹4,000.00')
+    // On a phone the same sits under the name, where the column is hidden.
+    expect(within(table).getByRole('button', { name: 'Bob' }).closest('td')).toHaveTextContent(
+      'Partial₹1,000.00 of ₹4,000.00',
+    )
+  })
+
   it('switches between the list and a table, and remembers the choice on this device', async () => {
     const user = userEvent.setup()
     const first = openParticipants()

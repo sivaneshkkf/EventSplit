@@ -12,9 +12,10 @@ import { canManageMembers, inviteNote, joinState } from './memberRules'
 /**
  * The Participants page's table view: the same people and actions as the
  * card list, one row each. The name carries the contact details (when the
- * viewer may see them). A narrow table shows the name (with role, joined and
- * collection status under it), the net and the actions; wider ones add
- * collection, role and status, then contributed and share columns.
+ * viewer may see them). A narrow table shows the name (with role, joined,
+ * collection status and amount collected under it), the net and the actions;
+ * wider ones add collection (status and the amount collected of what's
+ * expected), role and status, then share columns.
  * `contributions` and `balances` are Maps by member id (either may be empty).
  */
 export function MembersTable({ members, me, onAction, contributions, balances, currency = 'INR', caption }) {
@@ -25,6 +26,17 @@ export function MembersTable({ members, me, onAction, contributions, balances, c
   const collectionOf = (m) => {
     const row = contributions.get(m.id)
     return row ? COLLECTION_STATUS[collectionStatus(row)] : null
+  }
+  /** "₹1,000.00 of ₹4,000.00": what they've paid into the collection so far, of what's expected. */
+  const collected = (m) => {
+    const row = contributions.get(m.id)
+    if (!row) return null
+    return (
+      <span className="text-xs text-ink-muted">
+        <span className="font-semibold whitespace-nowrap text-ink tabular-nums">{money(row.receivedPaise)}</span>{' '}
+        <span className="whitespace-nowrap tabular-nums">of {money(row.expectedPaise)}</span>
+      </span>
+    )
   }
 
   const columns = [
@@ -63,8 +75,9 @@ export function MembersTable({ members, me, onAction, contributions, balances, c
               </p>
               {note && <p className="text-xs text-ink-muted @lg:hidden">{note}</p>}
               {status && (
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-muted @sm:hidden">
-                  Collection <Badge tone={status.tone}>{status.label}</Badge>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 @sm:hidden">
+                  <Badge tone={status.tone}>{status.label}</Badge>
+                  {collected(m)}
                 </p>
               )}
             </div>
@@ -94,15 +107,15 @@ export function MembersTable({ members, me, onAction, contributions, balances, c
       hideBelow: 'sm',
       render: (m) => {
         const status = collectionOf(m)
-        return status ? <Badge tone={status.tone}>{status.label}</Badge> : '—'
+        return status ? (
+          <div className="flex flex-col items-start gap-1">
+            <Badge tone={status.tone}>{status.label}</Badge>
+            {collected(m)}
+          </div>
+        ) : (
+          '—'
+        )
       },
-    },
-    hasCollection && {
-      key: 'contributed',
-      header: 'Contributed',
-      align: 'right',
-      hideBelow: 'xl',
-      render: (m) => (contributions.has(m.id) ? money(contributions.get(m.id).receivedPaise) : '—'),
     },
     hasBalances && {
       key: 'share',
