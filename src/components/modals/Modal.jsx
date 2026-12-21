@@ -6,8 +6,9 @@ import { cn } from '@/utils/cn'
  * Modal built on the native <dialog> element, which gives focus trapping,
  * Escape-to-close and a backdrop for free. On phones it renders as a bottom
  * sheet (design system: "sheet-style modals and menus"); from `sm` up it is a
- * centred dialog. The parent owns `open`; Escape, the close button and a
- * backdrop click all call `onClose`.
+ * centred dialog. It slides up (phones) or rises in (larger screens) as it
+ * opens. The parent owns `open`; Escape, the close button and a backdrop
+ * click all call `onClose`.
  */
 export function Modal({ open, onClose, title, description, children, footer, size = 'md', dismissible = true }) {
   const dialogRef = useRef(null)
@@ -43,9 +44,9 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         if (event.target === dialogRef.current) requestClose()
       }}
       className={cn(
-        'fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-full overflow-hidden bg-card p-0 text-ink',
+        'fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-full overflow-hidden bg-card p-0 text-ink shadow-lg',
         'max-h-[90dvh] rounded-t-2xl border border-line',
-        'sm:inset-0 sm:m-auto sm:h-fit sm:rounded-xl',
+        'animate-sheet-up sm:inset-0 sm:m-auto sm:h-fit sm:animate-pop-in sm:rounded-2xl',
         size === 'sm' && 'sm:max-w-sm',
         size === 'md' && 'sm:max-w-lg',
         size === 'lg' && 'sm:max-w-2xl',

@@ -35,8 +35,8 @@ export function Drawer({ open, onClose, label, children, className }) {
         if (event.target === dialogRef.current) onClose()
       }}
       className={cn(
-        'fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-dvh w-80 max-w-[85vw] overflow-hidden border-r border-line bg-card p-0 text-ink',
-        'animate-[drawer-in_180ms_ease-out]',
+        'fixed inset-y-0 right-auto left-0 m-0 h-dvh max-h-dvh w-80 max-w-[85vw] overflow-hidden border-r border-line bg-card p-0 text-ink shadow-lg',
+        'animate-[drawer-in_240ms_var(--ease-out-soft)]',
         className,
       )}
     >

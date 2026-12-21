@@ -235,3 +235,14 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] After the push, in the browser: the payment history lists the test event's two partial payments as separate records (₹3,000 + ₹1,000); the participant edit form opens with their details (not saved, to keep production data unchanged)
 - [ ] Saving a participant edit and reversing a payment were not run on production data (covered by Vitest and the SQL checks); try them on a test event
 
+## Navy and slate-blue theme (2026-12-21)
+
+- [x] Palette tokens (#06141B, #11212D, #253745, #4A5C6A, #9BA8AB, #CCD0CF) mapped onto the semantic tokens; gradients primary, primary-strong, dark and soft; navy-tinted shadows
+- [x] Text contrast: ink-muted 6.9:1 on white; money colours darkened to pass AA (receive 5.2:1, pay 6.6:1, pending 5.4:1)
+- [x] Buttons, cards, inputs, badges, stat cards, skeletons, modal, drawer, sidebars and both bottom bars restyled; logo, favicon and PWA icons redrawn
+- [x] Landing welcome and event overview header on the dark gradient; event cards lift on hover
+- [x] Collection progress bar on Overview and Collections (figures from the existing collection summary)
+- [x] CSS motion: page fade-in, dialog sheet/pop, drawer, button press, progress grow, skeleton shimmer; all off with "reduce motion"
+- [x] Tests: 411 Vitest tests (29 files) pass; lint, Prettier and build clean
+- [x] Browser (dev server, signed in, the new event): no sideways scroll on landing, the five sections, add expense and create event at 320, 360, 375, 390 and 430 px, or on the landing and five sections at 768, 1024 and 1440 px; bottom-bar targets 56 px; Record payment sheet opens and closes (nothing saved)
+

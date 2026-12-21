@@ -46,11 +46,11 @@ export function EventCover({ src, eventType, className, iconClassName }) {
   const Icon = EVENT_TYPE_ICONS[eventType] ?? CalendarDays
 
   return (
-    <div className={cn('relative overflow-hidden bg-brand/10', className)}>
+    <div className={cn('relative overflow-hidden bg-gradient-soft', className)}>
       {src && !failed ? (
         <img src={src} alt="" className="size-full object-cover" loading="lazy" onError={() => setFailed(true)} />
       ) : (
-        <div className="flex size-full items-center justify-center text-brand-strong/70">
+        <div className="flex size-full items-center justify-center text-slate-blue/70">
           <Icon className={cn('size-8', iconClassName)} aria-hidden="true" />
         </div>
       )}

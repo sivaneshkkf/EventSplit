@@ -69,7 +69,7 @@ function EventsSkeleton() {
     <div role="status" aria-live="polite" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <span className="sr-only">Loading events</span>
       {Array.from({ length: 3 }, (_, i) => (
-        <Skeleton key={i} className="h-72 rounded-xl" />
+        <Skeleton key={i} className="h-72 rounded-2xl" />
       ))}
     </div>
   )
@@ -112,7 +112,7 @@ function MyEvents({ events }) {
   return (
     <section aria-labelledby="my-events-heading" className="space-y-4">
       <div>
-        <h2 id="my-events-heading" className="text-lg font-semibold tracking-tight text-ink">
+        <h2 id="my-events-heading" className="text-lg font-bold tracking-tight text-ink">
           My Events
         </h2>
         <p className="text-sm text-ink-muted">Your trips, tours, functions, and other events.</p>
@@ -209,16 +209,28 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Welcome to EventSplit</h1>
-          <p className="mt-1 text-sm text-ink-muted sm:text-base">
-            Manage your events, shared expenses, and group finances in one place.
-          </p>
+      {/* Welcome: the one dark-gradient surface on this page. */}
+      <header className="relative isolate overflow-hidden rounded-2xl bg-gradient-dark px-5 py-6 text-white shadow-md sm:px-8 sm:py-8">
+        <div
+          className="pointer-events-none absolute -top-16 -right-12 -z-10 size-56 rounded-full bg-steel-blue/35 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-20 left-1/4 -z-10 size-48 rounded-full bg-slate-blue/60 blur-3xl"
+          aria-hidden="true"
+        />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-widest text-cool-grey uppercase">EventSplit</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Welcome to EventSplit</h1>
+            <p className="mt-1.5 max-w-xl text-sm text-light-grey sm:text-base">
+              Manage your events, shared expenses, and group finances in one place.
+            </p>
+          </div>
+          <ButtonLink to="/events/create" icon={Plus} variant="light" className="shrink-0 self-start sm:self-auto">
+            Create Event
+          </ButtonLink>
         </div>
-        <ButtonLink to="/events/create" icon={Plus} className="shrink-0">
-          Create Event
-        </ButtonLink>
       </header>
 
       <OverallStats events={events} />

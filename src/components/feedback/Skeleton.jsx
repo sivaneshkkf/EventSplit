@@ -1,7 +1,15 @@
 import { cn } from '@/utils/cn'
 
 export function Skeleton({ className }) {
-  return <div className={cn('animate-pulse rounded-md bg-line', className)} aria-hidden="true" />
+  return (
+    <div
+      className={cn(
+        'animate-shimmer rounded-md bg-[linear-gradient(90deg,var(--color-line)_25%,var(--color-canvas)_50%,var(--color-line)_75%)] bg-size-[200%_100%]',
+        className,
+      )}
+      aria-hidden="true"
+    />
+  )
 }
 
 /** A labelled group of skeleton lines, announced once to screen readers. */

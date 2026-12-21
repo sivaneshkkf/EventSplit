@@ -1,13 +1,22 @@
+import { useId } from 'react'
 import { Link } from 'react-router'
 import { APP_NAME } from '@/config/constants'
 import { cn } from '@/utils/cn'
 
+/** The app mark: three lines on a navy-to-steel tile. Each copy gets its own gradient id (a hidden copy's would not render). */
 export function LogoMark({ className }) {
+  const gradientId = `eventsplit-logo-${useId().replace(/[^\w-]/g, '')}`
   return (
     <svg viewBox="0 0 64 64" className={cn('size-8 shrink-0', className)} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#4F46E5" />
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#11212D" />
+          <stop offset="1" stopColor="#4A5C6A" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill={`url(#${gradientId})`} />
       <path d="M20 22h24M20 32h16M20 42h24" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="44" cy="32" r="4" fill="#A855F7" />
+      <circle cx="44" cy="32" r="4" fill="#CCD0CF" />
     </svg>
   )
 }

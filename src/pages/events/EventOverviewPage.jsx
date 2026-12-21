@@ -23,6 +23,7 @@ import { eventTypeLabel } from '@/config/constants'
 import { eventPath } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { RecordCollectionModal } from '@/features/collection/CollectionModals'
+import { CollectionProgress } from '@/features/collection/CollectionProgress'
 import { collectionPermissions, collectionSummary } from '@/features/collection/collectionRules'
 import { canAddExpenses, expenseTotals } from '@/features/expense-management/expenseRules'
 import { canManageMembers, splitRoster } from '@/features/participant-management/memberRules'
@@ -46,20 +47,24 @@ function EventHeader({ event, participantCount }) {
   const covers = useCoverUrls(event.cover_image ? [event.cover_image] : [])
   const dates = formatDateRange(event.start_date, event.end_date)
   return (
-    <header className="flex items-center gap-4 rounded-xl border border-line bg-card p-4 shadow-sm">
+    <header className="relative isolate flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-dark p-4 text-white shadow-md sm:p-6">
+      <div
+        className="pointer-events-none absolute -top-20 -right-16 -z-10 size-60 rounded-full bg-steel-blue/35 blur-3xl"
+        aria-hidden="true"
+      />
       <EventCover
         src={event.cover_image ? covers.data?.[event.cover_image] : null}
         eventType={event.event_type}
-        className="size-16 shrink-0 rounded-lg sm:size-20"
+        className="size-16 shrink-0 rounded-xl ring-2 ring-white/15 sm:size-20"
       />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 text-lg font-semibold tracking-tight break-words text-ink sm:text-2xl">
-            {event.name}
-          </h1>
-          <StatusBadge kind="event" status={event.status} />
+          <h1 className="min-w-0 text-lg font-bold tracking-tight break-words sm:text-2xl">{event.name}</h1>
+          <span className="rounded-full bg-white shadow-xs">
+            <StatusBadge kind="event" status={event.status} />
+          </span>
         </div>
-        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-light-grey [&_svg]:text-cool-grey">
           <li className="flex items-center gap-1.5">
             <Tag className="size-4" aria-hidden="true" />
             {eventTypeLabel(event.event_type)}
@@ -209,6 +214,8 @@ export default function EventOverviewPage() {
           className="col-span-2 lg:col-span-1"
         />
       </section>
+
+      {hasCollection && c && c.expectedPaise > 0 && <CollectionProgress summary={c} money={money} />}
 
       <Card>
         <CardHeader title={steps.length ? 'Next steps' : 'All set'} />

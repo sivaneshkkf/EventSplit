@@ -10,11 +10,11 @@ const VALUE_TONES = {
 }
 
 const ICON_TONES = {
-  brand: 'bg-brand/10 text-brand-strong',
+  brand: 'bg-gradient-primary text-white',
   receive: 'bg-receive/10 text-receive',
   pay: 'bg-pay/10 text-pay',
   pending: 'bg-pending/10 text-pending',
-  accent: 'bg-accent/10 text-accent',
+  accent: 'bg-light-grey/70 text-slate-blue',
 }
 
 /**
@@ -35,7 +35,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'min-w-0 rounded-xl border border-line bg-card p-4 shadow-sm transition-shadow hover:shadow-md',
+        'min-w-0 rounded-xl border border-line bg-card p-4 shadow-xs transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md',
         className,
       )}
     >
@@ -44,7 +44,7 @@ export function StatCard({
         {Icon && (
           <span
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-lg',
+              'flex size-9 shrink-0 items-center justify-center rounded-lg shadow-xs',
               ICON_TONES[iconTone] ?? ICON_TONES.brand,
             )}
           >
@@ -55,7 +55,12 @@ export function StatCard({
       {loading ? (
         <Skeleton className="mt-2 h-7 w-24" />
       ) : (
-        <div className={cn('mt-1 text-2xl font-semibold tabular-nums', VALUE_TONES[tone] ?? VALUE_TONES.default)}>
+        <div
+          className={cn(
+            'mt-1 text-2xl font-bold tracking-tight tabular-nums',
+            VALUE_TONES[tone] ?? VALUE_TONES.default,
+          )}
+        >
           {value}
         </div>
       )}

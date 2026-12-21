@@ -63,13 +63,7 @@ function SidebarLink({ to, icon: Icon, label, collapsed, end }) {
       to={to}
       end={end}
       title={collapsed ? label : undefined}
-      className={({ isActive }) =>
-        cn(
-          NAV_ITEM_STYLES.sidebar(isActive, collapsed),
-          isActive &&
-            'before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r before:bg-brand-strong',
-        )
-      }
+      className={({ isActive }) => NAV_ITEM_STYLES.sidebar(isActive, collapsed)}
     >
       <Icon className="size-[18px] shrink-0" aria-hidden="true" />
       <span className={cn(collapsed && 'sr-only')}>{label}</span>
@@ -101,7 +95,7 @@ export function EventSidebar({ collapsed = false, onToggle }) {
           className={cn('flex min-w-0 items-center gap-3', collapsed && 'justify-center')}
           title={collapsed ? event.name : undefined}
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand-strong">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-dark text-light-grey shadow-sm">
             <EventTypeIcon eventType={event.event_type} className="size-5" />
           </span>
           {!collapsed && (

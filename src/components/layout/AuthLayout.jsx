@@ -1,6 +1,6 @@
 import { CheckCircle2 } from 'lucide-react'
 import { Outlet } from 'react-router'
-import { Logo } from '@/components/common/Logo'
+import { Logo, LogoMark } from '@/components/common/Logo'
 import { APP_TAGLINE } from '@/config/constants'
 
 const HIGHLIGHTS = [
@@ -25,23 +25,26 @@ const HERO = {
 export function AuthLayout() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-brand-strong text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+      <aside className="relative hidden overflow-hidden bg-dark-blue text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${HERO.src})` }}
           role="img"
           aria-label={`Terraced fields and houses of ${HERO.place}`}
         />
-        {/* Brand gradient over the photo, darker at the top and bottom where the text sits. */}
+        {/* Navy gradient over the photo, darker at the top and bottom where the text sits. */}
         <div
-          className="absolute inset-0 bg-linear-to-br from-brand-strong/85 via-brand-strong/45 to-accent/30"
+          className="absolute inset-0 bg-linear-135 from-deep-navy/90 via-dark-blue/55 to-steel-blue/30"
           aria-hidden="true"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-black/20" aria-hidden="true" />
+        <div
+          className="absolute inset-0 bg-linear-to-t from-deep-navy/70 via-transparent to-deep-navy/25"
+          aria-hidden="true"
+        />
 
         <div className="relative flex w-full flex-col justify-between p-10">
-          <div className="flex items-center gap-2 text-lg font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-white/20 backdrop-blur-sm">ES</span>
+          <div className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+            <LogoMark className="size-9 rounded-[10px] ring-1 ring-white/25" />
             EventSplit
           </div>
           <div className="[text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
@@ -96,8 +99,8 @@ export function AuthLayout() {
 /** Card wrapper + heading used by each auth screen. */
 export function AuthCard({ title, description, children, footer }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-6 sm:p-8">
-      <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{title}</h1>
+    <div className="animate-page-in rounded-2xl border border-line bg-card p-6 shadow-md sm:p-8">
+      <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{title}</h1>
       {description && <p className="mt-1.5 text-sm text-ink-muted">{description}</p>}
       <div className="mt-6">{children}</div>
       {footer && <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">{footer}</div>}

@@ -24,22 +24,29 @@ export function EventCard({ event, coverUrl, className }) {
     <Link
       to={eventPath(event.id)}
       className={cn(
-        'group flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-xs',
+        'transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-line-strong/60 hover:shadow-lg active:translate-y-0 active:scale-[0.99]',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-strong',
         className,
       )}
     >
-      <div className="relative">
-        <EventCover src={coverUrl} eventType={event.event_type} className="aspect-[16/7] w-full" />
+      <div className="relative overflow-hidden">
+        <EventCover
+          src={coverUrl}
+          eventType={event.event_type}
+          className="aspect-[16/7] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-deep-navy/25 to-transparent"
+          aria-hidden="true"
+        />
         <span className="absolute top-3 left-3 rounded-full bg-card shadow-sm">
           <StatusBadge kind="event" status={event.status} />
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">
-          <h3 className="line-clamp-2 font-semibold break-words text-ink group-hover:text-brand-strong">
-            {event.name}
-          </h3>
+          <h3 className="line-clamp-2 font-semibold tracking-tight break-words text-ink">{event.name}</h3>
           <p className="text-sm text-ink-muted">
             {eventTypeLabel(event.event_type)}
             {event.my_role && event.my_role !== 'participant' && (
@@ -67,9 +74,11 @@ export function EventCard({ event, coverUrl, className }) {
             </li>
           )}
         </ul>
-        <span className="mt-auto flex min-h-11 items-center justify-between border-t border-line pt-3 text-sm font-medium text-brand-strong">
+        <span className="mt-auto flex min-h-11 items-center justify-between border-t border-line pt-3 text-sm font-semibold text-brand-strong">
           Open event
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <span className="flex size-8 items-center justify-center rounded-full bg-canvas transition-[background-color,color,transform] duration-200 group-hover:translate-x-0.5 group-hover:bg-gradient-primary group-hover:text-white">
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </span>
         </span>
       </div>
     </Link>

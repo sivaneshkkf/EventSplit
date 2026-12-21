@@ -41,8 +41,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#4f46e5',
-        background_color: '#f8fafc',
+        theme_color: '#11212d',
+        background_color: '#edefee',
         categories: ['finance', 'travel', 'productivity'],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

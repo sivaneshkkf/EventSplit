@@ -108,9 +108,10 @@ export function EventWorkspaceLayout() {
           data-print="flat"
           className="min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-12 lg:px-8"
         >
-          <div className="mx-auto w-full max-w-5xl">
+          {/* Keyed by section, so switching sections fades the new one in. */}
+          <div key={section?.key ?? pathname} className="mx-auto w-full max-w-5xl animate-page-in">
             {showTitle && (
-              <h1 className="mb-5 text-xl font-semibold tracking-tight text-ink sm:text-2xl" data-print="hide">
+              <h1 className="mb-5 text-xl font-bold tracking-tight text-ink sm:text-2xl" data-print="hide">
                 {section.label}
               </h1>
             )}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { cn } from '@/utils/cn'
 import { MobileBottomNav } from './MobileBottomNav'
 import { OfflineBanner } from './OfflineBanner'
@@ -25,6 +25,7 @@ function initialCollapsed() {
  */
 export function MainLayout() {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
+  const { pathname } = useLocation()
 
   function toggle() {
     setCollapsed((value) => {
@@ -52,7 +53,8 @@ export function MainLayout() {
         <TopBar />
         <OfflineBanner />
         <main id="main" data-print="flat" className="min-w-0 flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-10 lg:px-8">
-          <div className="mx-auto w-full max-w-7xl">
+          {/* Keyed by page, so each page fades in once when you open it. */}
+          <div key={pathname} className="mx-auto w-full max-w-7xl animate-page-in">
             <Outlet />
           </div>
         </main>

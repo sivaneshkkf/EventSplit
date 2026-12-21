@@ -5,7 +5,8 @@ import { Button } from '@/components/common/Button'
 import { Modal } from '@/components/modals/Modal'
 import { BOTTOM_NAV_KEYS, isNavItemActive, MAIN_NAV } from '@/config/navigation'
 import { useSignOut } from '@/hooks/useSignOut'
-import { cn } from '@/utils/cn'
+import { BottomNavIcon } from './BottomNavIcon'
+import { NAV_ITEM_STYLES } from './navStyles'
 import { NavItemLink } from './NavItemLink'
 
 const PRIMARY = MAIN_NAV.filter((item) => BOTTOM_NAV_KEYS.includes(item.key))
@@ -24,7 +25,7 @@ export function MobileBottomNav() {
       <nav
         data-print="hide"
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-safe backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/90 pb-safe shadow-[0_-6px_20px_-12px_rgb(6_20_27/0.18)] backdrop-blur-md md:hidden"
       >
         <ul className="flex">
           {PRIMARY.map((item) => (
@@ -38,12 +39,9 @@ export function MobileBottomNav() {
               onClick={() => setMoreOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
-              className={cn(
-                'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium',
-                moreActive ? 'text-brand-strong' : 'text-ink-muted hover:text-ink',
-              )}
+              className={NAV_ITEM_STYLES.bottom(moreActive)}
             >
-              <Ellipsis className="size-5" aria-hidden="true" />
+              <BottomNavIcon icon={Ellipsis} active={moreActive} />
               <span>More</span>
             </button>
           </li>

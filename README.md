@@ -138,7 +138,7 @@ These are implemented as described and are easy to change:
 - New events default to status `draft`, `start_date` is required, and an event's **currency is locked** once it has expenses.
 - `expenses.notes` was added, because spec §6.1 lists a Notes field that §11 omits. `expenses.category_id` is required.
 - Only the recipient confirms or rejects a payment, except that the organizer or an admin does it for a recipient who has no account (Phase 6; enforced in the RPCs, which replaced the `settlements_reviewed_by_recipient` constraint).
-- Status badge colours follow the design-system suggestion. Badge text stays dark, because the palette's orange and green are too light for small text. Each status shows a coloured dot and a label.
+- Status badge colours follow the design-system suggestion. Badge text stays dark and each status shows a coloured dot and a label, so colour is never the only signal.
 - `axios` (listed in spec §2.1) is not installed. `@supabase/supabase-js` covers every API call so far.
 
 ### Deviations from the spec
@@ -504,13 +504,43 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 
 The money calculations are unchanged: the balances already treat the event fund as a separate account.
 
+## Navy and slate-blue theme (2026-12-21)
+
+A visual refresh only: no routes, data, permissions or money logic changed.
+
+**Palette** (`src/styles/index.css`, approved by the owner). The six colours are tokens by name: `deep-navy` #06141B, `dark-blue` #11212D, `slate-blue` #253745, `steel-blue` #4A5C6A, `cool-grey` #9BA8AB, `light-grey` #CCD0CF. The components keep using the semantic names, now mapped onto them:
+
+| Token | Value | Use |
+|---|---|---|
+| `brand-strong` / `brand-hover` | slate blue / dark blue | primary actions, active states |
+| `brand` | steel blue | tints, rings |
+| `ink` / `ink-muted` | dark blue / steel blue (6.9:1 on white) | text |
+| `canvas` | #EDEFEE (light grey, lightened) | page background |
+| `line` / `line-strong` | #D9DDDC / cool grey | hairlines / input borders |
+| `receive` / `pay` / `pending` | #0F7B5F / #B42318 / #B54708 | money; darker shades so amounts pass WCAG AA as text |
+
+Gradients (`bg-gradient-primary` slate→steel, `bg-gradient-primary-strong`, `bg-gradient-dark` navy→dark blue, `bg-gradient-soft` light→cool grey) are used sparingly: primary buttons, the active navigation item, the landing welcome and the event overview header, and empty cover placeholders. Shadows are navy-tinted.
+
+**Components.** Primary buttons use the slate gradient, plus a `light` variant for dark surfaces. Cards and inputs get soft shadows, and inputs a cool-grey border with a slate focus ring. In the sidebars the active item is a gradient pill. On both bottom bars the active icon sits in a filled slate pill with a bold label (56 px targets, safe area). Event cards lift on hover and press in on tap. Logo, favicon and the app icons are redrawn in the palette; the PNG icons come from a small Node script (no image library). There is a new `ProgressBar`, used by `CollectionProgress` on Overview and Collections (percentage, collected of expected, paid / part paid / not paid).
+
+**Motion** (CSS only; Framer Motion isn't installed and isn't on the approved list):
+- each page fades up when opened
+- dialogs slide up on phones and rise in on larger screens, over a blurred navy backdrop, and the drawer slides in
+- buttons press in slightly
+- progress bars grow from empty
+- skeletons shimmer
+
+With "reduce motion" on, every animation and transition finishes at once.
+
+**Kept.** Lists stay as tables, as requested earlier (columns drop out by the table's own width, so nothing scrolls sideways on a phone), and the five-section workflow and navigation are unchanged.
+
 ## PWA and offline (Phase 8)
 
 EventSplit installs as an app (spec §16): Android and desktop Chrome/Edge through the browser's install prompt or **Install app** in the account menu, iPhone through Share → Add to Home Screen.
 
 | Piece | How |
 |---|---|
-| **Manifest** | `vite-plugin-pwa` writes `manifest.webmanifest`: name, theme `#4f46e5`, standalone, start at `/`, shortcuts to All events and Create event. Icons in `public/`: 64, 192, 512, a maskable 512 and the Apple touch icon (180), drawn from `favicon.svg` |
+| **Manifest** | `vite-plugin-pwa` writes `manifest.webmanifest`: name, theme `#11212d`, standalone, start at `/`, shortcuts to All events and Create event. Icons in `public/`: 64, 192, 512, a maskable 512 and the Apple touch icon (180), drawn from `favicon.svg` |
 | **Service worker** | Workbox, generated at build time (`dist/sw.js`). It precaches the app's own files (HTML, JS, CSS, icons, the lazy PDF/Excel chunks), so the app opens offline; every route falls back to `index.html`. Google Fonts are cached at runtime. **API responses are never cached by the service worker**: they are per user and per role |
 | **Update notification** | A new version waits; a toast says "A new version of EventSplit is available" with **Reload** and **Later**, so a half-filled form is never lost. Installed apps check hourly. The first install shows "ready to work offline" |
 | **Offline data** | The last copy of the reads the app needs offline is kept in IndexedDB (`src/features/offline/queryPersistence.js`): your events, membership, people, categories, expenses, balances, settlements, collection and the dashboard. It's restored when the app starts, kept 14 days, and **deleted on sign-out** (and any other account's copy is deleted on sign-in). A screen never opened on the device says "Not available offline yet" instead of loading forever |

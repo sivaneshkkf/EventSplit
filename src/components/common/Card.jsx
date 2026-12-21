@@ -2,7 +2,7 @@ import { cn } from '@/utils/cn'
 
 export function Card({ as: Tag = 'section', className, children, ...props }) {
   return (
-    <Tag className={cn('rounded-xl border border-line bg-card p-4 sm:p-5', className)} {...props}>
+    <Tag className={cn('rounded-xl border border-line bg-card p-4 shadow-xs sm:p-5', className)} {...props}>
       {children}
     </Tag>
   )

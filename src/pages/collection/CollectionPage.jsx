@@ -28,6 +28,7 @@ import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { CellActions, DataTable } from '@/components/tables/DataTable'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { ExpectedAmountModal, RecordCollectionModal, ReversePaymentModal } from '@/features/collection/CollectionModals'
+import { CollectionProgress } from '@/features/collection/CollectionProgress'
 import {
   COLLECTION_FILTERS,
   COLLECTION_SORTS,
@@ -370,6 +371,8 @@ export default function CollectionPage() {
           className="col-span-2 lg:col-span-1"
         />
       </section>
+
+      {summary.expectedPaise > 0 && <CollectionProgress summary={summary} money={money} />}
 
       <section aria-label="Participants" className="space-y-3">
         <FilterBar
