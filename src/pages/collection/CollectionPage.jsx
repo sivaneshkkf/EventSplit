@@ -2,6 +2,7 @@ import {
   CircleAlert,
   CircleCheck,
   CloudOff,
+  CloudUpload,
   HandCoins,
   ListPlus,
   Lock,
@@ -57,6 +58,7 @@ function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDisca
   return (
     <Card className="border-pending/40">
       <CardHeader
+        icon={CloudUpload}
         title="Waiting to sync"
         description="Saved on this device while offline. Not received yet: they count only once the server records them."
         action={
@@ -429,6 +431,7 @@ export default function CollectionPage() {
       {fund && (
         <Card>
           <CardHeader
+            icon={PiggyBank}
             title="Event fund"
             description="Collected money is held in the event fund. Its full history, refunds and adjustments are under Split › Event fund."
             action={

@@ -188,13 +188,13 @@ describe('CollectionPage', () => {
   it('shows only expected, received and pending at the top, then each participant (scenario 1)', async () => {
     open()
     const summary = await screen.findByRole('region', { name: 'Collection summary' })
-    const card = (label) => within(summary).getByText(label).closest('div.rounded-xl')
+    const card = (label) => within(summary).getByText(label).closest('[data-stat-card]')
     expect(card('Expected')).toHaveTextContent('₹12,000.00')
     expect(card('Expected')).toHaveTextContent('6 participants')
     expect(card('Received')).toHaveTextContent('₹6,500.00')
     expect(card('Received')).toHaveTextContent('54.16% collected')
     expect(card('Pending')).toHaveTextContent('₹5,500.00')
-    expect(within(summary).getAllByText(/./, { selector: 'p.text-sm.font-medium' })).toHaveLength(3)
+    expect(summary.querySelectorAll('[data-stat-card]')).toHaveLength(3)
     const table = screen.getByRole('table', { name: 'Participant collection' })
     const ajith = within(table).getByText('Ajith').closest('tr')
     // Once under the name (phones) and once in the Status column (wider screens).
@@ -278,7 +278,7 @@ describe('CollectionPage', () => {
     expect(pending.closest('li')).toHaveTextContent('Kumar')
     // The summary still shows only what the server recorded.
     const summary = screen.getByRole('region', { name: 'Collection summary' })
-    expect(within(summary).getByText('Received').closest('div.rounded-xl')).toHaveTextContent('₹6,500.00')
+    expect(within(summary).getByText('Received').closest('[data-stat-card]')).toHaveTextContent('₹6,500.00')
   })
 
   it('reports quick entry per line and keeps the failed one (scenarios 4 and 5)', async () => {

@@ -1,43 +1,49 @@
 @import 'tailwindcss';
 
 /*
- * EventSplit design tokens: the navy and slate-blue palette (UI enhancement
- * brief, approved by the owner). Components use the semantic names (brand,
- * ink, line…); the six palette colours are also available by name.
+ * EventSplit design tokens: the Storm Gray, Pale Sky and Sun Yellow palette
+ * (chosen by the owner, 2026-12-21). Storm gray carries text and the dark
+ * surfaces, pale sky the soft surfaces, and sun yellow the primary actions,
+ * the active nav item and highlights. Yellow is never text on a light
+ * background (1.4:1); it is a fill under storm gray text (8.6:1) or an
+ * accent on storm gray (8.6:1). Components use the semantic names (brand,
+ * ink, line…); the palette colours are also available by name.
  */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* The palette */
-  --color-deep-navy: #06141b; /* dark backgrounds, deep accents */
-  --color-dark-blue: #11212d; /* header and dark surfaces */
-  --color-slate-blue: #253745; /* primary buttons, active states */
-  --color-steel-blue: #4a5c6a; /* secondary accents, gradients */
-  --color-cool-grey: #9ba8ab; /* borders, secondary elements */
-  --color-light-grey: #ccd0cf; /* soft backgrounds */
+  --color-storm-gray: #2c3540; /* text, dark surfaces */
+  --color-storm-gray-deep: #1e252d; /* the darkest end of the dark gradients */
+  --color-storm-gray-soft: #3e4a58; /* the lighter end of the dark gradients */
+  --color-slate: #56626f; /* secondary text and icons: 6.2:1 on white, 5.0:1 on pale sky */
+  --color-pale-sky: #dce7f0; /* soft surfaces and tints; light text on storm gray (9.9:1) */
+  --color-pale-sky-deep: #c6d5e2; /* icon circles and hovers on pale sky */
+  --color-sun-yellow: #ffd21f; /* primary actions, active states, highlights */
+  --color-sun-yellow-deep: #f0c000; /* yellow on hover */
 
   /* Semantic names used by the components */
-  --color-brand: #4a5c6a;
-  --color-brand-strong: #253745;
-  --color-brand-hover: #11212d;
-  --color-accent: #9ba8ab;
-  --color-canvas: #edefee; /* light grey, lightened for the page background */
+  --color-brand: #3e4a58;
+  --color-brand-strong: #2c3540;
+  --color-brand-hover: #1e252d;
+  --color-accent: #ffd21f;
+  --color-canvas: #eef3f7; /* pale sky, lightened for the page background */
   --color-card: #ffffff;
-  --color-ink: #11212d;
-  --color-ink-muted: #4a5c6a; /* 6.9:1 on white, so it stays readable as text */
-  --color-line: #d9dddc; /* light grey, lightened for hairlines */
-  --color-line-strong: #9ba8ab;
+  --color-ink: #2c3540; /* 12.4:1 on white */
+  --color-ink-muted: #56626f;
+  --color-line: #dae3eb; /* pale sky, a touch deeper for hairlines */
+  --color-line-strong: #a5b3c0;
 
   /* Money colours: darker shades so amounts pass WCAG AA (4.5:1) as text */
   --color-receive: #0f7b5f;
   --color-pay: #b42318;
   --color-pending: #b54708;
 
-  /* Navy-tinted shadows */
-  --shadow-xs: 0 1px 2px 0 rgb(6 20 27 / 0.05);
-  --shadow-sm: 0 1px 3px 0 rgb(6 20 27 / 0.07), 0 1px 2px -1px rgb(6 20 27 / 0.06);
-  --shadow-md: 0 8px 20px -6px rgb(6 20 27 / 0.14), 0 2px 6px -2px rgb(6 20 27 / 0.08);
-  --shadow-lg: 0 18px 36px -10px rgb(6 20 27 / 0.22), 0 4px 10px -4px rgb(6 20 27 / 0.08);
+  /* Storm-gray-tinted shadows */
+  --shadow-xs: 0 1px 2px 0 rgb(30 37 45 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(30 37 45 / 0.07), 0 1px 2px -1px rgb(30 37 45 / 0.06);
+  --shadow-md: 0 8px 20px -6px rgb(30 37 45 / 0.14), 0 2px 6px -2px rgb(30 37 45 / 0.08);
+  --shadow-lg: 0 18px 36px -10px rgb(30 37 45 / 0.22), 0 4px 10px -4px rgb(30 37 45 / 0.08);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -87,18 +93,18 @@
   }
 }
 
-/* The brief's gradients. Used sparingly: heroes, primary actions, the active nav item. */
+/* Gradients. Dark storm gray for heroes and highlight cards; pale sky for placeholders. */
 @utility bg-gradient-primary {
-  background-image: linear-gradient(135deg, var(--color-slate-blue), var(--color-steel-blue));
+  background-image: linear-gradient(135deg, var(--color-storm-gray), var(--color-storm-gray-soft));
 }
 @utility bg-gradient-primary-strong {
-  background-image: linear-gradient(135deg, var(--color-dark-blue), var(--color-slate-blue));
+  background-image: linear-gradient(135deg, var(--color-storm-gray-deep), var(--color-storm-gray));
 }
 @utility bg-gradient-dark {
-  background-image: linear-gradient(135deg, var(--color-deep-navy), var(--color-dark-blue));
+  background-image: linear-gradient(135deg, var(--color-storm-gray-deep), var(--color-storm-gray));
 }
 @utility bg-gradient-soft {
-  background-image: linear-gradient(135deg, var(--color-light-grey), var(--color-cool-grey));
+  background-image: linear-gradient(135deg, var(--color-pale-sky), var(--color-pale-sky-deep));
 }
 
 @layer base {
@@ -119,14 +125,23 @@
   }
 
   ::selection {
-    background: rgb(74 92 106 / 0.25);
+    background: rgb(255 210 31 / 0.45);
   }
 
   dialog::backdrop {
-    background: rgb(6 20 27 / 0.5);
+    background: rgb(30 37 45 / 0.5);
     backdrop-filter: blur(2px);
     animation: var(--animate-fade-in);
   }
+}
+
+/*
+ * On the dark storm gray surfaces a storm gray focus outline would vanish:
+ * anything focused there gets a yellow one. Unlayered, so it wins over the
+ * focus utilities on buttons.
+ */
+[data-surface='dark'] :focus-visible {
+  outline-color: var(--color-sun-yellow);
 }
 
 @utility pb-safe {

@@ -8,12 +8,12 @@ import { cn } from '@/utils/cn'
  */
 const TONES = {
   brand: { bg: 'bg-brand/10', dot: 'bg-brand' },
-  accent: { bg: 'bg-dark-blue/10', dot: 'bg-dark-blue' },
+  accent: { bg: 'bg-sun-yellow/40', dot: 'bg-storm-gray' },
   receive: { bg: 'bg-receive/10', dot: 'bg-receive' },
   pay: { bg: 'bg-pay/10', dot: 'bg-pay' },
   pending: { bg: 'bg-pending/15', dot: 'bg-pending' },
   ink: { bg: 'bg-ink/10', dot: 'bg-ink' },
-  muted: { bg: 'bg-light-grey/60', dot: 'bg-ink-muted' },
+  muted: { bg: 'bg-pale-sky/80', dot: 'bg-ink-muted' },
 }
 
 export function Badge({ tone = 'muted', className, children }) {

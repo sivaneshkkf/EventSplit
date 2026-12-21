@@ -50,7 +50,7 @@ export function EventCover({ src, eventType, className, iconClassName }) {
       {src && !failed ? (
         <img src={src} alt="" className="size-full object-cover" loading="lazy" onError={() => setFailed(true)} />
       ) : (
-        <div className="flex size-full items-center justify-center text-slate-blue/70">
+        <div className="flex size-full items-center justify-center text-storm-gray/60">
           <Icon className={cn('size-8', iconClassName)} aria-hidden="true" />
         </div>
       )}

@@ -532,7 +532,54 @@ Gradients (`bg-gradient-primary` slate→steel, `bg-gradient-primary-strong`, `b
 
 With "reduce motion" on, every animation and transition finishes at once.
 
+**Overview, from the owner's mockup, and its style everywhere** (same day). The Overview has:
+- an event header on the dark gradient, with the cover photo fading in behind it
+- three action tiles: Add Participant, Record Collection, and Add Expense filled in the primary colour
+- "Event summary": four tinted figure cards and the remaining fund as a dark highlight card
+- the collection progress card
+- next steps, shown only when something is left to do
+- "Quick actions" to the four other sections
+
+The same pieces are used on every page:
+- `StatCard`: tinted by its colour, with the icon in a soft circle. On the narrowest cards the icon sits above the label, from 9.5rem the label sits beside it, and from 15rem the icon gets its own column. `variant="dark"` is the highlight, used once per page: remaining fund on Overview and Split, total expenses on Expenses, the fund balance.
+- `SectionHeading` and `CardHeader icon`: a dark icon before every section and card title.
+- `ActionTile`
+- section titles in the workspace show their section's icon in a slate tile
+
+Labels stay in the app's sentence case ("Event summary", "Quick actions").
+
 **Kept.** Lists stay as tables, as requested earlier (columns drop out by the table's own width, so nothing scrolls sideways on a phone), and the five-section workflow and navigation are unchanged.
+
+## Storm Gray, Pale Sky and Sun Yellow theme (2026-12-21)
+
+Replaces the navy and slate-blue palette above, at the owner's request (a three-colour palette: Storm Gray #2C3540, Pale Sky #DCE7F0, Sun Yellow #FFD21F). Colours only: layouts, routes, data, permissions and money logic are unchanged.
+
+**Tokens** (`src/styles/index.css`). The palette is available by name: `storm-gray` #2C3540, with `storm-gray-deep` #1E252D and `storm-gray-soft` #3E4A58 for gradients; `slate` #56626F for secondary text; `pale-sky` #DCE7F0 and `pale-sky-deep` #C6D5E2; `sun-yellow` #FFD21F and `sun-yellow-deep` #F0C000. The semantic tokens map onto them:
+
+| Token | Value | Use |
+|---|---|---|
+| `ink` / `ink-muted` | storm gray / slate | text (12.4:1 and 6.2:1 on white; slate is 5.0:1 on pale sky) |
+| `brand-strong` / `brand` / `brand-hover` | storm gray / soft / deep | links, switches, counters, chart bars |
+| `accent` | sun yellow | primary actions and active states |
+| `canvas` | #EEF3F7 (pale sky, lightened) | page background |
+| `line` / `line-strong` | #DAE3EB / #A5B3C0 | hairlines / input borders |
+| `receive` / `pay` / `pending` | unchanged | money colours |
+
+**Where the yellow goes.** Yellow is never text on a light background (1.4:1). It is a fill under storm gray text (8.6:1), or an accent on storm gray (8.6:1):
+- primary buttons and the Add Expense tile
+- the active item in the sidebars and the bottom bar
+- the organizer badge
+- the collection progress fill (green at 100%, and the percent is always shown as text)
+- the input focus ring, around a storm gray border
+- icons on the dark surfaces: hero meta, highlight cards, section title tiles, the sidebar event tile
+- the "EventSplit" eyebrow on the landing welcome
+- the logo dot
+
+Focus outlines are storm gray, and yellow on dark surfaces (`data-surface="dark"`).
+
+**Surfaces.** The landing welcome, event header and highlight cards use the storm gray gradient. Figure cards are tinted pale sky, with the accent tone in light yellow and the money colours as before. Icon circles and placeholders use pale sky.
+
+**Icons.** The logo, favicon, PWA icons (64, 192, 512, maskable 512, Apple 180) and manifest colours are redrawn: theme `#2c3540`, background `#eef3f7`.
 
 ## PWA and offline (Phase 8)
 
@@ -540,7 +587,7 @@ EventSplit installs as an app (spec §16): Android and desktop Chrome/Edge throu
 
 | Piece | How |
 |---|---|
-| **Manifest** | `vite-plugin-pwa` writes `manifest.webmanifest`: name, theme `#11212d`, standalone, start at `/`, shortcuts to All events and Create event. Icons in `public/`: 64, 192, 512, a maskable 512 and the Apple touch icon (180), drawn from `favicon.svg` |
+| **Manifest** | `vite-plugin-pwa` writes `manifest.webmanifest`: name, theme `#2c3540`, standalone, start at `/`, shortcuts to All events and Create event. Icons in `public/`: 64, 192, 512, a maskable 512 and the Apple touch icon (180), drawn from `favicon.svg` |
 | **Service worker** | Workbox, generated at build time (`dist/sw.js`). It precaches the app's own files (HTML, JS, CSS, icons, the lazy PDF/Excel chunks), so the app opens offline; every route falls back to `index.html`. Google Fonts are cached at runtime. **API responses are never cached by the service worker**: they are per user and per role |
 | **Update notification** | A new version waits; a toast says "A new version of EventSplit is available" with **Reload** and **Later**, so a half-filled form is never lost. Installed apps check hourly. The first install shows "ready to work offline" |
 | **Offline data** | The last copy of the reads the app needs offline is kept in IndexedDB (`src/features/offline/queryPersistence.js`): your events, membership, people, categories, expenses, balances, settlements, collection and the dashboard. It's restored when the app starts, kept 14 days, and **deleted on sign-out** (and any other account's copy is deleted on sign-in). A screen never opened on the device says "Not available offline yet" instead of loading forever |

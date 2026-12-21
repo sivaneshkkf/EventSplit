@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/common/Button'
@@ -39,6 +40,7 @@ export function EventStatusCard({ event }) {
   return (
     <Card>
       <CardHeader
+        icon={Flag}
         title="Event status"
         description="Close, cancel or archive the event, or move it back."
         action={<StatusBadge kind="event" status={event.status} />}

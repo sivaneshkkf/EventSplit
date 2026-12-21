@@ -1,3 +1,4 @@
+import { Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button, ButtonLink } from '@/components/common/Button'
@@ -77,6 +78,7 @@ export function CollectionSettingsCard({ event }) {
   return (
     <Card>
       <CardHeader
+        icon={Wallet}
         title="Initial collection"
         description="An advance everyone contributes before the trip. It forms the event fund. It can be turned off only while nothing has been collected."
       />

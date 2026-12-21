@@ -9,13 +9,13 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-60'
 
 const VARIANTS = {
-  // Slate-blue gradient (the brief's primary gradient), darker on hover.
-  primary: 'bg-gradient-primary text-white shadow-sm hover:bg-gradient-primary-strong hover:shadow-md',
+  // Sun yellow under storm gray text (8.6:1), a deeper yellow on hover.
+  primary: 'bg-sun-yellow font-semibold text-storm-gray shadow-sm hover:bg-sun-yellow-deep hover:shadow-md',
   secondary: 'border border-line bg-card text-ink shadow-xs hover:border-line-strong hover:bg-canvas',
   ghost: 'text-ink-muted hover:bg-canvas hover:text-ink',
   danger: 'bg-pay text-white shadow-sm hover:bg-pay/90',
-  // For buttons on the dark gradient surfaces (hero cards).
-  light: 'bg-white text-dark-blue shadow-sm hover:bg-light-grey',
+  // For buttons on the dark storm gray surfaces (hero cards).
+  light: 'bg-white text-storm-gray shadow-sm hover:bg-pale-sky',
 }
 
 // md/lg/icon are 44px+ so they meet the mobile touch-target size.

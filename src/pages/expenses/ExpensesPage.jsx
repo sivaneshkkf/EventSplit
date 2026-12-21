@@ -1,4 +1,4 @@
-import { CloudOff, PiggyBank, Plus, Receipt, User } from 'lucide-react'
+import { CloudOff, PiggyBank, Plus, Receipt, ReceiptText, User } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/common/Button'
@@ -100,6 +100,8 @@ export default function ExpensesPage() {
         <StatCard
           label="Total expenses"
           icon={Receipt}
+          variant="dark"
+          decorIcon={ReceiptText}
           loading={expenses.isPending}
           value={money(totals.approvedPaise)}
           hint="Approved expenses"
@@ -115,6 +117,7 @@ export default function ExpensesPage() {
         <StatCard
           label="Personal payments"
           icon={User}
+          iconTone="accent"
           loading={expenses.isPending}
           value={money(totals.personalPaise)}
           hint="Paid by participants"

@@ -1,4 +1,4 @@
-import { HardDrive, UserRound } from 'lucide-react'
+import { Bell, Coins, HardDrive, Smartphone, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -98,6 +98,7 @@ function CurrencyCard({ preferences }) {
   return (
     <Card>
       <CardHeader
+        icon={Coins}
         title="Currency"
         description="The currency new events start with. Each event keeps its own currency, and existing events don't change."
       />
@@ -146,6 +147,7 @@ function NotificationPreferencesCard({ preferences }) {
   return (
     <Card id="notifications">
       <CardHeader
+        icon={Bell}
         title="Notifications"
         description="Choose what appears under Notifications. Turning one off stops new ones of that kind; nothing else changes."
       />
@@ -198,7 +200,7 @@ function ApplicationCard() {
 
   return (
     <Card>
-      <CardHeader title="App" description={`EventSplit ${__APP_VERSION__}`} />
+      <CardHeader icon={Smartphone} title="App" description={`EventSplit ${__APP_VERSION__}`} />
       <div className="space-y-5">
         <InstallSection />
 

@@ -1,4 +1,4 @@
-import { FileText, Undo2 } from 'lucide-react'
+import { FileText, History, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/common/Badge'
@@ -154,6 +154,7 @@ export function PaymentHistory({ eventId, currency, canReverse, onReverse }) {
   return (
     <Card>
       <CardHeader
+        icon={History}
         title="Payment history"
         description="Every payment is kept. A mistake is corrected by reversing it, never by deleting it."
       />

@@ -44,6 +44,7 @@ export function DeleteEventCard({ event }) {
   return (
     <Card className="border-pay/30">
       <CardHeader
+        icon={Trash2}
         title="Delete event"
         description="Permanently deletes the event with all its members, expenses, settlements and history. This can't be undone."
       />

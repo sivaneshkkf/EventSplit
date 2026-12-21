@@ -1,13 +1,16 @@
 import {
+  ArrowLeftRight,
   CheckCircle2,
   CircleAlert,
   ClipboardCheck,
   HandCoins,
   Info,
+  Layers,
   PiggyBank,
   Receipt,
   Scale,
   Undo2,
+  Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -224,7 +227,9 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
         />
         <StatCard
           label="Remaining fund"
-          icon={PiggyBank}
+          icon={Layers}
+          variant="dark"
+          decorIcon={PiggyBank}
           value={fund ? money(fundPaise) : '—'}
           hint={fund ? (fundPaise ? 'To refund' : 'Nothing left') : 'No event fund'}
           className="col-span-2 lg:col-span-1"
@@ -233,7 +238,11 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
 
       {open.length > 0 && (
         <Card className="border-pending/40">
-          <CardHeader title="Still to resolve" description="The split is final once these are done." />
+          <CardHeader
+            icon={CircleAlert}
+            title="Still to resolve"
+            description="The split is final once these are done."
+          />
           <ul className="space-y-2 text-sm" aria-label="Unresolved items">
             {open.map((c) => (
               <li key={c.key} className="flex gap-2">
@@ -247,6 +256,7 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
 
       <Card>
         <CardHeader
+          icon={Users}
           title="Each participant"
           description={
             fund
@@ -265,6 +275,7 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
       {fund && (
         <Card>
           <CardHeader
+            icon={Undo2}
             title="Refunds from the event fund"
             description={`The fund holds ${money(fundPaise)}. It pays back the people owed most; everyone else settles below.`}
           />
@@ -313,6 +324,7 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
 
       <Card>
         <CardHeader
+          icon={ArrowLeftRight}
           title="Who pays whom"
           description="The fewest payments that settle everyone. Payments waiting for confirmation are already counted."
         />

@@ -7,7 +7,7 @@ import { NAV_ITEM_STYLES } from './navStyles'
  * The event workspace's phone navigation: the five destinations in workflow
  * order (Overview, Members, Collections, Expenses, Split), fixed to the
  * bottom above the home indicator (safe area). Each target is at least 56px
- * high; the active one is marked by a filled slate-blue icon pill, a bold
+ * high; the active one is marked by a filled sun yellow icon pill, a bold
  * label and aria-current.
  */
 export function EventBottomNav({ eventId }) {

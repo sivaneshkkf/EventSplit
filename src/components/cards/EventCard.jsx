@@ -37,7 +37,7 @@ export function EventCard({ event, coverUrl, className }) {
           className="aspect-[16/7] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
         <div
-          className="pointer-events-none absolute inset-0 bg-linear-to-t from-deep-navy/25 to-transparent"
+          className="pointer-events-none absolute inset-0 bg-linear-to-t from-storm-gray-deep/30 to-transparent"
           aria-hidden="true"
         />
         <span className="absolute top-3 left-3 rounded-full bg-card shadow-sm">
@@ -76,7 +76,7 @@ export function EventCard({ event, coverUrl, className }) {
         </ul>
         <span className="mt-auto flex min-h-11 items-center justify-between border-t border-line pt-3 text-sm font-semibold text-brand-strong">
           Open event
-          <span className="flex size-8 items-center justify-center rounded-full bg-canvas transition-[background-color,color,transform] duration-200 group-hover:translate-x-0.5 group-hover:bg-gradient-primary group-hover:text-white">
+          <span className="flex size-8 items-center justify-center rounded-full bg-canvas transition-[background-color,color,transform] duration-200 group-hover:translate-x-0.5 group-hover:bg-sun-yellow group-hover:text-storm-gray">
             <ArrowRight className="size-4" aria-hidden="true" />
           </span>
         </span>

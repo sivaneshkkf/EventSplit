@@ -237,7 +237,7 @@ describe('Split page: summary', () => {
   it('shows the totals and each participant’s paid, share and net (spec §11)', async () => {
     open('split')
     const totals = await screen.findByRole('region', { name: 'Split totals' })
-    const card = (label) => within(totals).getByText(label).closest('div.rounded-xl')
+    const card = (label) => within(totals).getByText(label).closest('[data-stat-card]')
     expect(card('Total expenses')).toHaveTextContent('₹18,000.00')
     expect(card('Shares allocated')).toHaveTextContent('₹18,000.00')
     expect(card('Shares allocated')).toHaveTextContent('Matches the expenses')

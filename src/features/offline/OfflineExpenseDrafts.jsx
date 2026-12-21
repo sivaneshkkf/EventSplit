@@ -128,6 +128,7 @@ export function OfflineExpenseDrafts({ drafts, currency, onRetry, onDiscard, onR
   return (
     <Card>
       <CardHeader
+        icon={CloudOff}
         title="Saved on this device"
         description="Created offline. They aren’t part of the totals or balances until the server has them."
       />

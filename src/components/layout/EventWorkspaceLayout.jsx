@@ -111,7 +111,15 @@ export function EventWorkspaceLayout() {
           {/* Keyed by section, so switching sections fades the new one in. */}
           <div key={section?.key ?? pathname} className="mx-auto w-full max-w-5xl animate-page-in">
             {showTitle && (
-              <h1 className="mb-5 text-xl font-bold tracking-tight text-ink sm:text-2xl" data-print="hide">
+              <h1
+                className="mb-5 flex items-center gap-2.5 text-xl font-bold tracking-tight text-ink sm:text-2xl"
+                data-print="hide"
+              >
+                {section.icon && (
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-storm-gray text-sun-yellow shadow-sm sm:size-10">
+                    <section.icon className="size-5" aria-hidden="true" />
+                  </span>
+                )}
                 {section.label}
               </h1>
             )}

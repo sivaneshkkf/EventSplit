@@ -1,4 +1,15 @@
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, Receipt, SlidersHorizontal, Undo2, Wallet } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  History,
+  Layers,
+  PiggyBank,
+  Receipt,
+  Scale,
+  SlidersHorizontal,
+  Undo2,
+  Wallet,
+} from 'lucide-react'
 import { useState } from 'react'
 import { StatCard } from '@/components/cards/StatCard'
 import { Button, ButtonLink } from '@/components/common/Button'
@@ -96,8 +107,10 @@ export function EventFundSection() {
       >
         <StatCard
           label="Current balance"
-          icon={PiggyBank}
+          icon={Layers}
           iconTone="accent"
+          variant={fund.balancePaise < 0 ? 'tinted' : 'dark'}
+          decorIcon={fund.balancePaise < 0 ? undefined : PiggyBank}
           tone={fund.balancePaise > 0 ? 'receive' : fund.balancePaise < 0 ? 'pay' : 'default'}
           value={money(fund.balancePaise)}
           hint="Available in the fund"
@@ -139,6 +152,7 @@ export function EventFundSection() {
 
       <Card>
         <CardHeader
+          icon={Scale}
           title="How the balance adds up"
           description="From the fund’s ledger. Every figure is recorded on the server."
         />
@@ -164,6 +178,7 @@ export function EventFundSection() {
 
       <Card>
         <CardHeader
+          icon={History}
           title="Transaction history"
           description={`${fund.transactionCount} ${fund.transactionCount === 1 ? 'transaction' : 'transactions'} in the order they were recorded, with the running balance.`}
         />

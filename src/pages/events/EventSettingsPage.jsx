@@ -1,3 +1,4 @@
+import { CalendarDays, ImageIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { toast } from 'sonner'
@@ -43,7 +44,7 @@ function CoverCard({ event }) {
 
   return (
     <Card>
-      <CardHeader title="Cover image" description="Shown on the event page and in the event list." />
+      <CardHeader icon={ImageIcon} title="Cover image" description="Shown on the event page and in the event list." />
       <ImageField
         label="Image"
         hint={busy ? 'Saving…' : 'JPEG, PNG or WebP, up to 5 MB. Saved as soon as you pick it.'}
@@ -85,7 +86,11 @@ export default function EventSettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <Card id="details" className="scroll-mt-20">
-        <CardHeader title="Event details" description="Name, type, dates, currency, budget and expense approval." />
+        <CardHeader
+          icon={CalendarDays}
+          title="Event details"
+          description="Name, type, dates, currency, budget and expense approval."
+        />
         <EventForm
           mode="edit"
           defaultValues={defaultValues}

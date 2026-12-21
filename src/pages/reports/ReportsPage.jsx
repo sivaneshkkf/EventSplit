@@ -1,10 +1,13 @@
 import {
   BarChart3,
+  ChartColumnBig,
   CircleCheck,
   Clock,
+  FileChartColumn,
   FileSpreadsheet,
   FileText,
   HandCoins,
+  PiggyBank,
   Printer,
   Receipt,
   Scale,
@@ -129,7 +132,10 @@ export default function ReportsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Report</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+            <FileChartColumn className="size-5 shrink-0 text-storm-gray" aria-hidden="true" />
+            Report
+          </h2>
           <p className="text-sm text-ink-muted">Approved expenses and confirmed payments.</p>
         </div>
         <div className="flex flex-wrap gap-2" data-print="hide">
@@ -205,7 +211,7 @@ export default function ReportsPage() {
       </section>
 
       <Card>
-        <CardHeader title="Spending by category" description="Approved expenses." />
+        <CardHeader icon={ChartColumnBig} title="Spending by category" description="Approved expenses." />
         {report.categories.length ? (
           <CategoryBars
             currency={event.currency}
@@ -250,7 +256,11 @@ export default function ReportsPage() {
           </div>
           {fundRows && (
             <Card>
-              <CardHeader title="Fund report" description="Opening balance, money in and out, closing balance." />
+              <CardHeader
+                icon={PiggyBank}
+                title="Fund report"
+                description="Opening balance, money in and out, closing balance."
+              />
               <dl className="divide-y divide-line text-sm">
                 {fundRows.rows.map(([item, paise], index) => (
                   <div

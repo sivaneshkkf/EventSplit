@@ -1,4 +1,4 @@
-import { Receipt, Scale } from 'lucide-react'
+import { Receipt, Scale, Split } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '@/components/common/Button'
@@ -205,6 +205,7 @@ export function ExpenseSplitList({ membership }) {
   return (
     <Card>
       <CardHeader
+        icon={Split}
         title="Expense splits"
         description="Who shares each expense, and how. New expenses are shared equally by everyone until you change them."
       />

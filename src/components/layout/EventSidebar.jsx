@@ -95,7 +95,7 @@ export function EventSidebar({ collapsed = false, onToggle }) {
           className={cn('flex min-w-0 items-center gap-3', collapsed && 'justify-center')}
           title={collapsed ? event.name : undefined}
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-dark text-light-grey shadow-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-dark text-sun-yellow shadow-sm">
             <EventTypeIcon eventType={event.event_type} className="size-5" />
           </span>
           {!collapsed && (

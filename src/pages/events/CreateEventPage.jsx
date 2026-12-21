@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -102,7 +102,10 @@ export default function CreateEventPage() {
                   }}
                 />
                 <div className="border-t border-line pt-5">
-                  <h2 className="mb-3 text-base font-semibold text-ink">Initial collection</h2>
+                  <h2 className="mb-3 flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+                    <Wallet className="size-5 shrink-0 text-storm-gray" aria-hidden="true" />
+                    Initial collection
+                  </h2>
                   <CollectionSettingsFields
                     value={collection}
                     onChange={(next) => {

@@ -1,4 +1,17 @@
-import { ArrowLeft, Ban, Check, CircleAlert, Clock, Pencil, Scale, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  Ban,
+  Check,
+  CircleAlert,
+  Clock,
+  HandCoins,
+  History,
+  Paperclip,
+  Pencil,
+  Scale,
+  Users,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -283,6 +296,7 @@ export default function ExpenseDetailsPage() {
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
           <CardHeader
+            icon={HandCoins}
             title="Paid by"
             description={expense.payments.length > 1 ? `${expense.payments.length} people` : undefined}
           />
@@ -290,6 +304,7 @@ export default function ExpenseDetailsPage() {
         </Card>
         <Card>
           <CardHeader
+            icon={Users}
             title="Split between"
             description={`${SPLIT_TYPE_LABELS[splitType]} · ${expense.splits.length} ${expense.splits.length === 1 ? 'person' : 'people'}`}
             action={
@@ -322,7 +337,7 @@ export default function ExpenseDetailsPage() {
       </div>
 
       <Card>
-        <CardHeader title="Receipts" />
+        <CardHeader icon={Paperclip} title="Receipts" />
         <ReceiptList
           attachments={expense.attachments}
           canRemove={can.receipts}
@@ -348,7 +363,7 @@ export default function ExpenseDetailsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="History" />
+        <CardHeader icon={History} title="History" />
         <ol className="space-y-3" aria-label="Expense history">
           {history.map((item) => (
             <li key={item.key} className="text-sm">

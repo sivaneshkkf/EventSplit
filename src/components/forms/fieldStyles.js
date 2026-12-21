@@ -4,9 +4,9 @@ import { cn } from '@/utils/cn'
 export function controlClasses(hasError, className) {
   return cn(
     'block w-full min-h-11 rounded-lg border bg-card px-3 text-sm text-ink shadow-xs placeholder:text-ink-muted/70',
-    'transition-[border-color,box-shadow] duration-150 focus:outline-none focus-visible:border-brand-strong focus-visible:ring-3 focus-visible:ring-brand/25 focus-visible:outline-none',
+    'transition-[border-color,box-shadow] duration-150 focus:outline-none focus-visible:border-storm-gray focus-visible:ring-3 focus-visible:ring-sun-yellow/50 focus-visible:outline-none',
     'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted',
-    hasError ? 'border-pay' : 'border-line-strong/70 hover:border-steel-blue',
+    hasError ? 'border-pay' : 'border-line-strong/70 hover:border-slate',
     className,
   )
 }

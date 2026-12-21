@@ -25,20 +25,20 @@ const HERO = {
 export function AuthLayout() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-dark-blue text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
+      <aside className="relative hidden overflow-hidden bg-storm-gray text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${HERO.src})` }}
           role="img"
           aria-label={`Terraced fields and houses of ${HERO.place}`}
         />
-        {/* Navy gradient over the photo, darker at the top and bottom where the text sits. */}
+        {/* Storm gray gradient over the photo, darker at the top and bottom where the text sits. */}
         <div
-          className="absolute inset-0 bg-linear-135 from-deep-navy/90 via-dark-blue/55 to-steel-blue/30"
+          className="absolute inset-0 bg-linear-135 from-storm-gray-deep/90 via-storm-gray/55 to-storm-gray-soft/30"
           aria-hidden="true"
         />
         <div
-          className="absolute inset-0 bg-linear-to-t from-deep-navy/70 via-transparent to-deep-navy/25"
+          className="absolute inset-0 bg-linear-to-t from-storm-gray-deep/70 via-transparent to-storm-gray-deep/25"
           aria-hidden="true"
         />
 

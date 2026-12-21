@@ -1,3 +1,4 @@
+import { History } from 'lucide-react'
 import { useState } from 'react'
 import { Card } from '@/components/common/Card'
 import { SegmentedControl } from '@/components/forms/SegmentedControl'
@@ -32,7 +33,10 @@ export default function EventActivityPage() {
     <Card>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="mb-1 text-base font-semibold text-ink">{showAudit ? 'Audit log' : 'Activity history'}</h2>
+          <h2 className="mb-1 flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+            <History className="size-5 shrink-0 text-storm-gray" aria-hidden="true" />
+            {showAudit ? 'Audit log' : 'Activity history'}
+          </h2>
           <p className="text-sm text-ink-muted">
             {showAudit
               ? 'Who changed what, with the values before and after. Only the organizer and admins see this.'

@@ -244,5 +244,17 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Collection progress bar on Overview and Collections (figures from the existing collection summary)
 - [x] CSS motion: page fade-in, dialog sheet/pop, drawer, button press, progress grow, skeleton shimmer; all off with "reduce motion"
 - [x] Tests: 411 Vitest tests (29 files) pass; lint, Prettier and build clean
+- [x] Overview rebuilt from the owner's mockup: header with cover backdrop, action tiles, "Event summary" (tinted cards + dark remaining fund), collection progress, next steps when needed, "Quick actions"
+- [x] Mockup style on every page: tinted figure cards with icon circles, one dark highlight card per page, icons on every section and card title, section icon beside each workspace page title
+- [x] Tests: 411 pass after updating the overview tests (region "Event summary", quick actions instead of "All set") and finding figure cards by `data-stat-card`
 - [x] Browser (dev server, signed in, the new event): no sideways scroll on landing, the five sections, add expense and create event at 320, 360, 375, 390 and 430 px, or on the landing and five sections at 768, 1024 and 1440 px; bottom-bar targets 56 px; Record payment sheet opens and closes (nothing saved)
 
+## Storm Gray, Pale Sky and Sun Yellow theme (2026-12-21)
+
+- [x] Palette tokens (#2C3540, #DCE7F0, #FFD21F and their deeper/softer shades) replace the navy palette; the semantic tokens, gradients and shadows are mapped onto them
+- [x] Contrast: ink 12.4:1 and ink-muted 6.2:1 on white (5.0:1 on pale sky); storm gray on yellow 8.6:1 (7.2:1 on hover yellow); yellow on storm gray 8.6:1; pale sky on storm gray 9.9:1; money colours still pass AA on the new canvas
+- [x] Yellow is never text on light backgrounds. It is used for primary buttons, the Add Expense tile, the active nav item, the organizer badge, the progress fill, the input focus ring, and icons on dark surfaces
+- [x] Yellow focus outline on dark surfaces (`data-surface="dark"`)
+- [x] Logo, favicon, PWA icons and manifest/theme colours redrawn
+- [x] Tests: 411 pass; lint, Prettier and build clean
+- [x] Browser (dev server, the live event): Overview, landing, add expense and participants checked at 390 px and 1280 px; no sideways scroll on landing, the five sections, add expense and create event at 320 and 375 px

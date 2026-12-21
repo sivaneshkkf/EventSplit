@@ -275,13 +275,13 @@ describe('Landing page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome to EventSplit' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create Event' })).toHaveAttribute('href', '/events/create')
     const stats = screen.getByRole('region', { name: 'Overall statistics' })
-    const card = async (label) => (await within(stats).findByText(label)).closest('div.rounded-xl')
+    const card = async (label) => (await within(stats).findByText(label)).closest('[data-stat-card]')
     await screen.findByRole('list', { name: 'Events' }) // the event list has loaded
     expect(await card('Total Events')).toHaveTextContent(/Total Events\s*2/)
     expect(await card('Active Events')).toHaveTextContent(/Active Events\s*0/)
     expect(await card('Upcoming')).toHaveTextContent(/Upcoming\s*1/)
     expect(await card('Completed')).toHaveTextContent(/Completed\s*1/)
-    expect(within(stats).getAllByText(/./, { selector: 'p.text-sm.font-medium' })).toHaveLength(4)
+    expect(stats.querySelectorAll('[data-stat-card]')).toHaveLength(4)
   })
 
   it('lists My Events without money, each opening its overview, then filters', async () => {
@@ -471,11 +471,11 @@ describe('CreateEventPage', () => {
 
 describe('Event overview (mobile-first spec §12)', () => {
   const figure = (label) =>
-    within(screen.getByRole('region', { name: 'Event figures' }))
+    within(screen.getByRole('region', { name: 'Event summary' }))
       .getByText(label)
-      .closest('div.rounded-xl')
+      .closest('[data-stat-card]')
 
-  it('shows the event, its five figures and the next steps, no charts or reports', async () => {
+  it('shows the event, its five figures, the collection progress and quick actions, no charts or reports', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
     vi.mocked(getCollection).mockResolvedValue({ ...COLLECTION, fund: { balancePaise: 350000 } })
     renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
@@ -490,8 +490,21 @@ describe('Event overview (mobile-first spec §12)', () => {
     expect(figure('Expenses')).toHaveTextContent('1 waiting for approval')
     expect(figure('Remaining fund')).toHaveTextContent('₹3,500.00')
 
-    expect(screen.getByRole('heading', { name: 'All set' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Review the split' })).toHaveAttribute('href', `/events/${EVENT_ID}/split`)
+    expect(screen.getByRole('progressbar', { name: 'Collection progress' })).toHaveAttribute('aria-valuenow', '67')
+    expect(screen.getByText('₹4,000.00 of ₹6,000.00 collected')).toBeInTheDocument()
+    // Nothing left to do, so no "Next steps"; the quick actions lead to each section.
+    expect(screen.queryByRole('list', { name: 'Next steps' })).not.toBeInTheDocument()
+    const quick = screen.getByRole('region', { name: 'Quick actions' })
+    expect(
+      within(quick)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['View Members', `/events/${EVENT_ID}/participants`],
+      ['View Collections', `/events/${EVENT_ID}/collections`],
+      ['View Expenses', `/events/${EVENT_ID}/expenses`],
+      ['Split Expenses', `/events/${EVENT_ID}/split`],
+    ])
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByText('Recent expenses')).not.toBeInTheDocument()
   })
@@ -554,7 +567,7 @@ describe('Event overview (mobile-first spec §12)', () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
     vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
     renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
-    await screen.findByRole('region', { name: 'Event figures' })
+    await screen.findByRole('region', { name: 'Event summary' })
     await waitFor(() => expect(figure('Remaining fund')).toHaveTextContent('No event fund'))
     expect(figure('Collected')).toHaveTextContent('No collection set up')
     expect(screen.queryByRole('button', { name: 'Record Collection' })).not.toBeInTheDocument()

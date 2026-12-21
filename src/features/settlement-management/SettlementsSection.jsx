@@ -1,4 +1,4 @@
-import { BellRing, HandCoins } from 'lucide-react'
+import { ArrowLeftRight, BellRing, HandCoins, History } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -134,7 +134,10 @@ export function SettlementsSection() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Payments</h2>
+          <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-ink">
+            <ArrowLeftRight className="size-5 shrink-0 text-storm-gray" aria-hidden="true" />
+            Payments
+          </h2>
           <p className="text-sm text-ink-muted">Payments between members, and who has confirmed them.</p>
         </div>
         {canRecord && (
@@ -147,6 +150,7 @@ export function SettlementsSection() {
       {waiting.length > 0 && (
         <Card className="border-pending/40 bg-pending/5">
           <CardHeader
+            icon={BellRing}
             title={`Waiting for you to confirm (${waiting.length})`}
             description="Confirm only once the money has actually reached the person receiving it."
             action={<BellRing className="size-5 text-pending" aria-hidden="true" />}
@@ -181,7 +185,7 @@ export function SettlementsSection() {
         />
       ) : (
         <Card>
-          <CardHeader title="Payment history" />
+          <CardHeader icon={History} title="Payment history" />
           <FilterBar
             className="mb-4"
             activeCount={(filters.status ? 1 : 0) + (filters.mine ? 1 : 0)}

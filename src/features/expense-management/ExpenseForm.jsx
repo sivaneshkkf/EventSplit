@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Settings2 } from 'lucide-react'
+import { FileText, Settings2, Users, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/common/Button'
@@ -100,7 +100,7 @@ export function ExpenseForm({
     <>
       <form onSubmit={submit} noValidate className="space-y-5">
         <Card>
-          <CardHeader title="Details" />
+          <CardHeader icon={FileText} title="Details" />
           <div className="space-y-5">
             <TextField
               label="Title"
@@ -170,6 +170,7 @@ export function ExpenseForm({
 
         <Card>
           <CardHeader
+            icon={Wallet}
             title="Payment source"
             description={
               hasFund
@@ -252,7 +253,7 @@ export function ExpenseForm({
         </Card>
 
         <Card>
-          <CardHeader title="Shared by" />
+          <CardHeader icon={Users} title="Shared by" />
           <p className="text-sm text-ink" aria-live="polite">
             {values.splitType === 'equal'
               ? everyone

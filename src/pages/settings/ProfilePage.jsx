@@ -1,3 +1,4 @@
+import { KeyRound, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/common/Avatar'
 import { Card, CardHeader } from '@/components/common/Card'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
@@ -21,7 +22,7 @@ export default function ProfilePage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
-          <CardHeader title="Personal details" />
+          <CardHeader icon={UserRound} title="Personal details" />
           {profile.isPending ? (
             <SkeletonBlock lines={4} label="Loading profile" />
           ) : profile.isError ? (
@@ -51,7 +52,7 @@ export default function ProfilePage() {
         </Card>
 
         <Card>
-          <CardHeader title="Change password" />
+          <CardHeader icon={KeyRound} title="Change password" />
           <NewPasswordForm />
         </Card>
       </div>
