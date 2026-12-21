@@ -15,9 +15,10 @@ import { HeaderSearch } from './HeaderSearch'
  * Top navigation: logo (phones only; the sidebar shows it on larger
  * screens), event search (from `sm` up; phones use the search on the event
  * list), notifications and the profile menu. The event workspace passes
- * `start` (its menu button and breadcrumb) in place of the logo and search.
+ * `start` (its back link and event name) in place of the logo and search,
+ * and `actions` (the event menu) before the notifications.
  */
-export function TopBar({ start }) {
+export function TopBar({ start, actions }) {
   const { user } = useAuth()
   const { data: profile } = useProfile()
   const { signOut, pending } = useSignOut()
@@ -45,7 +46,8 @@ export function TopBar({ start }) {
         </>
       )}
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {actions}
         <Link
           to="/notifications"
           aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}

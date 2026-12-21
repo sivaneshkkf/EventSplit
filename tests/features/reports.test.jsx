@@ -277,38 +277,20 @@ const DASHBOARD = {
   ],
 }
 
-describe('Landing page: what needs your attention', () => {
+describe('Landing page (mobile-first spec §3)', () => {
   beforeEach(() => {
     vi.mocked(listMyEvents).mockResolvedValue([{ ...EVENT, my_role: 'organizer', member_count: 6, end_date: null }])
     vi.mocked(getMyEventStats).mockResolvedValue({ uniquePeople: 6, events: [] })
     vi.mocked(getMyDashboard).mockResolvedValue(DASHBOARD)
   })
 
-  it('shows what you owe and are owed per currency, and payments to confirm', async () => {
+  it('keeps money out: no owe/owed panel, no money on the cards, nothing fetched for it', async () => {
     open('/')
-    const panel = await screen.findByRole('region', { name: 'Needs your attention' })
-    expect(panel).toHaveTextContent('You will receive ₹4,000.00')
-    expect(panel).toHaveTextContent('You need to pay $25.00')
-    const waiting = within(panel).getByRole('list', { name: 'Payments waiting' })
-    expect(within(waiting).getByRole('link')).toHaveAttribute('href', `/events/${EVENT_ID}/settlements`)
-    expect(waiting).toHaveTextContent('Anish paid you: confirm it')
-  })
-
-  it('stays out of the way when nothing is owed or waiting', async () => {
-    vi.mocked(getMyDashboard).mockResolvedValue({
-      ...DASHBOARD,
-      totals: DASHBOARD.totals.map((t) => ({ ...t, toPayPaise: 0, toReceivePaise: 0 })),
-      pendingSettlements: [],
-    })
-    open('/')
-    await screen.findByRole('list', { name: 'Events' })
-    await waitFor(() => expect(getMyDashboard).toHaveBeenCalled())
+    const list = await screen.findByRole('list', { name: 'Events' })
+    expect(within(list).getByText('6 participants')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Needs your attention' })).not.toBeInTheDocument()
-  })
-
-  it('shows an error when it cannot load', async () => {
-    vi.mocked(getMyDashboard).mockRejectedValue(new Error('offline'))
-    open('/')
-    expect(await screen.findByText("Couldn't load what you owe and are owed")).toBeInTheDocument()
+    expect(screen.queryByText(/₹|\$/)).not.toBeInTheDocument()
+    expect(getMyDashboard).not.toHaveBeenCalled()
+    expect(getMyEventStats).not.toHaveBeenCalled()
   })
 })

@@ -20,6 +20,7 @@ EventSplit is a group trip and event expense-splitting PWA for personal use with
 | 9 | Test hardening, notifications and settings screens, deployment config | **Done.** Migration 15 (`20261217190000_preferences_and_notifications.sql`) applied to the hosted project on 2026-12-17. Deploying the frontend is in [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Deploy | GitHub repository and Vercel hosting | **Live** at https://eventsplitkkf.vercel.app since 2026-12-19; pushes to `main` deploy automatically. Code at https://github.com/sivaneshkkf/EventSplit. Details in [DEPLOYMENT.md](DEPLOYMENT.md) → Live deployment |
 | + | Redesign: landing page at `/` (overall statistics, My Events) and an event workspace with its own sidebar, event dashboard and Event Fund page | **Done.** Migration 16 (`20261219100000_event_stats.sql`) applied to the hosted project on 2026-12-19: `get_my_event_stats()` is security definer with an empty search path, executable by signed-in users and not by `anon`; 16 migrations in the remote history; advisors unchanged apart from one more expected lint 0029 (41 RPCs). The landing page and event dashboard show live totals |
+| + | Mobile-first simplification ([`EventSplit_Mobile_First_Implementation_Spec.md`](EventSplit_Mobile_First_Implementation_Spec.md)): five event destinations with a phone bottom bar, compact Overview, participant edit/detail/notes, collection payment history, expense totals by payment source, one Split page with organizer review | **Done.** Migration 17 (`20261221100000_participant_details.sql`) applied to the hosted project on 2026-12-21 and verified read-only: `update_event_member`, `list_collection_payments`, `list_event_members` and `add_event_members` are security definer with an empty search path, callable by signed-in users and not by `anon`; `event_members.notes` is not readable through the table; 17 migrations in the remote history |
 
 > **Phase 9 migration applied (2026-12-17).** `npx supabase db push --remote --yes` applied `20261217190000_preferences_and_notifications.sql`; the remote history has fifteen migrations. Read-only checks confirmed:
 > - **Profile columns:** `default_currency` (default `'INR'`) and `notification_preferences` (default `{}`) exist with both check constraints. The existing profile has the defaults.
@@ -77,7 +78,7 @@ npm run dev                         # http://localhost:5173
 |---|---|
 | `npm run dev` | Vite dev server on port 5173 |
 | `npm run build` / `npm run preview` | Production build / serve it |
-| `npm test` | Vitest + React Testing Library (144 tests) |
+| `npm test` | Vitest + React Testing Library (406 tests in 29 files) |
 | `npm run lint` | oxlint |
 | `npm run supabase -- <args>` | The Supabase CLI (installed as a devDependency) |
 
@@ -146,6 +147,13 @@ These are implemented as described and are easy to change:
 - The Supabase CLI v3 writes `supabase/config.jsonc` instead of `config.toml`.
 - **Splits are chosen on Split Management, not on Add expense** (user's request, 2026-12-19). The spec puts the split method on the expense form (§6.1, §7). A new expense is shared equally by everyone; changing it is a second step. No database change: the split still goes through `update_expense`.
 - **The landing page has no money cards** (user's request, 2026-12-19): the redesign spec asked for Total Members, Total Collected, Total Expenses, Pending Collection and Remaining Event Fund across events; those figures are per event, so they live on the event cards and the event dashboard.
+- **Mobile-first spec (2026-12-21):**
+  - "Edit event details" and "Event settings" both open the organizer's settings page (`#details` / `#collection`); there is no separate edit page.
+  - Net balance sign convention: **positive = gets money back, negative = owes**, always shown with a "Gets back" / "Owes" label. Net = contributed − refunded by the fund + paid personally − share + confirmed payments sent − confirmed payments received. The spec's "+ refunds received" is written from the other side: a refund the fund pays a member reduces what they are still owed, so it is subtracted here. All nets add up to what the event fund holds (the fund is its own counterparty).
+  - The Description field is shown only on older expenses that already have one (the spec's form has no description).
+  - Payment source "Mixed" (the fund paid part, people the rest) is kept, because existing records use it; the totals split it by payment row, so Event fund + Personal payments = Total.
+  - Tables in the event workspace (collection, fund ledger, reports) are cards below 1024 px, not only on phones, because tablets also show the sidebar.
+  - Reports and Activity stay as pages, reached from the event menu ("⋯"), not from the main navigation.
 - **React Router 7**, not 8: v8 needs Node ≥ 22.22 and this machine has 22.13.1. Upgrade Node to move to v8.
 
 ## Architecture
@@ -194,12 +202,12 @@ Rules the code follows:
 | `/invite/:token` | Public. Signed-out users are sent to sign in, then back | Phase 4 ✅ preview and join |
 | `/` | RequireAuth → MainLayout | Landing page: welcome, overall statistics, My Events |
 | `/events/create`, `/profile` | RequireAuth → MainLayout | ✅ |
-| `/events/:eventId/dashboard` | RequireAuth → RequireEventMember → EventWorkspaceLayout | Event dashboard |
+| `/events/:eventId/overview` | RequireAuth → RequireEventMember → EventWorkspaceLayout | Overview (compact) |
 | `/events/:eventId/participants` | … (management actions by role) | Phase 4 ✅ |
 | `/events/:eventId/collections` | … (actions by role) | Initial collection ✅ |
-| `/events/:eventId/fund` | … (refunds and adjustments: organizer) | Event Fund |
 | `/events/:eventId/expenses`, `/expenses/create`, `/expenses/:expenseId`, `/expenses/:expenseId/edit` | … (edit rights checked per expense) | Phase 5 ✅ |
-| `/events/:eventId/splits` (Split Management), `/events/:eventId/settlements` | … (actions checked per payment) | Phase 6 ✅ |
+| `/events/:eventId/split` (`?view=splits`, `payments`, `fund`) | … (actions checked per payment; finalize: organizer) | Split: results, expense splits, payments, event fund |
+| `/events/:eventId/dashboard`, `/members`, `/collection`, `/splits`, `/fund`, `/settlements` | — | Redirect to overview, participants, collections, split, split?view=fund, split?view=payments |
 | `/events/:eventId/reports`, `/activity` | … | Phase 7 ✅, Phase 3 ✅ |
 | `/events/:eventId/settings` | … → RequireEventRole(organizer) | Phase 3 ✅ |
 | `/settings`, `/notifications` | RequireAuth | Phase 9 |
@@ -473,6 +481,27 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 | **Event Fund** (`/events/:id/fund`) | Current balance, total collections (reversals noted), fund expenses (pending approval noted), refunds (carried forward noted), adjustments in/out; "How the balance adds up" (flags any difference); the full transaction ledger with running balance. Organizers record refunds and adjustments here |
 
 **Data.** Migration `20261219100000_event_stats.sql` (16) adds `get_my_event_stats()`: one row per event the caller is an active member of, with member count, whether a collection is set up, collected (received payments), pending collection (what invited/active members still owe), approved expense total and count, the personal and fund parts of that total, and the fund balance from the ledger (`null` without a fund), plus the number of distinct people. Security definer with an empty search path, signed-in users only (`anon` can't call it); outsiders and members who left see nothing. The browser adds rows up per currency (`src/features/landing/overview.js`). It lives under the `['events']` query key, so every expense, payment, refund or member change refreshes it. The event dashboard reuses the existing queries (summary, collection, expenses, balances, activity); the expense list it already shares with the Expenses page feeds the category chart and recent expenses.
+
+## Mobile-first simplification (2026-12-21)
+
+**Navigation.** The event workspace has five destinations in workflow order (`src/config/navigation.js` → `EVENT_NAV`): Overview, Participants ("Members" on the bar), Collections, Expenses, Split. Phones get a fixed bottom bar (`EventBottomNav`: 56 px targets, safe-area padding, `aria-current`) and a header with back to My Events, the event's name and a "⋯" menu (`EventMenu`: Edit event details and Event settings for the organizer, Reports and export, Activity history, Return to My Events). From `md` the same five sit in the collapsible sidebar, with the menu pages under "More". The event id stays in every URL; older paths redirect (`LEGACY_EVENT_PATHS`).
+
+**Screens.**
+- Landing: four count cards, search by name or location, All / Upcoming / Active / Completed; event cards show type, location, dates, participants, status and cover, no money.
+- Overview: event header, three shortcuts (Add Participant, Record Collection, Add Expense by role), five figures (participants, collected, pending, expenses, remaining fund) and the spec's empty-state lines as next steps.
+- Participants: card per person with collection status, contributed, share and net; detail sheet (contact, notes, every collection payment, personal expense payments); edit; add one or several (one per line).
+- Collections: expected / received / pending at the top, each participant's status, and the payment history (every payment its own card with method, reference, notes, recorded by; search, method and date filters; reversals kept and marked, never counted).
+- Expenses: totals for all, event fund and personal; payment-source filter; "Paid through: Event Fund" or the payer on each card.
+- Split: totals (expenses, shares allocated, remaining fund), unresolved items, each participant's contributed / paid personally / share / net, fund refunds, who pays whom, and the organizer's "Review and finalize" (all checks must pass before "Mark event completed"). Expense splits, payments between members and the event fund ledger are views of the same page.
+
+**Data.** Migration `20261221100000_participant_details.sql` (17):
+- `event_members.notes` (≤ 500 characters), readable only through `list_event_members`: managers see everyone's, others only their own.
+- `add_event_members` accepts notes.
+- `update_event_member(member, name, phone, email, notes)`: the organizer edits anyone current, an admin edits participants and themselves. Same duplicate checks as adding (self excluded); old and new values audited and logged.
+- `list_collection_payments(event)`: every collection payment as its own record with recorded-by and reversal details; managers get all, others their own.
+- All are security definer with an empty search path; `anon` can't call them.
+
+The money calculations are unchanged: the balances already treat the event fund as a separate account.
 
 ## PWA and offline (Phase 8)
 

@@ -11,12 +11,3 @@ export function useDashboard() {
 export function useEventStats() {
   return useQuery({ queryKey: queryKeys.eventStats(), queryFn: getMyEventStats })
 }
-
-/** One event's row from useEventStats (shares the same request and cache). */
-export function useEventStatsFor(eventId) {
-  return useQuery({
-    queryKey: queryKeys.eventStats(),
-    queryFn: getMyEventStats,
-    select: (stats) => stats.events.find((row) => row.eventId === eventId) ?? null,
-  })
-}

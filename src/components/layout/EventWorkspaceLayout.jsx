@@ -1,10 +1,11 @@
-import { ChevronRight, Menu as MenuIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { Drawer } from '@/components/modals/Drawer'
 import { eventPath, eventSectionFor } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { cn } from '@/utils/cn'
+import { EventBottomNav } from './EventBottomNav'
+import { EventMenu } from './EventMenu'
 import { EventSidebar } from './EventSidebar'
 import { OfflineBanner } from './OfflineBanner'
 import { TopBar } from './TopBar'
@@ -22,81 +23,45 @@ function initialCollapsed() {
   return window.innerWidth < 1024
 }
 
-/** Menu button (phones) and breadcrumb: All Events › event › section. */
-function HeaderStart({ event, section, onOpenMenu, menuOpen }) {
+/** Back to My Events (phones), then the event's name and the section. */
+function HeaderStart({ event, section }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2">
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        aria-label="Open event menu"
-        aria-haspopup="dialog"
-        aria-expanded={menuOpen}
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      <Link
+        to="/"
+        aria-label="Back to My Events"
         className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-canvas md:hidden"
       >
-        <MenuIcon className="size-5" aria-hidden="true" />
-      </button>
-      <nav aria-label="Breadcrumb" className="min-w-0">
-        <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-          <li className="hidden shrink-0 sm:block">
-            <Link to="/" className="text-ink-muted hover:text-ink hover:underline">
-              All Events
-            </Link>
-          </li>
-          <li className="hidden shrink-0 sm:block" aria-hidden="true">
-            <ChevronRight className="size-4 text-ink-muted" />
-          </li>
-          <li className="min-w-0">
-            <Link
-              to={eventPath(event.id)}
-              className={cn(
-                'block truncate font-medium hover:underline',
-                section && section.key !== 'dashboard' ? 'text-ink-muted' : 'text-ink',
-              )}
-            >
-              {event.name}
-            </Link>
-          </li>
-          {section && section.key !== 'dashboard' && (
-            <>
-              <li className="shrink-0" aria-hidden="true">
-                <ChevronRight className="size-4 text-ink-muted" />
-              </li>
-              <li className="shrink-0 truncate font-medium text-ink" aria-current="page">
-                {section.label}
-              </li>
-            </>
-          )}
-        </ol>
-      </nav>
+        <ArrowLeft className="size-5" aria-hidden="true" />
+      </Link>
+      <div className="min-w-0">
+        <Link
+          to={eventPath(event.id)}
+          className="block truncate text-sm font-semibold text-ink hover:underline sm:text-base"
+        >
+          {event.name}
+        </Link>
+        {section && <p className="truncate text-xs text-ink-muted md:hidden">{section.label}</p>}
+      </div>
     </div>
   )
 }
 
 /**
- * The event workspace (/events/:eventId/*): the event's own sidebar
- * (persistent and collapsible from `md`, a slide-out drawer on phones), a top
- * header with the breadcrumb, notifications and profile, and the section's
- * page. Section pages without a title of their own get one here; the
- * dashboard draws its own header. Global statistics are not shown here.
+ * The event workspace (/events/:eventId/*), mobile-first:
+ *  - phones: a header (back to My Events, the event's name, the "⋯" event
+ *    menu, notifications, profile) and a fixed bottom bar with the five
+ *    destinations; the page leaves room for the bar and the safe area.
+ *  - from `md`: the same five destinations in a collapsible sidebar.
+ * Pages without a title of their own get one here; the overview draws its own.
  */
 export function EventWorkspaceLayout() {
   const { event } = useEventMembership()
   const { pathname } = useLocation()
   const [collapsed, setCollapsed] = useState(initialCollapsed)
-  const [menuOpen, setMenuOpen] = useState(false)
   const section = eventSectionFor(pathname, event.id)
   const atSectionRoot = section && pathname.replace(/\/$/, '') === eventPath(event.id, section.path)
-  const showTitle = atSectionRoot && section.key !== 'dashboard'
-
-  // The drawer is for phones: close it if the window grows to the sidebar's width.
-  useEffect(() => {
-    if (!menuOpen || typeof window.matchMedia !== 'function') return undefined
-    const query = window.matchMedia('(min-width: 768px)')
-    const onChange = (e) => e.matches && setMenuOpen(false)
-    query.addEventListener?.('change', onChange)
-    return () => query.removeEventListener?.('change', onChange)
-  }, [menuOpen])
+  const showTitle = atSectionRoot && section.key !== 'overview'
 
   function toggle() {
     setCollapsed((value) => {
@@ -129,10 +94,6 @@ export function EventWorkspaceLayout() {
         <EventSidebar collapsed={collapsed} onToggle={toggle} />
       </aside>
 
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} label={`${event.name} menu`} className="md:hidden">
-        <EventSidebar onNavigate={() => setMenuOpen(false)} />
-      </Drawer>
-
       <div
         data-print="flat"
         className={cn(
@@ -140,24 +101,25 @@ export function EventWorkspaceLayout() {
           collapsed ? 'md:pl-16' : 'md:pl-64',
         )}
       >
-        <TopBar
-          start={
-            <HeaderStart event={event} section={section} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
-          }
-        />
+        <TopBar start={<HeaderStart event={event} section={section} />} actions={<EventMenu />} />
         <OfflineBanner />
-        <main id="main" data-print="flat" className="min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-7xl">
+        <main
+          id="main"
+          data-print="flat"
+          className="min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-12 lg:px-8"
+        >
+          <div className="mx-auto w-full max-w-5xl">
             {showTitle && (
-              <div className="mb-6 min-w-0" data-print="hide">
-                <p className="mb-1 truncate text-xs font-medium tracking-wide text-ink-muted uppercase">{event.name}</p>
-                <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">{section.label}</h1>
-              </div>
+              <h1 className="mb-5 text-xl font-semibold tracking-tight text-ink sm:text-2xl" data-print="hide">
+                {section.label}
+              </h1>
             )}
             <Outlet />
           </div>
         </main>
       </div>
+
+      <EventBottomNav eventId={event.id} />
     </div>
   )
 }

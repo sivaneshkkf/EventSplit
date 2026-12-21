@@ -9,8 +9,7 @@ import ResetPasswordPage from '@/pages/auth/ResetPasswordPage'
 import VerifyEmailPage from '@/pages/auth/VerifyEmailPage'
 import CreateEventPage from '@/pages/events/CreateEventPage'
 import EventActivityPage from '@/pages/events/EventActivityPage'
-import EventDashboardPage from '@/pages/events/EventDashboardPage'
-import EventFundPage from '@/pages/collection/EventFundPage'
+import EventOverviewPage from '@/pages/events/EventOverviewPage'
 import EventSettingsPage from '@/pages/events/EventSettingsPage'
 import CreateExpensePage from '@/pages/expenses/CreateExpensePage'
 import EditExpensePage from '@/pages/expenses/EditExpensePage'
@@ -24,8 +23,7 @@ import HomePage from '@/pages/home/HomePage'
 import NotificationsPage from '@/pages/notifications/NotificationsPage'
 import ProfilePage from '@/pages/settings/ProfilePage'
 import SettingsPage from '@/pages/settings/SettingsPage'
-import SettlementsPage from '@/pages/settlements/SettlementsPage'
-import BalancesPage from '@/pages/splitting/BalancesPage'
+import SplitPage from '@/pages/splitting/SplitPage'
 import NotFoundPage from '@/pages/system/NotFoundPage'
 import RouteErrorPage from '@/pages/system/RouteErrorPage'
 import UnauthorizedPage from '@/pages/system/UnauthorizedPage'
@@ -39,9 +37,11 @@ import { RequireEventRole } from './RequireEventRole'
  * The route table (spec §15, references/roles-and-routes.md).
  *  - MainLayout: the landing page (`/`: statistics and My Events) and the
  *    account pages.
- *  - EventWorkspaceLayout: one event's workspace, /events/:eventId/<section>.
- *    Pre-redesign paths (/dashboard, /events, …/overview, …/members,
- *    …/collection, …/split) redirect to their new places.
+ *  - EventWorkspaceLayout: one event's workspace, /events/:eventId/<section>:
+ *    overview, participants, collections, expenses, split (the five
+ *    destinations), plus settings, reports and activity from the event menu.
+ *    Older paths (/dashboard, /events, …/dashboard, …/members, …/collection,
+ *    …/splits, …/fund, …/settlements) redirect to their new places.
  * Guards are layout routes:
  *  - GuestOnly: signed-in users skip the login/register screens.
  *  - RequireAuth: no session -> /login?redirect=<path>.
@@ -95,16 +95,14 @@ export const routes = [
                 element: <EventWorkspaceLayout />,
                 children: [
                   { index: true, element: <EventSectionRedirect /> },
-                  { path: 'dashboard', element: <EventDashboardPage /> },
+                  { path: 'overview', element: <EventOverviewPage /> },
                   { path: 'participants', element: <ParticipantsPage /> },
                   { path: 'collections', element: <CollectionPage /> },
-                  { path: 'fund', element: <EventFundPage /> },
                   { path: 'expenses', element: <ExpensesPage /> },
                   { path: 'expenses/create', element: <CreateExpensePage /> },
                   { path: 'expenses/:expenseId', element: <ExpenseDetailsPage /> },
                   { path: 'expenses/:expenseId/edit', element: <EditExpensePage /> },
-                  { path: 'splits', element: <BalancesPage /> },
-                  { path: 'settlements', element: <SettlementsPage /> },
+                  { path: 'split', element: <SplitPage /> },
                   { path: 'reports', element: <ReportsPage /> },
                   { path: 'activity', element: <EventActivityPage /> },
                   {

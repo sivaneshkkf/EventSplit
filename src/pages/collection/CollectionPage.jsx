@@ -39,6 +39,7 @@ import {
   remainingPaise,
 } from '@/features/collection/collectionRules'
 import { MemberPaymentsModal } from '@/features/collection/MemberPaymentsModal'
+import { PaymentHistory } from '@/features/collection/PaymentHistory'
 import { QuickEntryModal } from '@/features/collection/QuickEntryModal'
 import { useCollection, useCollectionDrafts, useSetCollectionStatus } from '@/hooks/useCollection'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
@@ -47,33 +48,6 @@ import { eventPath } from '@/config/navigation'
 import { formatDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { formatMoney, toPaise } from '@/utils/money'
-
-function ProgressBar({ summary, currency }) {
-  return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-        <span className="text-ink">
-          <strong className="tabular-nums">{formatMoney(summary.receivedPaise, currency)}</strong>
-          <span className="text-ink-muted"> of {formatMoney(summary.expectedPaise, currency)}</span>
-        </span>
-        <span className="font-medium text-ink tabular-nums">{summary.percent}% collected</span>
-      </div>
-      <div
-        className="mt-2 h-2.5 overflow-hidden rounded-full bg-line"
-        role="progressbar"
-        aria-label="Collection progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Number(summary.percent)}
-      >
-        <div
-          className="h-full rounded-full bg-brand-strong"
-          style={{ width: `${Math.min(100, Number(summary.percent))}%` }}
-        />
-      </div>
-    </div>
-  )
-}
 
 function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDiscard, onRetry }) {
   if (!drafts.length) return null
@@ -120,11 +94,13 @@ function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDisca
 }
 
 /**
- * Initial collection (INITIAL_COLLECTION_SPEC §5–§8, §12): expected and
- * received per participant, single and quick payment entry, history,
- * and reversals. The fund itself (ledger, refunds, adjustments) is on the
- * Event Fund page. Every number
- * comes from the database; the screen only adds up what it is given.
+ * Collections (mobile-first spec §7–§8): expected, received and pending at
+ * the top; each participant's total and status (paid, partial, pending);
+ * single, partial and quick (bulk) payment entry; and the payment history,
+ * one record per payment, with reversals for corrections. Offline drafts are
+ * marked "pending sync" and not counted. The fund's ledger, refunds and
+ * adjustments are under Split › Event fund. Every number comes from the
+ * database; the screen only adds up what it is given.
  */
 export default function CollectionPage() {
   const membership = useEventMembership()
@@ -168,7 +144,7 @@ export default function CollectionPage() {
         }
         action={
           can.configure && (
-            <ButtonLink to={`/events/${event.id}/settings`} icon={SlidersHorizontal}>
+            <ButtonLink to={eventPath(event.id, 'settings#collection')} icon={SlidersHorizontal}>
               Set up the collection
             </ButtonLink>
           )
@@ -250,7 +226,6 @@ export default function CollectionPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Initial collection</h2>
           <p className="text-sm text-ink-muted">
             {money(settings.defaultPaise)} per participant
             {settings.collectionType === 'custom' ? ' by default, with individual amounts' : ''}
@@ -258,6 +233,16 @@ export default function CollectionPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2" data-print="hide">
+          {can.configure && (
+            <ButtonLink
+              to={eventPath(event.id, 'settings#collection')}
+              variant="ghost"
+              icon={SlidersHorizontal}
+              aria-label="Collection settings"
+            >
+              Settings
+            </ButtonLink>
+          )}
           {can.record && (
             <>
               <Button
@@ -329,44 +314,38 @@ export default function CollectionPage() {
         onRetry={drafts.retry}
       />
 
-      <section aria-label="Collection overview" className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <StatCard
-            label="Expected collection"
-            icon={Users}
-            value={money(summary.expectedPaise)}
-            hint={`${summary.people} ${summary.people === 1 ? 'participant' : 'participants'}`}
-          />
-          <StatCard
-            label="Total received"
-            icon={Wallet}
-            tone="receive"
-            value={money(summary.receivedPaise)}
-            hint={`${summary.percent}% collected`}
-          />
-          <StatCard
-            label="Pending collection"
-            icon={HandCoins}
-            tone={summary.remainingPaise ? 'pending' : 'default'}
-            value={money(summary.remainingPaise)}
-            hint="Still to collect"
-          />
-          <StatCard label="Fully paid" value={summary.paidCount} hint="Participants" />
-          <StatCard label="Partially paid" value={summary.partialCount} hint="Participants" />
-          <StatCard label="Unpaid" value={summary.unpaidCount} hint="Participants" />
-        </div>
-        <Card>
-          <ProgressBar summary={summary} currency={currency} />
-        </Card>
+      <section aria-label="Collection summary" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatCard
+          label="Expected"
+          icon={Users}
+          value={money(summary.expectedPaise)}
+          hint={`${summary.people} ${summary.people === 1 ? 'participant' : 'participants'}`}
+        />
+        <StatCard
+          label="Received"
+          icon={Wallet}
+          tone="receive"
+          value={money(summary.receivedPaise)}
+          hint={`${summary.percent}% collected`}
+        />
+        <StatCard
+          label="Pending"
+          icon={HandCoins}
+          tone={summary.remainingPaise ? 'pending' : 'default'}
+          value={money(summary.remainingPaise)}
+          hint="Still to collect"
+          className="col-span-2 lg:col-span-1"
+        />
       </section>
 
       <section aria-label="Participants" className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]" data-print="hide">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_auto_auto]" data-print="hide">
           <SearchField
             label="Search participants"
             placeholder="Search participants"
             value={filters.query}
             onChange={(query) => setFilters((f) => ({ ...f, query }))}
+            className="sm:col-span-2 xl:col-span-1"
           />
           <SelectField
             label="Status"
@@ -425,14 +404,21 @@ export default function CollectionPage() {
         />
       </section>
 
+      <PaymentHistory
+        eventId={event.id}
+        currency={currency}
+        canReverse={can.reverse}
+        onReverse={(payment) => setModal({ kind: 'reverse', memberId: payment.member_id, payment })}
+      />
+
       {fund && (
         <Card>
           <CardHeader
             title="Event fund"
-            description="Collected money is held in the event fund. Its full history, refunds and adjustments are on the Event Fund page."
+            description="Collected money is held in the event fund. Its full history, refunds and adjustments are under Split › Event fund."
             action={
               <div className="flex flex-wrap gap-2" data-print="hide">
-                <ButtonLink to={eventPath(event.id, 'fund')} variant="secondary" size="sm" icon={PiggyBank}>
+                <ButtonLink to={eventPath(event.id, 'split?view=fund')} variant="secondary" size="sm" icon={PiggyBank}>
                   Open event fund
                 </ButtonLink>
                 {can.close && (

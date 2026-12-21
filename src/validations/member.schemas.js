@@ -18,9 +18,13 @@ export const memberSchema = z.object({
     .max(254, { error: 'That email address is too long.' })
     .refine((value) => value === '' || z.email().safeParse(value).success, { error: 'Enter a valid email address.' }),
   role: z.enum(['participant', 'admin'], { error: 'Choose a role.' }),
+  notes: z.string().trim().max(500, { error: 'Use 500 characters or fewer.' }).optional(),
 })
 
-export const MEMBER_FORM_DEFAULTS = { displayName: '', phone: '', email: '', role: 'participant' }
+/** Editing someone already in the event (update_event_member): the same fields, no role. */
+export const memberDetailsSchema = memberSchema.omit({ role: true })
+
+export const MEMBER_FORM_DEFAULTS = { displayName: '', phone: '', email: '', role: 'participant', notes: '' }
 
 /** Lower-cased name, email and phone digits, for spotting duplicates before saving. */
 export function memberKeys({ displayName, display_name, email, phone }) {

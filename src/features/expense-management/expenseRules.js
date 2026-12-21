@@ -126,12 +126,48 @@ export function payerLabel(expense, nameOf) {
   return `${names[0]} + ${names.length - 1} more`
 }
 
-export const EXPENSE_FILTER_DEFAULTS = { query: '', categoryId: '', status: '', from: '', to: '', mine: false }
+/**
+ * Where an expense's money came from (mobile-first spec §9): 'fund' (the
+ * event fund paid all of it), 'personal' (participants paid from their own
+ * money) or 'mixed' (the fund paid part, people the rest).
+ */
+export function paymentSource(expense) {
+  const payments = expense.payments ?? []
+  const fromFund = payments.filter((p) => p.source === 'fund').length
+  if (fromFund === 0) return 'personal'
+  return fromFund === payments.length ? 'fund' : 'mixed'
+}
+
+export const PAYMENT_SOURCE_OPTIONS = [
+  { value: 'fund', label: 'Event Fund' },
+  { value: 'personal', label: 'Personal payment' },
+  { value: 'mixed', label: 'Fund and personal' },
+]
+
+/** The card's "Paid through: Event Fund" / "Paid by Ajith" line. */
+export function paidThroughLabel(expense, nameOf) {
+  const source = paymentSource(expense)
+  if (source === 'fund') return 'Paid through: Event Fund'
+  if (source === 'personal') return `Paid by ${payerLabel(expense, nameOf)}`
+  const people = (expense.payments ?? []).filter((p) => p.source !== 'fund')
+  return `Paid through: Event Fund and ${payerLabel({ payments: people }, nameOf)}`
+}
+
+export const EXPENSE_FILTER_DEFAULTS = {
+  query: '',
+  categoryId: '',
+  source: '',
+  status: '',
+  from: '',
+  to: '',
+  mine: false,
+}
 
 export function filterExpenses(expenses, filters, { meId, nameOf = () => '' } = {}) {
   const query = filters.query.trim().toLowerCase()
   return (expenses ?? []).filter((e) => {
     if (filters.categoryId && e.category_id !== filters.categoryId) return false
+    if (filters.source && paymentSource(e) !== filters.source) return false
     if (filters.status === 'review' ? e.status !== 'pending' : filters.status && e.status !== filters.status)
       return false
     if (filters.from && e.expense_date < filters.from) return false
@@ -155,19 +191,32 @@ export function filterExpenses(expenses, filters, { meId, nameOf = () => '' } = 
   })
 }
 
-/** Totals for the list header. Voided and rejected expenses don't count. */
+/**
+ * Totals for the list header (approved expenses): all of them, the part the
+ * event fund paid and the part people paid personally (a mixed expense counts
+ * in both, by its payment rows, so fund + personal = total). Pending ones are
+ * counted apart; voided and rejected expenses don't count.
+ */
 export function expenseTotals(expenses) {
   let approvedPaise = 0
+  let fundPaise = 0
+  let personalPaise = 0
   let pendingPaise = 0
   let pendingCount = 0
   for (const e of expenses ?? []) {
-    if (e.status === 'approved') approvedPaise += toPaise(e.amount)
+    if (e.status === 'approved') {
+      approvedPaise += toPaise(e.amount)
+      for (const p of e.payments ?? []) {
+        if (p.source === 'fund') fundPaise += toPaise(p.amount)
+        else personalPaise += toPaise(p.amount)
+      }
+    }
     if (e.status === 'pending') {
       pendingPaise += toPaise(e.amount)
       pendingCount += 1
     }
   }
-  return { approvedPaise, pendingPaise, pendingCount }
+  return { approvedPaise, fundPaise, personalPaise, pendingPaise, pendingCount }
 }
 
 /** Your own share of an expense in paise, or null if you're not in it. */

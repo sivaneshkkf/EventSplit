@@ -122,7 +122,7 @@ describe('Notifications (spec §17)', () => {
     open(<NotificationsPage />)
     await userEvent.click(await screen.findByRole('link', { name: 'Bob says he paid you ₹500.00' }))
     expect(markNotificationRead).toHaveBeenCalledWith('n1')
-    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/settlements`)
+    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/split?view=payments`)
   })
 
   it('marks all as read', async () => {

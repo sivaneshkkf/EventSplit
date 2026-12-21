@@ -24,6 +24,7 @@
     "@tanstack/react-query": "^5.108.7",
     "dexie": "^4.4.7",
     "exceljs": "^4.4.0",
+    "headroom-ai": "^0.46.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",

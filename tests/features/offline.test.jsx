@@ -236,8 +236,9 @@ describe('offline expense creation (spec §16.1)', () => {
     open('expenses')
     const saved = await screen.findByRole('list', { name: 'Expenses saved on this device' })
     expect(within(saved).getByText('This event is completed: nothing can be added')).toBeInTheDocument()
-    // Totals are the server's only: ₹4,000 hotel, not the ₹600 waiting on the device.
-    expect(await screen.findAllByText('₹4,000.00')).toHaveLength(2)
+    // Totals are the server's only: ₹4,000 hotel, not the ₹600 waiting on the device
+    // (total expenses, personal payments, and the row).
+    expect(await screen.findAllByText('₹4,000.00')).toHaveLength(3)
     await user.click(within(saved).getByRole('button', { name: 'Discard' }))
     await waitFor(() =>
       expect(screen.queryByRole('list', { name: 'Expenses saved on this device' })).not.toBeInTheDocument(),

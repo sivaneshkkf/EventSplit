@@ -21,16 +21,21 @@ export const NOTIFICATION_TYPES = {
     label: 'Someone says they paid you',
     group: 'settlements',
     icon: HandCoins,
-    tab: 'settlements',
+    tab: 'split?view=payments',
   },
   settlement_confirmed: {
     label: 'Your payment is confirmed',
     group: 'settlements',
     icon: BadgeCheck,
-    tab: 'settlements',
+    tab: 'split?view=payments',
   },
-  settlement_rejected: { label: 'Your payment is rejected', group: 'settlements', icon: CircleX, tab: 'settlements' },
-  event_completed: { label: 'An event is completed', group: 'events', icon: CalendarCheck, tab: 'dashboard' },
+  settlement_rejected: {
+    label: 'Your payment is rejected',
+    group: 'settlements',
+    icon: CircleX,
+    tab: 'split?view=payments',
+  },
+  event_completed: { label: 'An event is completed', group: 'events', icon: CalendarCheck, tab: 'overview' },
 }
 
 export const NOTIFICATION_GROUPS = [
@@ -48,7 +53,7 @@ export const typesInGroup = (group) =>
 /** Where a notification leads: the event tab for its type, or nowhere. */
 export function notificationLink(notification) {
   if (!notification.event_id) return null
-  const tab = NOTIFICATION_TYPES[notification.type]?.tab ?? 'dashboard'
+  const tab = NOTIFICATION_TYPES[notification.type]?.tab ?? 'overview'
   return `/events/${notification.event_id}/${tab}`
 }
 

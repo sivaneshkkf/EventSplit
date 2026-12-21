@@ -212,3 +212,22 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Total Members, Total Collected, Total Expenses, Pending Collection and Remaining Event Fund removed from `/`; the event-count cards stay
 - [x] Event cards keep their own collected and expenses; if those can't load, an error with retry shows above the list
 - [x] Tests: 393 Vitest tests (30 files) pass; lint and build clean; checked in the browser
+
+## Mobile-first simplification (2026-12-21, [spec](EventSplit_Mobile_First_Implementation_Spec.md))
+
+- [x] Five event destinations (Overview, Members, Collections, Expenses, Split): phone bottom bar with safe area, 56 px targets and active state; desktop sidebar; "⋯" event menu (edit details, settings, reports, activity, back to My Events)
+- [x] Old event paths redirect (dashboard, members, collection, splits, fund, settlements), query kept
+- [x] Landing: 4 count cards, search by name/location, status tabs, money-free event cards with "Open event"
+- [x] Create event opens the new event's Overview, whose first next step is "Add participants to get started."
+- [x] Overview: compact header, 5 figures, 3 shortcuts by role, the four empty-state lines
+- [x] Participants: notes, edit (organizer: anyone; admin: participants and self), detail sheet, add several at once, collection status / contributed / share / net per card
+- [x] Collections: summary of expected / received / pending only; payment history as cards with search, method, date and reversed filters; reversal from the history
+- [x] Expenses: total / event fund / personal totals, payment-source filter, "Paid through" line, receipt indicator
+- [x] Split page: totals, unresolved items, per-participant results with Gets back / Owes, refunds, transfers, expense splits, payments, event fund, organizer review before completing
+- [x] Migration 17 `20261221100000_participant_details.sql`: 42 SQL checks on PGlite (phases 3–10 still pass); dry run against the hosted project lists only this migration
+- [x] Migration 17 pushed to the hosted project (2026-12-21) and verified read-only (definer, empty search path, `anon` refused, notes column not readable through the table, 17 migrations in the remote history)
+- [x] Tests: 406 Vitest tests (29 files) pass; lint, Prettier and build clean
+- [x] Browser (dev server, signed in): 375 px, 768 px and 1280 px; no sideways scroll on any section; bottom bar never covers content; old links redirect; Split nets add up to the fund
+- [x] After the push, in the browser: the payment history lists the test event's two partial payments as separate records (₹3,000 + ₹1,000); the participant edit form opens with their details (not saved, to keep production data unchanged)
+- [ ] Saving a participant edit and reversing a payment were not run on production data (covered by Vitest and the SQL checks); try them on a test event
+

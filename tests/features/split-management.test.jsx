@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import BalancesPage from '@/pages/splitting/BalancesPage'
+import SplitPage from '@/pages/splitting/SplitPage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
 import { getCollection } from '@/services/collection.service'
 import { listExpenses, updateExpense } from '@/services/expense.service'
@@ -79,14 +79,14 @@ const routes = [
       {
         path: 'events/:eventId',
         element: <RequireEventMember />,
-        children: [{ path: 'splits', element: <BalancesPage /> }],
+        children: [{ path: 'split', element: <SplitPage /> }],
       },
     ],
   },
 ]
 function open(query = '', role = 'organizer', id = 'm1') {
   vi.mocked(getMyMembership).mockResolvedValue(membership(role, id))
-  return renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/splits${query}`] })
+  return renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/split?view=splits${query.replace('?', '&')}`] })
 }
 
 beforeEach(() => {

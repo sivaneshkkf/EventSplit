@@ -32,4 +32,5 @@ export const queryKeys = {
   collection: (eventId) => ['events', 'collection', eventId],
   collectionHistory: (eventId, memberId) => ['events', 'collection', eventId, 'history', memberId],
   fundLedger: (eventId) => ['events', 'collection', eventId, 'ledger'],
+  collectionPayments: (eventId) => ['events', 'collection', eventId, 'payments'],
 }

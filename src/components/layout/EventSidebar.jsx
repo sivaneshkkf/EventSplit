@@ -7,7 +7,7 @@ import { Logo } from '@/components/common/Logo'
 import { Menu } from '@/components/common/Menu'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { eventTypeLabel } from '@/config/constants'
-import { eventNavFor, eventPath } from '@/config/navigation'
+import { EVENT_NAV, eventMenuFor, eventPath } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { useInstallPrompt } from '@/features/offline/installPrompt'
 import { useAuth } from '@/hooks/useAuth'
@@ -57,18 +57,37 @@ function UserMenu({ collapsed }) {
   )
 }
 
+function SidebarLink({ to, icon: Icon, label, collapsed, end }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      title={collapsed ? label : undefined}
+      className={({ isActive }) =>
+        cn(
+          NAV_ITEM_STYLES.sidebar(isActive, collapsed),
+          isActive &&
+            'before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r before:bg-brand-strong',
+        )
+      }
+    >
+      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+      <span className={cn(collapsed && 'sr-only')}>{label}</span>
+    </NavLink>
+  )
+}
+
 /**
- * The event workspace's navigation: logo, the event (name, category,
- * status), the grouped sections, then the user, "All Events" and Logout.
- * Used as the desktop sidebar (`collapsed` shows icons only) and inside the
- * phone drawer (`onNavigate` closes it).
+ * The event workspace's sidebar (tablets and up): logo, the event (name,
+ * category, status), the five destinations, the secondary pages (organizer
+ * settings, reports, activity), then the user, "All Events" and Logout.
+ * `collapsed` shows icons only. Phones use EventBottomNav and EventMenu.
  */
-export function EventSidebar({ collapsed = false, onToggle, onNavigate }) {
+export function EventSidebar({ collapsed = false, onToggle }) {
   const membership = useEventMembership()
   const { event } = membership
   const { signOut, pending } = useSignOut()
-  const groups = eventNavFor(membership.role)
-
+  const more = eventMenuFor(membership.role).filter((item) => item.key !== 'edit')
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
@@ -98,48 +117,41 @@ export function EventSidebar({ collapsed = false, onToggle, onNavigate }) {
       </div>
 
       <nav aria-label="Event" className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-        {groups.map((group, index) => (
-          <div key={group.key} className={cn(index > 0 && 'mt-4')}>
-            {collapsed ? (
-              index > 0 && <hr className="mx-3 mb-3 border-line" />
-            ) : (
-              <p className="mb-1 px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-                {group.label}
-              </p>
-            )}
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon
-                return (
-                  <li key={item.key}>
-                    <NavLink
-                      to={eventPath(event.id, item.path)}
-                      title={collapsed ? item.label : undefined}
-                      onClick={onNavigate}
-                      className={({ isActive }) =>
-                        cn(
-                          NAV_ITEM_STYLES.sidebar(isActive, collapsed),
-                          isActive &&
-                            'before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r before:bg-brand-strong',
-                        )
-                      }
-                    >
-                      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                      <span className={cn(collapsed && 'sr-only')}>{item.label}</span>
-                    </NavLink>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
+        <ul className="space-y-0.5">
+          {EVENT_NAV.map((item) => (
+            <li key={item.key}>
+              <SidebarLink
+                to={eventPath(event.id, item.path)}
+                icon={item.icon}
+                label={item.label}
+                collapsed={collapsed}
+              />
+            </li>
+          ))}
+        </ul>
+        {collapsed ? (
+          <hr className="mx-3 my-3 border-line" />
+        ) : (
+          <p className="mt-5 mb-1 px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">More</p>
+        )}
+        <ul className="space-y-0.5">
+          {more.map((item) => (
+            <li key={item.key}>
+              <SidebarLink
+                to={eventPath(event.id, item.path.split('#')[0])}
+                icon={item.icon}
+                label={item.label}
+                collapsed={collapsed}
+              />
+            </li>
+          ))}
+        </ul>
       </nav>
 
       <div className="shrink-0 space-y-1 border-t border-line p-2">
         <UserMenu collapsed={collapsed} />
         <NavLink
           to="/"
-          onClick={onNavigate}
           title={collapsed ? 'All Events' : undefined}
           className={NAV_ITEM_STYLES.sidebar(false, collapsed)}
         >

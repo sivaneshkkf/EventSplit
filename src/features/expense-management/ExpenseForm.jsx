@@ -75,6 +75,8 @@ export function ExpenseForm({
     memberId === FUND_PAYER_ID ? 'Event fund' : (candidates.find((m) => m.id === memberId)?.display_name ?? 'Someone')
   const hasFund =
     Boolean(fund) || values.payerMode === 'fund' || values.payerRows.some((r) => r.memberId === FUND_PAYER_ID)
+  // The spec's form has no description; older expenses that have one keep the field.
+  const showDescription = Boolean(defaultValues.description?.trim())
   const statusSuffix = (m) => (['left', 'removed'].includes(m.status) ? ` (${m.status})` : '')
 
   const categoryOptions = (categories ?? [])
@@ -146,14 +148,16 @@ export function ExpenseForm({
                 Add or manage categories
               </Button>
             </div>
-            <TextareaField
-              label="Description"
-              rows={2}
-              maxLength={2000}
-              placeholder="What was it for?"
-              error={errors.description?.message}
-              {...register('description')}
-            />
+            {showDescription && (
+              <TextareaField
+                label="Description"
+                rows={2}
+                maxLength={2000}
+                placeholder="What was it for?"
+                error={errors.description?.message}
+                {...register('description')}
+              />
+            )}
             <TextareaField
               label="Notes"
               rows={2}
@@ -166,20 +170,20 @@ export function ExpenseForm({
 
         <Card>
           <CardHeader
-            title="Paid by"
+            title="Payment source"
             description={
               hasFund
-                ? 'The event fund, one person, or several (the fund can cover part).'
-                : 'One person, or several people who each paid part.'
+                ? 'The event fund (money collected for the event), or someone’s own money. Mixed: the fund paid part.'
+                : 'Who paid from their own money: one person, or several who each paid part.'
             }
           />
           <SegmentedControl
-            label="Who paid"
+            label="Payment source"
             value={values.payerMode}
             onChange={(mode) => setValue('payerMode', mode, { shouldDirty: true, ...revalidate })}
             options={[
-              ...(hasFund ? [{ value: 'fund', label: 'Event fund' }] : []),
-              { value: 'single', label: hasFund ? 'Personal' : 'One person' },
+              ...(hasFund ? [{ value: 'fund', label: 'Event Fund' }] : []),
+              { value: 'single', label: hasFund ? 'Personal payment' : 'One person' },
               { value: 'multiple', label: hasFund ? 'Mixed' : 'Several people' },
             ]}
             className="mb-4"

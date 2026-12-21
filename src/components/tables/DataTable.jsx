@@ -4,8 +4,9 @@ import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { cn } from '@/utils/cn'
 
 /**
- * Responsive data table. From `md` up it is a real <table> that scrolls inside
- * its own container; on phones each row becomes a card (design system: wide
+ * Responsive data table. From `lg` up it is a real <table> that scrolls inside
+ * its own container; on phones and tablets (beside the event sidebar) each row
+ * becomes a card (mobile-first spec §13: card-based records; wide
  * tables never make the page scroll sideways).
  *
  * columns: [{ key, header, render?(row), align?: 'left' | 'right', className? }]
@@ -39,7 +40,7 @@ export function DataTable({
 
   return (
     <div className={className}>
-      <div data-print="table" className="hidden overflow-x-auto rounded-xl border border-line bg-card md:block">
+      <div data-print="table" className="hidden overflow-x-auto rounded-xl border border-line bg-card lg:block">
         <table className="w-full text-left text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="border-b border-line bg-canvas text-xs font-medium tracking-wide text-ink-muted uppercase">
@@ -80,7 +81,7 @@ export function DataTable({
         </table>
       </div>
 
-      <ul data-print="hide" className="space-y-3 md:hidden" aria-label={caption}>
+      <ul data-print="hide" className="space-y-3 lg:hidden" aria-label={caption}>
         {rows.map((row) => (
           <li key={rowKey(row)}>
             {renderMobileCard ? (

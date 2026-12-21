@@ -2,13 +2,12 @@ import {
   Activity,
   BarChart3,
   Bell,
+  Calculator,
   CalendarPlus,
-  HandCoins,
   Home,
   LayoutDashboard,
-  PiggyBank,
+  Pencil,
   Receipt,
-  Scale,
   Settings,
   Users,
   Wallet,
@@ -17,7 +16,7 @@ import {
 /**
  * Global navigation (main layout): the landing page with every event, plus
  * the pages that belong to the account rather than to one event. Everything
- * event-specific lives in the event workspace (EVENT_NAV_GROUPS).
+ * event-specific lives in the event workspace (EVENT_NAV).
  */
 export const MAIN_NAV = [
   { key: 'home', label: 'All Events', shortLabel: 'Home', icon: Home, to: '/' },
@@ -30,64 +29,57 @@ export const MAIN_NAV = [
 export const BOTTOM_NAV_KEYS = ['home', 'create', 'notifications', 'settings']
 
 /**
- * The event workspace's sidebar (one entry per page of /events/:eventId/*).
- * `path` is the segment after the event id; `organizerOnly` entries are hidden
- * from other roles (and the route itself is guarded).
+ * The event workspace's five destinations, in workflow order (mobile-first
+ * spec §3): the phone's bottom bar and the desktop sidebar. `path` is the
+ * segment after the event id; `shortLabel` is what fits the bottom bar.
  */
-export const EVENT_NAV_GROUPS = [
-  {
-    key: 'overview',
-    label: 'Overview',
-    items: [{ key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: 'dashboard' }],
-  },
-  {
-    key: 'management',
-    label: 'Management',
-    items: [
-      { key: 'participants', label: 'Participants', icon: Users, path: 'participants' },
-      { key: 'collections', label: 'Initial Collection', icon: Wallet, path: 'collections' },
-      { key: 'fund', label: 'Event Fund', icon: PiggyBank, path: 'fund' },
-      { key: 'expenses', label: 'Expenses', icon: Receipt, path: 'expenses' },
-      { key: 'splits', label: 'Split Management', icon: Scale, path: 'splits' },
-    ],
-  },
-  {
-    key: 'financial',
-    label: 'Financial',
-    items: [
-      { key: 'settlements', label: 'Settlements', icon: HandCoins, path: 'settlements' },
-      { key: 'reports', label: 'Reports', icon: BarChart3, path: 'reports' },
-    ],
-  },
-  {
-    key: 'other',
-    label: 'Other',
-    items: [
-      { key: 'activity', label: 'Activity History', icon: Activity, path: 'activity' },
-      { key: 'settings', label: 'Event Settings', icon: Settings, path: 'settings', organizerOnly: true },
-    ],
-  },
+export const EVENT_NAV = [
+  { key: 'overview', label: 'Overview', icon: LayoutDashboard, path: 'overview' },
+  { key: 'participants', label: 'Participants', shortLabel: 'Members', icon: Users, path: 'participants' },
+  { key: 'collections', label: 'Collections', icon: Wallet, path: 'collections' },
+  { key: 'expenses', label: 'Expenses', icon: Receipt, path: 'expenses' },
+  { key: 'split', label: 'Split', icon: Calculator, path: 'split' },
 ]
 
-export const EVENT_SECTIONS = EVENT_NAV_GROUPS.flatMap((group) => group.items)
+/**
+ * Pages reached from the event's secondary menu ("⋯"), not from the main
+ * navigation. `organizerOnly` entries are hidden from other roles (and the
+ * route itself is guarded).
+ */
+export const EVENT_MENU = [
+  { key: 'edit', label: 'Edit event details', icon: Pencil, path: 'settings#details', organizerOnly: true },
+  { key: 'settings', label: 'Event settings', icon: Settings, path: 'settings#collection', organizerOnly: true },
+  { key: 'reports', label: 'Reports and export', icon: BarChart3, path: 'reports' },
+  { key: 'activity', label: 'Activity history', icon: Activity, path: 'activity' },
+]
 
-/** Pre-redesign event paths, still accepted (old links, bookmarks, notifications) and redirected. */
+/** Every page of the workspace, for titles and the active state (menu pages included). */
+export const EVENT_SECTIONS = [
+  ...EVENT_NAV,
+  { key: 'settings', label: 'Event settings', icon: Settings, path: 'settings' },
+  { key: 'reports', label: 'Reports and export', icon: BarChart3, path: 'reports' },
+  { key: 'activity', label: 'Activity history', icon: Activity, path: 'activity' },
+]
+
+/**
+ * Older event paths, still accepted (old links, bookmarks, notifications) and
+ * redirected. A target may carry a query string (the Split page's views).
+ */
 export const LEGACY_EVENT_PATHS = {
-  overview: 'dashboard',
+  dashboard: 'overview',
   members: 'participants',
   collection: 'collections',
-  split: 'splits',
+  splits: 'split',
+  fund: 'split?view=fund',
+  settlements: 'split?view=payments',
 }
 
 /** The workspace path of one section of an event. */
-export const eventPath = (eventId, section = 'dashboard') => `/events/${eventId}/${section}`
+export const eventPath = (eventId, section = 'overview') => `/events/${eventId}/${section}`
 
-/** The sidebar groups a member with this role sees. */
-export function eventNavFor(role) {
-  return EVENT_NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => !item.organizerOnly || role === 'organizer'),
-  })).filter((group) => group.items.length > 0)
+/** The secondary-menu entries a member with this role sees. */
+export function eventMenuFor(role) {
+  return EVENT_MENU.filter((item) => !item.organizerOnly || role === 'organizer')
 }
 
 function startsWithSegment(pathname, base) {

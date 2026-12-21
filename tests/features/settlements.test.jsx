@@ -4,10 +4,11 @@ import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EventActivityPage from '@/pages/events/EventActivityPage'
-import SettlementsPage from '@/pages/settlements/SettlementsPage'
-import BalancesPage from '@/pages/splitting/BalancesPage'
+import SplitPage from '@/pages/splitting/SplitPage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
-import { listEventActivity } from '@/services/event.service'
+import { getCollection } from '@/services/collection.service'
+import { listEventActivity, updateEventStatus } from '@/services/event.service'
+import { listExpenses } from '@/services/expense.service'
 import { getMyMembership, listMembers } from '@/services/member.service'
 import {
   cancelSettlement,
@@ -25,6 +26,15 @@ vi.mock('@/services/member.service', () => ({ getMyMembership: vi.fn(), listMemb
 vi.mock('@/services/event.service', async (importOriginal) => ({
   ...(await importOriginal()),
   listEventActivity: vi.fn(),
+  updateEventStatus: vi.fn(),
+}))
+vi.mock('@/services/expense.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listExpenses: vi.fn(),
+}))
+vi.mock('@/services/collection.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getCollection: vi.fn(),
 }))
 vi.mock('@/services/settlement.service', async (importOriginal) => {
   const actual = await importOriginal()
@@ -106,8 +116,7 @@ const routes = [
         path: 'events/:eventId',
         element: <RequireEventMember />,
         children: [
-          { path: 'split', element: <BalancesPage /> },
-          { path: 'settlements', element: <SettlementsPage /> },
+          { path: 'split', element: <SplitPage /> },
           { path: 'activity', element: <EventActivityPage /> },
         ],
       },
@@ -126,12 +135,15 @@ beforeEach(() => {
   vi.mocked(listSettlements).mockResolvedValue(SETTLEMENTS)
   vi.mocked(getProofUrls).mockResolvedValue({})
   vi.mocked(listEventActivity).mockResolvedValue([])
+  // One approved ₹18,000 expense: the six ₹3,000 shares add up to it.
+  vi.mocked(listExpenses).mockResolvedValue([{ id: 'e1', amount: 18000, status: 'approved', payments: [], splits: [] }])
+  vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
 })
 
-describe('BalancesPage', () => {
+describe('Split page: summary', () => {
   it('shows each balance with a sign and the suggested payments (spec §8, §9.1)', async () => {
     open('split')
-    const list = await screen.findByRole('list', { name: 'Balances' })
+    const list = await screen.findByRole('list', { name: 'Participant results' })
     const siva = within(list).getByText('Siva').closest('li')
     expect(within(siva).getByText('+₹4,000.00')).toBeInTheDocument()
     expect(within(siva).getByText('Gets back')).toBeInTheDocument()
@@ -219,13 +231,66 @@ describe('BalancesPage', () => {
   it('shows an error with retry', async () => {
     vi.mocked(getBalances).mockRejectedValue(new Error('offline'))
     open('split')
-    expect(await screen.findByText("Couldn't load balances")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load the split")).toBeInTheDocument()
+  })
+
+  it('shows the totals and each participant’s paid, share and net (spec §11)', async () => {
+    open('split')
+    const totals = await screen.findByRole('region', { name: 'Split totals' })
+    const card = (label) => within(totals).getByText(label).closest('div.rounded-xl')
+    expect(card('Total expenses')).toHaveTextContent('₹18,000.00')
+    expect(card('Shares allocated')).toHaveTextContent('₹18,000.00')
+    expect(card('Shares allocated')).toHaveTextContent('Matches the expenses')
+    expect(card('Remaining fund')).toHaveTextContent('No event fund')
+
+    const anish = within(screen.getByRole('list', { name: 'Participant results' }))
+      .getByText('Anish')
+      .closest('li')
+    expect(anish).toHaveTextContent('Paid personally₹2,000.00')
+    expect(anish).toHaveTextContent('Share₹3,000.00')
+    expect(anish).toHaveTextContent('Owes')
+    // Without a fund there is nothing contributed to show.
+    expect(within(anish).queryByText('Contributed')).not.toBeInTheDocument()
+  })
+
+  it('lets the organizer review before finalizing, and blocks it while anything is open', async () => {
+    const user = userEvent.setup()
+    open('split')
+    await user.click(await screen.findByRole('button', { name: 'Review and finalize' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Review and finalize' })
+    const checks = within(dialog).getByRole('list', { name: 'Final checks' })
+    expect(checks).toHaveTextContent('Done: Every expense is approved or rejected')
+    expect(checks).toHaveTextContent('Done: Shares add up to the expenses')
+    expect(checks).toHaveTextContent('Done: No payments waiting for confirmation')
+    expect(checks).toHaveTextContent('Still open: Everyone is settled6 people have money to pay or get back')
+    expect(within(dialog).getByRole('button', { name: 'Mark event completed' })).toBeDisabled()
+    expect(updateEventStatus).not.toHaveBeenCalled()
+  })
+
+  it('marks the event completed once everything is settled, after a confirmation', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getBalances).mockResolvedValue(BALANCES.map((b) => ({ ...b, netPaise: 0 })))
+    vi.mocked(updateEventStatus).mockResolvedValue({ ...EVENT, status: 'completed' })
+    open('split')
+    await user.click(await screen.findByRole('button', { name: 'Review and finalize' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Review and finalize' })
+    await user.click(within(dialog).getByRole('button', { name: 'Mark event completed' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Mark Ooty Trip completed?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Mark completed' }))
+    await waitFor(() => expect(updateEventStatus).toHaveBeenCalledWith(EVENT_ID, 'completed'))
+    expect(toast.success).toHaveBeenCalledWith('Ooty Trip is completed.')
+  })
+
+  it('does not offer finalizing to admins and participants', async () => {
+    open('split', 'admin', 'm2')
+    await screen.findByRole('list', { name: 'Participant results' })
+    expect(screen.queryByRole('button', { name: 'Review and finalize' })).not.toBeInTheDocument()
   })
 })
 
-describe('SettlementsPage', () => {
+describe('Split page: Payments view', () => {
   it('lists payments with status, and what waits for me', async () => {
-    open('settlements')
+    open('split?view=payments')
     const waiting = await screen.findByRole('list', { name: 'Payments waiting for your confirmation' })
     // Kumar has no account, so the organizer confirms for him; Arun's own payment is his to confirm.
     expect(within(waiting).getAllByRole('listitem')).toHaveLength(1)
@@ -240,7 +305,7 @@ describe('SettlementsPage', () => {
   it('the receiver confirms after a second look', async () => {
     const user = userEvent.setup()
     vi.mocked(confirmSettlement).mockResolvedValue({ ...SETTLEMENTS[0], status: 'confirmed' })
-    open('settlements', 'admin', 'm2')
+    open('split?view=payments', 'admin', 'm2')
     const waiting = await screen.findByRole('list', { name: 'Payments waiting for your confirmation' })
     await user.click(within(waiting).getAllByRole('button', { name: 'Confirm received' })[0])
     const dialog = await screen.findByRole('dialog', { name: 'Confirm you received it?' })
@@ -253,7 +318,7 @@ describe('SettlementsPage', () => {
   it('rejecting needs a reason', async () => {
     const user = userEvent.setup()
     vi.mocked(rejectSettlement).mockResolvedValue({})
-    open('settlements', 'admin', 'm2')
+    open('split?view=payments', 'admin', 'm2')
     const waiting = await screen.findByRole('list', { name: 'Payments waiting for your confirmation' })
     await user.click(within(waiting).getAllByRole('button', { name: 'Not received' })[0])
     const dialog = await screen.findByRole('dialog', { name: 'Reject this payment?' })
@@ -268,7 +333,7 @@ describe('SettlementsPage', () => {
   it('the payer can cancel their pending payment but not confirm it', async () => {
     const user = userEvent.setup()
     vi.mocked(cancelSettlement).mockResolvedValue({})
-    open('settlements', 'participant', 'm4')
+    open('split?view=payments', 'participant', 'm4')
     const all = await screen.findByRole('list', { name: 'Payments' })
     expect(screen.queryByRole('list', { name: 'Payments waiting for your confirmation' })).not.toBeInTheDocument()
     expect(within(all).queryByRole('button', { name: 'Confirm received' })).not.toBeInTheDocument()
@@ -281,7 +346,7 @@ describe('SettlementsPage', () => {
 
   it('filters by status', async () => {
     const user = userEvent.setup()
-    open('settlements', 'participant', 'm3')
+    open('split?view=payments', 'participant', 'm3')
     const all = await screen.findByRole('list', { name: 'Payments' })
     await user.selectOptions(screen.getByLabelText('Show'), 'confirmed')
     expect(within(all).getAllByRole('listitem')).toHaveLength(1)
@@ -289,7 +354,7 @@ describe('SettlementsPage', () => {
 
   it('has an empty state', async () => {
     vi.mocked(listSettlements).mockResolvedValue([])
-    open('settlements')
+    open('split?view=payments')
     expect(await screen.findByText('No payments yet')).toBeInTheDocument()
   })
 })

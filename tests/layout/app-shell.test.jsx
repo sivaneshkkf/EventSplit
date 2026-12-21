@@ -29,7 +29,10 @@ const routes = [
       {
         element: <EventWorkspaceLayout />,
         children: [
-          { path: 'dashboard', element: <p>dashboard body</p> },
+          { path: 'overview', element: <p>overview body</p> },
+          { path: 'participants', element: <p>participants body</p> },
+          { path: 'split', element: <p>split body</p> },
+          { path: 'reports', element: <p>reports body</p> },
           { path: 'expenses', element: <p>expenses body</p> },
           { path: 'expenses/create', element: <p>create expense body</p> },
         ],
@@ -101,38 +104,60 @@ describe('MainLayout', () => {
 })
 
 describe('EventWorkspaceLayout', () => {
-  it('shows the event, its grouped sections and the way back, without global navigation', async () => {
+  it('shows the five destinations in the sidebar, the menu pages under More, and the way back', async () => {
     asMember('participant')
     renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/expenses`] })
 
     const nav = await screen.findByRole('navigation', { name: 'Event' })
     const aside = screen.getByRole('complementary', { name: 'Event navigation' })
     expect(within(aside).getByText('Ooty Friends Trip')).toBeInTheDocument()
-    for (const group of ['Overview', 'Management', 'Financial', 'Other']) {
-      expect(within(nav).getByText(group)).toBeInTheDocument()
-    }
+    const links = within(nav).getAllByRole('link')
+    expect(links.slice(0, 5).map((link) => link.textContent)).toEqual([
+      'Overview',
+      'Participants',
+      'Collections',
+      'Expenses',
+      'Split',
+    ])
     expect(within(nav).getByRole('link', { name: 'Expenses' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Event Fund' })).toHaveAttribute('href', `/events/${EVENT_ID}/fund`)
-    expect(within(nav).getByRole('link', { name: 'Split Management' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Split' })).toHaveAttribute('href', `/events/${EVENT_ID}/split`)
+    // Secondary pages; event settings is organizer-only.
+    expect(within(nav).getByRole('link', { name: 'Reports and export' })).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/splits`,
+      `/events/${EVENT_ID}/reports`,
     )
-    // Organizer-only.
-    expect(within(nav).queryByRole('link', { name: 'Event Settings' })).not.toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Activity history' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Event settings' })).not.toBeInTheDocument()
 
     expect(within(aside).getByRole('link', { name: 'All Events' })).toHaveAttribute('href', '/')
     expect(within(aside).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
 
-    // Breadcrumb and the section's title.
-    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
-    expect(within(crumbs).getByRole('link', { name: 'Ooty Friends Trip' })).toHaveAttribute(
+    // Header: back to My Events, the event's name (to its overview) and the section's title.
+    expect(screen.getByRole('link', { name: 'Back to My Events' })).toHaveAttribute('href', '/')
+    expect(screen.getAllByRole('link', { name: 'Ooty Friends Trip' })[0]).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/dashboard`,
+      `/events/${EVENT_ID}/overview`,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Expenses' })).toBeInTheDocument()
     expect(screen.getByText('expenses body')).toBeInTheDocument()
+  })
+
+  it('has the phone bottom bar: Overview, Members, Collections, Expenses, Split, keeping the event id', async () => {
+    asMember('participant')
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/participants`] })
+    const bar = await screen.findByRole('navigation', { name: 'Event sections' })
+    const links = within(bar).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Overview', 'Members', 'Collections', 'Expenses', 'Split'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      ['overview', 'participants', 'collections', 'expenses', 'split'].map((p) => `/events/${EVENT_ID}/${p}`),
+    )
+    expect(within(bar).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page')
+
+    await userEvent.click(within(bar).getByRole('link', { name: 'Split' }))
+    expect(await screen.findByText('split body')).toBeInTheDocument()
+    expect(within(bar).getByRole('link', { name: 'Split' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('keeps a section active on its sub-pages, without a second title', async () => {
@@ -140,36 +165,55 @@ describe('EventWorkspaceLayout', () => {
     renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/expenses/create`] })
     const nav = await screen.findByRole('navigation', { name: 'Event' })
     expect(within(nav).getByRole('link', { name: 'Expenses' })).toHaveAttribute('aria-current', 'page')
+    const bar = screen.getByRole('navigation', { name: 'Event sections' })
+    expect(within(bar).getByRole('link', { name: 'Expenses' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
-  it('shows Event Settings to the organizer', async () => {
+  it('gives the organizer the event menu with edit details and settings', async () => {
     asMember('organizer')
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
     const nav = await screen.findByRole('navigation', { name: 'Event' })
-    expect(within(nav).getByRole('link', { name: 'Event Settings' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Event settings' })).toHaveAttribute(
       'href',
       `/events/${EVENT_ID}/settings`,
     )
-    expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+
+    await userEvent.click(screen.getByRole('button', { name: 'More options for Ooty Friends Trip' }))
+    const menu = screen.getByRole('menu')
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Edit event details', 'Event settings', 'Reports and export', 'Activity history', 'Return to My Events'])
+    expect(within(menu).getByRole('menuitem', { name: 'Edit event details' })).toHaveAttribute(
+      'href',
+      `/events/${EVENT_ID}/settings#details`,
+    )
+  })
+
+  it('shows participants only the menu pages they can use, and goes there', async () => {
+    asMember('participant')
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
+    await userEvent.click(await screen.findByRole('button', { name: 'More options for Ooty Friends Trip' }))
+    const menu = screen.getByRole('menu')
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Reports and export', 'Activity history', 'Return to My Events'])
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Reports and export' }))
+    expect(await screen.findByText('reports body')).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('collapses the sidebar to icons and remembers it', async () => {
     asMember('participant')
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
     await screen.findByRole('navigation', { name: 'Event' })
     await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
     expect(window.localStorage.getItem('eventsplit.workspaceSidebarCollapsed')).toBe('true')
-  })
-
-  it('opens the menu drawer on phones and closes it after navigating', async () => {
-    asMember('participant')
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
-    await userEvent.click(await screen.findByRole('button', { name: 'Open event menu' }))
-    const drawer = screen.getByRole('dialog', { name: 'Ooty Friends Trip menu' })
-    await userEvent.click(within(drawer).getByRole('link', { name: 'Expenses' }))
-    expect(await screen.findByText('expenses body')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Ooty Friends Trip menu' })).not.toBeInTheDocument()
   })
 })

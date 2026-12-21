@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventWorkspaceLayout } from '@/components/layout/EventWorkspaceLayout'
 import { HeaderSearch } from '@/components/layout/HeaderSearch'
 import CreateEventPage from '@/pages/events/CreateEventPage'
-import EventDashboardPage from '@/pages/events/EventDashboardPage'
+import EventOverviewPage from '@/pages/events/EventOverviewPage'
 import EventSettingsPage from '@/pages/events/EventSettingsPage'
 import HomePage from '@/pages/home/HomePage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
@@ -25,7 +25,7 @@ import {
 } from '@/services/event.service'
 import { getCollection } from '@/services/collection.service'
 import { listExpenses } from '@/services/expense.service'
-import { getMyMembership } from '@/services/member.service'
+import { getMyMembership, listMembers } from '@/services/member.service'
 import { getMyPreferences, getMyProfile } from '@/services/profile.service'
 import { getMyDashboard, getMyEventStats } from '@/services/report.service'
 import { getBalances } from '@/services/settlement.service'
@@ -46,7 +46,7 @@ vi.mock('@/services/event.service', async (importOriginal) => ({
   listEventMembers: vi.fn(),
   listEventActivity: vi.fn(),
 }))
-vi.mock('@/services/member.service', () => ({ getMyMembership: vi.fn() }))
+vi.mock('@/services/member.service', () => ({ getMyMembership: vi.fn(), listMembers: vi.fn() }))
 vi.mock('@/services/profile.service', () => ({ getMyPreferences: vi.fn(), getMyProfile: vi.fn() }))
 vi.mock('@/services/report.service', () => ({ getMyEventStats: vi.fn(), getMyDashboard: vi.fn() }))
 vi.mock('@/services/collection.service', async (importOriginal) => ({
@@ -212,7 +212,7 @@ const routes = [
           {
             element: <EventWorkspaceLayout />,
             children: [
-              { path: 'dashboard', element: <EventDashboardPage /> },
+              { path: 'overview', element: <EventOverviewPage /> },
               { path: 'participants', element: <p>participants tab</p> },
               {
                 element: <RequireEventRole roles={['organizer']} />,
@@ -249,6 +249,11 @@ beforeEach(() => {
     { memberId: 'm2', name: 'Bob', netPaise: -30000 },
     { memberId: 'm3', name: 'Eve', netPaise: 0 },
   ])
+  vi.mocked(listMembers).mockResolvedValue([
+    { id: 'm1', display_name: 'Test User', role: 'organizer', status: 'active' },
+    { id: 'm2', display_name: 'Bob', role: 'admin', status: 'active' },
+    { id: 'm3', display_name: 'Eve', role: 'participant', status: 'invited' },
+  ])
   vi.mocked(listEventMembers).mockResolvedValue([
     { id: 'm1', display_name: 'Test User', role: 'organizer', status: 'active' },
     { id: 'm2', display_name: 'Bob', role: 'admin', status: 'active' },
@@ -265,10 +270,10 @@ beforeEach(() => {
 })
 
 describe('Landing page', () => {
-  it('welcomes the user and shows event counts, with no money totals across events', async () => {
+  it('welcomes the user and shows only the four event counts (mobile-first spec §3)', async () => {
     renderRoutes(routes, { initialEntries: ['/'] })
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome to EventSplit' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Create New Event' })).toHaveAttribute('href', '/events/create')
+    expect(screen.getByRole('link', { name: 'Create Event' })).toHaveAttribute('href', '/events/create')
     const stats = screen.getByRole('region', { name: 'Overall statistics' })
     const card = async (label) => (await within(stats).findByText(label)).closest('div.rounded-xl')
     await screen.findByRole('list', { name: 'Events' }) // the event list has loaded
@@ -276,31 +281,25 @@ describe('Landing page', () => {
     expect(await card('Active Events')).toHaveTextContent(/Active Events\s*0/)
     expect(await card('Upcoming')).toHaveTextContent(/Upcoming\s*1/)
     expect(await card('Completed')).toHaveTextContent(/Completed\s*1/)
-    // Money belongs to each event: it is on the event cards, never added up across events here.
-    for (const label of [
-      'Total Members',
-      'Total Collected',
-      'Total Expenses',
-      'Pending Collection',
-      'Remaining Event Fund',
-    ])
-      expect(within(stats).queryByText(label)).not.toBeInTheDocument()
+    expect(within(stats).getAllByText(/./, { selector: 'p.text-sm.font-medium' })).toHaveLength(4)
   })
 
-  it('lists My Events with their money, each opening its dashboard, then filters', async () => {
+  it('lists My Events without money, each opening its overview, then filters', async () => {
     renderRoutes(routes, { initialEntries: ['/'] })
     expect(screen.getByRole('heading', { name: 'My Events' })).toBeInTheDocument()
     const list = await screen.findByRole('list', { name: 'Events' })
     expect(cards(list)).toHaveLength(2)
     expect(screen.getByText('2 events')).toBeInTheDocument()
     const ooty = within(list).getByRole('link', { name: /Ooty Friends Trip/ })
-    expect(ooty).toHaveAttribute('href', `/events/${EVENT_ID}/dashboard`)
+    expect(ooty).toHaveAttribute('href', `/events/${EVENT_ID}/overview`)
     expect(within(ooty).getByText('Travel')).toBeInTheDocument()
     expect(within(ooty).getByText('Ooty')).toBeInTheDocument()
+    expect(within(ooty).getByText('10 Jan 2099 – 14 Jan 2099')).toBeInTheDocument()
     expect(within(ooty).getByText('3 participants')).toBeInTheDocument()
-    expect(await within(ooty).findByText('₹4,000.00')).toBeInTheDocument()
-    expect(within(ooty).getByText('₹1,000.50')).toBeInTheDocument()
     expect(within(ooty).getByText('Upcoming')).toBeInTheDocument()
+    expect(within(ooty).getByText('Open event')).toBeInTheDocument()
+    expect(within(list).queryByText(/₹|\$/)).not.toBeInTheDocument()
+    expect(getMyEventStats).not.toHaveBeenCalled()
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search events' }), 'goa')
     expect(cards(list)).toHaveLength(1)
@@ -315,51 +314,38 @@ describe('Landing page', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
   })
 
-  it('searches by category and filters by status from the URL', async () => {
-    renderRoutes(routes, { initialEntries: ['/?q=wedding'] })
+  it('searches by location and filters by status from the URL', async () => {
+    renderRoutes(routes, { initialEntries: ['/?q=goa'] })
     const list = await screen.findByRole('list', { name: 'Events' })
     expect(cards(list)).toHaveLength(1)
     expect(within(list).getByText('Goa Wedding')).toBeInTheDocument()
+
+    renderRoutes(routes, { initialEntries: ['/?status=completed'] })
+    expect(screen.getAllByRole('radio', { name: 'Completed' }).at(-1)).toBeChecked()
   })
 
-  it('sorts by recently created first, by name on request', async () => {
+  it('keeps the list simple: no category, date, sort or layout controls; newest first', async () => {
     renderRoutes(routes, { initialEntries: ['/'] })
     const list = await screen.findByRole('list', { name: 'Events' })
-    const names = () => cards(list).map((li) => li.querySelector('h3').textContent)
-    expect(names()).toEqual(['Ooty Friends Trip', 'Goa Wedding'])
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Sort by' }), 'name')
-    expect(names()).toEqual(['Goa Wedding', 'Ooty Friends Trip'])
-  })
-
-  it('switches between grid and list view and remembers it', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    await screen.findByRole('list', { name: 'Events' })
-    expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'List view' }))
-    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true')
-    expect(window.localStorage.getItem('eventsplit.events.view')).toBe('list')
+    expect(cards(list).map((li) => li.querySelector('h3').textContent)).toEqual(['Ooty Friends Trip', 'Goa Wedding'])
+    for (const name of ['Category', 'Dates', 'Sort by']) expect(screen.queryByRole('combobox', { name })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'List view' })).not.toBeInTheDocument()
   })
 
   it('shows an empty state with a create link when there are no events', async () => {
     vi.mocked(listMyEvents).mockResolvedValue([])
-    vi.mocked(getMyEventStats).mockResolvedValue({ uniquePeople: 0, events: [] })
     renderRoutes(routes, { initialEntries: ['/'] })
     expect(await screen.findByText('No events yet')).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    const links = screen.getAllByRole('link', { name: 'Create New Event' })
-    expect(links[links.length - 1]).toHaveAttribute('href', '/events/create')
+    expect(screen.getByRole('link', { name: 'Create New Event' })).toHaveAttribute('href', '/events/create')
   })
 
   it('shows errors with a working retry', async () => {
     vi.mocked(listMyEvents).mockRejectedValueOnce(new Error('boom')).mockResolvedValue(LIST)
-    vi.mocked(getMyEventStats).mockRejectedValueOnce(new Error('down')).mockResolvedValue(STATS)
     renderRoutes(routes, { initialEntries: ['/'] })
     expect(await screen.findByText("Couldn't load your events")).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('list', { name: 'Events' })).toBeInTheDocument()
-    expect(await screen.findByText("Couldn't load each event's money")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await waitFor(() => expect(screen.queryByText("Couldn't load each event's money")).not.toBeInTheDocument())
   })
 })
 
@@ -429,7 +415,7 @@ describe('CreateEventPage', () => {
     await userEvent.type(screen.getByLabelText(/Estimated budget/), '25000.50')
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
 
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/dashboard`))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/overview`))
     const [values, options] = vi.mocked(createEvent).mock.calls[0]
     expect(values).toMatchObject({
       name: 'Ooty Friends Trip',
@@ -477,51 +463,42 @@ describe('CreateEventPage', () => {
     await fillRequired()
     await userEvent.upload(screen.getByLabelText('Cover image'), new File(['x'], 'cover.png', { type: 'image/png' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/dashboard`))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/overview`))
     expect(setEventCover).toHaveBeenCalledWith(EVENT_ID, expect.any(File))
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('Storage is down'))
   })
 })
 
-describe('Event dashboard', () => {
-  it('shows the header, financial cards, charts and recent lists', async () => {
+describe('Event overview (mobile-first spec §12)', () => {
+  const figure = (label) =>
+    within(screen.getByRole('region', { name: 'Event figures' }))
+      .getByText(label)
+      .closest('div.rounded-xl')
+
+  it('shows the event, its five figures and the next steps, no charts or reports', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
+    vi.mocked(getCollection).mockResolvedValue({ ...COLLECTION, fund: { balancePaise: 350000 } })
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
     expect(await screen.findByRole('heading', { level: 1, name: 'Ooty Friends Trip' })).toBeInTheDocument()
-    expect(screen.getByText('Your complete financial overview for this event.')).toBeInTheDocument()
     expect(screen.getByText('10 Jan 2099 – 14 Jan 2099')).toBeInTheDocument()
 
-    const key = screen.getByRole('region', { name: 'Key figures' })
-    const card = (region, label) => within(region).getByText(label).closest('div.rounded-xl')
-    await within(key).findByText('₹4,000.00')
-    await waitFor(() => expect(card(key, 'Total Collected')).toHaveTextContent('2 fully paid · 66.66% collected'))
-    expect(card(key, 'Total Expenses')).toHaveTextContent('₹1,000.50')
-    expect(card(key, 'Total Expenses')).toHaveTextContent('2 approved expenses · 1 pending')
-    expect(card(key, 'Remaining Event Fund')).toHaveTextContent('₹3,500.00')
-    expect(card(key, 'Total Members')).toHaveTextContent('3')
-    expect(card(key, 'Total Members')).toHaveTextContent('2 fully paid · 1 pending')
+    await waitFor(() => expect(figure('Collected')).toHaveTextContent('₹4,000.00'))
+    expect(figure('Collected')).toHaveTextContent('of ₹6,000.00 expected')
+    expect(figure('Participants')).toHaveTextContent('3')
+    expect(figure('Pending')).toHaveTextContent('₹2,000.00')
+    await waitFor(() => expect(figure('Expenses')).toHaveTextContent('₹1,000.50'))
+    expect(figure('Expenses')).toHaveTextContent('1 waiting for approval')
+    expect(figure('Remaining fund')).toHaveTextContent('₹3,500.00')
 
-    const more = screen.getByRole('region', { name: 'More figures' })
-    expect(card(more, 'Pending Collection')).toHaveTextContent('₹2,000.00')
-    expect(card(more, 'Total Personal Payments')).toHaveTextContent('₹500.50')
-    await waitFor(() => expect(card(more, 'Outstanding Settlement')).toHaveTextContent('₹300.00'))
-    expect(card(more, 'Average Per Participant')).toHaveTextContent('₹333.50')
-
-    expect(await screen.findByRole('table', { name: 'Approved expenses by category' })).toHaveTextContent('Stay')
-    expect(await screen.findByRole('table', { name: 'Participants by collection status' })).toHaveTextContent(
-      'Unpaid1 person',
-    )
-    expect(within(screen.getByRole('list', { name: 'Recent expenses' })).getByText('Hotel')).toBeInTheDocument()
-    const pending = screen.getByRole('list', { name: 'Pending collections' })
-    expect(within(pending).getByText('Eve')).toBeInTheDocument()
-    expect(within(pending).queryByText('Bob')).not.toBeInTheDocument()
-    expect(await screen.findByText('Test User created the event')).toBeInTheDocument()
-    expect(screen.getByText('₹25,000.50')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'All set' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Review the split' })).toHaveAttribute('href', `/events/${EVENT_ID}/split`)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText('Recent expenses')).not.toBeInTheDocument()
   })
 
-  it('offers the quick actions the role allows', async () => {
+  it('offers the shortcuts the role allows', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
     expect(await screen.findByRole('link', { name: 'Add Expense' })).toHaveAttribute(
       'href',
       `/events/${EVENT_ID}/expenses/create`,
@@ -532,41 +509,64 @@ describe('Event dashboard', () => {
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Record Collection' }))
     expect(await screen.findByRole('dialog', { name: 'Record a contribution' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', `/events/${EVENT_ID}/settings`)
   })
 
-  it('hides managing actions from participants', async () => {
+  it('hides managing shortcuts from participants', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('participant'))
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
     expect(await screen.findByRole('link', { name: 'Add Expense' })).toBeInTheDocument()
-    await screen.findByText('₹3,500.00')
+    await waitFor(() => expect(figure('Collected')).toHaveTextContent('₹4,000.00'))
     expect(screen.queryByRole('button', { name: 'Record Collection' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Add Participant' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Edit event' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Event Settings' })).not.toBeInTheDocument()
+  })
+
+  it('guides a new event with the spec’s empty-state lines', async () => {
+    vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
+    vi.mocked(listMembers).mockResolvedValue([
+      { id: 'm1', display_name: 'Test User', role: 'organizer', status: 'active' },
+    ])
+    vi.mocked(getCollection).mockResolvedValue({
+      ...COLLECTION,
+      fund: { balancePaise: 0 },
+      members: [member('m1', 'Test User', 0)],
+    })
+    vi.mocked(listExpenses).mockResolvedValue([])
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
+    const steps = await screen.findByRole('list', { name: 'Next steps' })
+    expect(
+      within(steps)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([
+      'Add participants to get started.',
+      'No collection payments recorded yet.',
+      'No expenses recorded yet.',
+      'Add participants and expenses to calculate the split.',
+    ])
+    expect(within(steps).getByRole('link', { name: 'Add participants to get started.' })).toHaveAttribute(
+      'href',
+      `/events/${EVENT_ID}/participants`,
+    )
+    expect(figure('Participants')).toHaveTextContent('Only you so far')
   })
 
   it('copes with an event without a collection or fund', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
     vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
-    vi.mocked(getMyEventStats).mockResolvedValue({
-      uniquePeople: 3,
-      events: [{ ...STATS.events[0], collectionEnabled: false, collectedPaise: 0, fundBalancePaise: null }],
-    })
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
-    const key = await screen.findByRole('region', { name: 'Key figures' })
-    await waitFor(() => expect(within(key).getByText('No event fund')).toBeInTheDocument())
-    expect(screen.getAllByText('This event has no initial collection.').length).toBeGreaterThan(0)
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
+    await screen.findByRole('region', { name: 'Event figures' })
+    await waitFor(() => expect(figure('Remaining fund')).toHaveTextContent('No event fund'))
+    expect(figure('Collected')).toHaveTextContent('No collection set up')
     expect(screen.queryByRole('button', { name: 'Record Collection' })).not.toBeInTheDocument()
   })
 
-  it('shows an error with a retry when the totals fail', async () => {
+  it('shows an error with a retry when something fails to load', async () => {
     vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
-    vi.mocked(getMyEventStats).mockRejectedValueOnce(new Error('down')).mockResolvedValue(STATS)
-    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/dashboard`] })
-    expect(await screen.findByText("Couldn't load the event totals")).toBeInTheDocument()
-    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
-    expect(await screen.findByRole('region', { name: 'Key figures' })).toBeInTheDocument()
+    vi.mocked(listExpenses).mockRejectedValueOnce(new Error('down')).mockResolvedValue(EXPENSES)
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
+    expect(await screen.findByText("Couldn't load the overview")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText("Couldn't load the overview")).not.toBeInTheDocument())
   })
 
   it('sends non-organizers away from settings', async () => {

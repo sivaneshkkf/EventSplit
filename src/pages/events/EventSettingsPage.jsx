@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { Card, CardHeader } from '@/components/common/Card'
 import { ImageField } from '@/components/forms/ImageField'
@@ -66,6 +67,13 @@ export default function EventSettingsPage() {
   const summary = useEventSummary(event.id)
   const updateEvent = useUpdateEvent(event.id)
   const defaultValues = useMemo(() => eventToFormValues(event), [event])
+  const { hash } = useLocation()
+
+  // The event menu links here with #details or #collection: bring that part into view.
+  useEffect(() => {
+    if (!hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
 
   function onSubmit(values) {
     updateEvent.mutate(values, {
@@ -76,7 +84,7 @@ export default function EventSettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <Card>
+      <Card id="details" className="scroll-mt-20">
         <CardHeader title="Event details" description="Name, type, dates, currency, budget and expense approval." />
         <EventForm
           mode="edit"
@@ -87,7 +95,9 @@ export default function EventSettingsPage() {
         />
       </Card>
       <CoverCard event={event} />
-      <CollectionSettingsCard event={event} />
+      <div id="collection" className="scroll-mt-20">
+        <CollectionSettingsCard event={event} />
+      </div>
       <EventStatusCard key={event.status} event={event} />
       <DeleteEventCard event={event} />
     </div>

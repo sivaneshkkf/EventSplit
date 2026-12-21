@@ -5,71 +5,60 @@ import { BalanceAmount } from './BalanceAmount'
 const STATUS_NOTES = { invited: 'Not joined yet', left: 'Left', removed: 'Removed' }
 
 /**
- * Everyone's balance (spec §8): contributed to the event fund, refunded from
- * it, paid personally, share, settled and what's left.
- * Counts approved expenses and confirmed payments only; payments waiting for
- * confirmation are shown beside the balance, not in it.
+ * Each participant's result (mobile-first spec §12.2): contributed to the
+ * event fund, paid personally, their share, and the net with an explicit
+ * "Gets back" / "Owes" / "Settled" label. Refunds from the fund and confirmed
+ * payments are listed when there are any (they are part of the net).
+ * Approved expenses and confirmed payments only; payments waiting for
+ * confirmation are shown beside the net, not in it.
  */
-export function BalanceList({ balances, currency, meId }) {
+export function BalanceList({ balances, currency, meId, showContributed = true }) {
   const money = (paise) => formatMoney(paise, currency)
   return (
-    <ul className="divide-y divide-line" aria-label="Balances">
+    <ul className="grid gap-3 lg:grid-cols-2" aria-label="Participant results">
       {balances.map((b) => {
-        const pending = b.pendingOutPaise + b.pendingInPaise
+        const figures = [
+          showContributed && ['Contributed', b.contributedPaise],
+          ['Paid personally', b.paidPaise],
+          ['Share', b.sharePaise],
+          b.returnedPaise > 0 && ['Refunded by fund', b.returnedPaise],
+          b.sentPaise > 0 && ['Paid back', b.sentPaise],
+          b.receivedPaise > 0 && ['Received back', b.receivedPaise],
+        ].filter(Boolean)
         return (
-          <li key={b.memberId} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-            <Avatar name={b.name} size="sm" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium break-words text-ink">
+          <li
+            key={b.memberId}
+            className={`rounded-xl border p-3 sm:p-4 ${b.memberId === meId ? 'border-brand/40 bg-brand/5' : 'border-line bg-card'}`}
+          >
+            <div className="flex items-center gap-3">
+              <Avatar name={b.name} size="sm" />
+              <p className="min-w-0 flex-1 text-sm font-medium break-words text-ink">
                 {b.name}
                 {b.memberId === meId && <span className="font-normal text-ink-muted"> (you)</span>}
                 {STATUS_NOTES[b.status] && (
                   <span className="ml-2 text-xs font-normal text-ink-muted">{STATUS_NOTES[b.status]}</span>
                 )}
               </p>
-              <dl className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-muted">
-                {b.contributedPaise > 0 && (
-                  <div className="flex gap-1">
-                    <dt>Contributed</dt>
-                    <dd className="tabular-nums">{money(b.contributedPaise)}</dd>
-                  </div>
-                )}
-                {b.returnedPaise > 0 && (
-                  <div className="flex gap-1">
-                    <dt>Refunded</dt>
-                    <dd className="tabular-nums">{money(b.returnedPaise)}</dd>
-                  </div>
-                )}
-                <div className="flex gap-1">
-                  <dt>Paid</dt>
-                  <dd className="tabular-nums">{money(b.paidPaise)}</dd>
-                </div>
-                <div className="flex gap-1">
-                  <dt>Share</dt>
-                  <dd className="tabular-nums">{money(b.sharePaise)}</dd>
-                </div>
-                {b.sentPaise > 0 && (
-                  <div className="flex gap-1">
-                    <dt>Paid back</dt>
-                    <dd className="tabular-nums">{money(b.sentPaise)}</dd>
-                  </div>
-                )}
-                {b.receivedPaise > 0 && (
-                  <div className="flex gap-1">
-                    <dt>Received</dt>
-                    <dd className="tabular-nums">{money(b.receivedPaise)}</dd>
-                  </div>
-                )}
-              </dl>
-              {pending > 0 && (
-                <p className="mt-0.5 text-xs text-pending">
-                  {b.pendingOutPaise > 0 && `${money(b.pendingOutPaise)} marked as paid, not confirmed yet`}
-                  {b.pendingOutPaise > 0 && b.pendingInPaise > 0 && ' · '}
-                  {b.pendingInPaise > 0 && `${money(b.pendingInPaise)} to confirm`}
-                </p>
-              )}
             </div>
-            <BalanceAmount paise={b.netPaise} currency={currency} showLabel className="shrink-0 text-right text-sm" />
+            <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+              {figures.map(([label, paise]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs text-ink-muted">{label}</dt>
+                  <dd className="font-medium text-ink tabular-nums">{money(paise)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+              <span className="text-xs font-medium text-ink-muted">Net</span>
+              <BalanceAmount paise={b.netPaise} currency={currency} showLabel className="text-right text-sm" />
+            </div>
+            {b.pendingOutPaise + b.pendingInPaise > 0 && (
+              <p className="mt-1 text-xs text-pending">
+                {b.pendingOutPaise > 0 && `${money(b.pendingOutPaise)} marked as paid, not confirmed yet`}
+                {b.pendingOutPaise > 0 && b.pendingInPaise > 0 && ' · '}
+                {b.pendingInPaise > 0 && `${money(b.pendingInPaise)} to confirm`}
+              </p>
+            )}
           </li>
         )
       })}

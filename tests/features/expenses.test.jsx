@@ -152,9 +152,13 @@ describe('ExpensesPage', () => {
     const snacks = within(list).getByText('Snacks').closest('li')
     expect(within(snacks).getByText(/Paid by Carol/)).toBeInTheDocument()
     expect(within(snacks).getByText('Pending')).toBeInTheDocument()
-    expect(screen.getAllByText('₹6,000.00')).toHaveLength(2) // the total (approved only) and the row
-    expect(screen.getAllByText('₹300.50')).toHaveLength(2) // waiting for approval, and the row
-    expect(screen.getByText('1 expense to review')).toBeInTheDocument()
+    // Total expenses (approved only), personal payments, and the row.
+    expect(screen.getAllByText('₹6,000.00')).toHaveLength(3)
+    const totals = screen.getByRole('region', { name: 'Expense totals' })
+    expect(within(totals).getByText('Event fund').closest('div').parentElement).toHaveTextContent('₹0.00')
+    expect(screen.getByText(/Waiting for approval:/).closest('p')).toHaveTextContent(
+      'Waiting for approval: 1 expense (₹300.50) to review. They count once approved.',
+    )
   })
 
   it('searches and filters', async () => {
@@ -171,7 +175,7 @@ describe('ExpensesPage', () => {
   it('shows an empty state', async () => {
     vi.mocked(listExpenses).mockResolvedValue([])
     open('expenses')
-    expect(await screen.findByText('No expenses yet')).toBeInTheDocument()
+    expect(await screen.findByText('No expenses recorded yet')).toBeInTheDocument()
   })
 })
 
@@ -302,7 +306,7 @@ describe('ExpenseDetailsPage', () => {
     open('expenses/e1', 'organizer', 'm1')
     expect(await screen.findByRole('link', { name: 'Change split' })).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/splits?expense=e1`,
+      `/events/${EVENT_ID}/split?view=splits&expense=e1`,
     )
   })
 
@@ -341,7 +345,7 @@ describe('EditExpensePage', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Split Management' })).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/splits?expense=e2`,
+      `/events/${EVENT_ID}/split?view=splits&expense=e2`,
     )
   })
 

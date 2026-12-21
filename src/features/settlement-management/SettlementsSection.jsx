@@ -2,7 +2,7 @@ import { BellRing, HandCoins } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Button, ButtonLink } from '@/components/common/Button'
+import { Button } from '@/components/common/Button'
 import { Card, CardHeader } from '@/components/common/Card'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
@@ -24,7 +24,6 @@ import {
   settlementPermissions,
 } from '@/features/settlement-management/settlementRules'
 import { useRoster } from '@/hooks/useMembers'
-import { usePageTitle } from '@/hooks/usePageTitle'
 import {
   useBalances,
   useCancelSettlement,
@@ -48,15 +47,14 @@ function ListSkeleton() {
 }
 
 /**
- * Settlements (spec §9.2–§9.4): record a payment, confirm or reject one sent
+ * Payments between members (the Split page's "Payments" view; spec §9.2–§9.4): record a payment, confirm or reject one sent
  * to you, cancel one recorded by mistake, and the full payment history.
  * Confirmation and rejection belong to the receiver; the organizer or an
  * admin stands in only for people who have no account in the event.
  */
-export default function SettlementsPage() {
+export function SettlementsSection() {
   const membership = useEventMembership()
   const { event } = membership
-  usePageTitle(`Settlements · ${event.name}`)
   const [searchParams] = useSearchParams()
   const settlements = useSettlements(event.id)
   const balances = useBalances(event.id)
@@ -134,19 +132,14 @@ export default function SettlementsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Settlements</h2>
+          <h2 className="text-base font-semibold text-ink">Payments</h2>
           <p className="text-sm text-ink-muted">Payments between members, and who has confirmed them.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink variant="secondary" to={`/events/${event.id}/splits`}>
-            See balances
-          </ButtonLink>
-          {canRecord && (
-            <Button icon={HandCoins} onClick={() => setRecording(true)}>
-              Record a payment
-            </Button>
-          )}
-        </div>
+        {canRecord && (
+          <Button icon={HandCoins} onClick={() => setRecording(true)}>
+            Record a payment
+          </Button>
+        )}
       </div>
 
       {waiting.length > 0 && (

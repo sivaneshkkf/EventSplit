@@ -4,18 +4,19 @@ import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CollectionPage from '@/pages/collection/CollectionPage'
-import EventFundPage from '@/pages/collection/EventFundPage'
-import BalancesPage from '@/pages/splitting/BalancesPage'
+import SplitPage from '@/pages/splitting/SplitPage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
 import {
   getCollection,
   getFundLedger,
   getMemberHistory,
+  listCollectionPayments,
   recordBulkCollection,
   recordCollectionPayment,
   recordRefund,
 } from '@/services/collection.service'
 import { getMyMembership, listMembers } from '@/services/member.service'
+import { listExpenses } from '@/services/expense.service'
 import { getBalances, listSettlements } from '@/services/settlement.service'
 import { renderRoutes } from '../test-utils'
 
@@ -25,10 +26,15 @@ vi.mock('@/services/settlement.service', async (importOriginal) => ({
   getBalances: vi.fn(),
   listSettlements: vi.fn(),
 }))
+vi.mock('@/services/expense.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listExpenses: vi.fn(),
+}))
 vi.mock('@/services/collection.service', () => ({
   getCollection: vi.fn(),
   getFundLedger: vi.fn(),
   getMemberHistory: vi.fn(),
+  listCollectionPayments: vi.fn(),
   recordCollectionPayment: vi.fn(),
   recordBulkCollection: vi.fn(),
   recordRefund: vi.fn(),
@@ -113,6 +119,36 @@ const LEDGER = [
   },
 ]
 
+const payment = (id, member_id, member_name, amountPaise, payment_method, payment_date, extra = {}) => ({
+  id,
+  member_id,
+  member_name,
+  amount: amountPaise / 100,
+  amountPaise,
+  payment_method,
+  payment_date,
+  reference_number: null,
+  notes: null,
+  status: 'received',
+  receipt_path: null,
+  recorded_by_name: 'Siva',
+  reversed_by_name: null,
+  reversal_reason: null,
+  ...extra,
+})
+/** list_collection_payments: one record per payment, newest first, a reversal kept. */
+const PAYMENTS = [
+  payment('p1', 'm5', 'Bala', 150000, 'upi', '2026-12-03', { reference_number: 'UPI-77', notes: 'first part' }),
+  payment('p2', 'm3', 'Ajith', 100000, 'cash', '2026-12-02', { recorded_by_name: 'Arun' }),
+  payment('p3', 'm3', 'Ajith', 100000, 'bank_transfer', '2026-12-01', {
+    status: 'reversed',
+    reversed_by_name: 'Siva',
+    reversal_reason: 'Entered twice',
+  }),
+  payment('p4', 'm1', 'Siva', 200000, 'cash', '2026-11-30'),
+  payment('p5', 'm2', 'Arun', 200000, 'upi', '2026-11-30'),
+]
+
 const membership = (role, id) => ({ id, event_id: EVENT_ID, role, status: 'active', display_name: 'x', event: EVENT })
 const routes = [
   {
@@ -123,8 +159,7 @@ const routes = [
         element: <RequireEventMember />,
         children: [
           { path: 'collections', element: <CollectionPage /> },
-          { path: 'fund', element: <EventFundPage /> },
-          { path: 'splits', element: <BalancesPage /> },
+          { path: 'split', element: <SplitPage /> },
         ],
       },
     ],
@@ -142,25 +177,33 @@ beforeEach(() => {
   vi.mocked(getFundLedger).mockResolvedValue(LEDGER)
   vi.mocked(getMemberHistory).mockResolvedValue({ payments: [], returns: [] })
   vi.mocked(listSettlements).mockResolvedValue([])
+  vi.mocked(listCollectionPayments).mockResolvedValue(PAYMENTS)
+  vi.mocked(listExpenses).mockResolvedValue([])
 })
 afterEach(() => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
 })
 
 describe('CollectionPage', () => {
-  it('shows the overview, progress and each participant (scenario 1)', async () => {
+  it('shows only expected, received and pending at the top, then each participant (scenario 1)', async () => {
     open()
-    const overview = await screen.findByRole('region', { name: 'Collection overview' })
-    expect(within(overview).getByText('₹12,000.00')).toBeInTheDocument()
-    expect(within(overview).getAllByText('₹6,500.00').length).toBeGreaterThan(0)
-    expect(within(overview).getByText('₹5,500.00')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: 'Collection progress' })).toHaveAttribute('aria-valuenow', '54.16')
+    const summary = await screen.findByRole('region', { name: 'Collection summary' })
+    const card = (label) => within(summary).getByText(label).closest('div.rounded-xl')
+    expect(card('Expected')).toHaveTextContent('₹12,000.00')
+    expect(card('Expected')).toHaveTextContent('6 participants')
+    expect(card('Received')).toHaveTextContent('₹6,500.00')
+    expect(card('Received')).toHaveTextContent('54.16% collected')
+    expect(card('Pending')).toHaveTextContent('₹5,500.00')
+    expect(within(summary).getAllByText(/./, { selector: 'p.text-sm.font-medium' })).toHaveLength(3)
     const table = screen.getByRole('table', { name: 'Participant collection' })
     const ajith = within(table).getByText('Ajith').closest('tr')
     expect(within(ajith).getByText('Partial')).toBeInTheDocument()
     expect(within(ajith).getAllByText('₹1,000.00')).toHaveLength(2)
     // The fund's details moved to the Event Fund page; the collection links to it.
-    expect(screen.getByRole('link', { name: 'Open event fund' })).toHaveAttribute('href', `/events/${EVENT_ID}/fund`)
+    expect(screen.getByRole('link', { name: 'Open event fund' })).toHaveAttribute(
+      'href',
+      `/events/${EVENT_ID}/split?view=fund`,
+    )
     expect(getFundLedger).not.toHaveBeenCalled()
   })
 
@@ -223,8 +266,9 @@ describe('CollectionPage', () => {
     expect(recordCollectionPayment).not.toHaveBeenCalled()
     const pending = await screen.findByText('Pending sync')
     expect(pending.closest('li')).toHaveTextContent('Kumar')
-    // The overview still shows only what the server recorded.
-    expect(screen.getByRole('progressbar', { name: 'Collection progress' })).toHaveAttribute('aria-valuenow', '54.16')
+    // The summary still shows only what the server recorded.
+    const summary = screen.getByRole('region', { name: 'Collection summary' })
+    expect(within(summary).getByText('Received').closest('div.rounded-xl')).toHaveTextContent('₹6,500.00')
   })
 
   it('reports quick entry per line and keeps the failed one (scenarios 4 and 5)', async () => {
@@ -277,7 +321,7 @@ describe('CollectionPage', () => {
     expect(await screen.findByText('No initial collection')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set up the collection' })).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/settings`,
+      `/events/${EVENT_ID}/settings#collection`,
     )
   })
 
@@ -290,7 +334,89 @@ describe('CollectionPage', () => {
   })
 })
 
-describe('BalancesPage with an event fund (scenario 8)', () => {
+describe('Collection payment history (mobile-first spec §8)', () => {
+  const history = () => screen.getByRole('list', { name: 'Collection payments' })
+  const count = () => screen.getByText(/payments? ·/).closest('p')
+
+  it('shows every payment as its own card, a reversal kept and marked, and the received total', async () => {
+    open()
+    const list = await screen.findByRole('list', { name: 'Collection payments' })
+    const cards = within(list).getAllByRole('listitem')
+    expect(cards).toHaveLength(5)
+    expect(cards[0]).toHaveTextContent('Bala')
+    expect(cards[0]).toHaveTextContent('3 Dec 2026 · UPI')
+    expect(cards[0]).toHaveTextContent('₹1,500.00')
+    expect(cards[0]).toHaveTextContent('ReferenceUPI-77')
+    expect(cards[0]).toHaveTextContent('Notesfirst part')
+    expect(cards[0]).toHaveTextContent('Recorded bySiva')
+    expect(cards[1]).toHaveTextContent('Recorded byArun')
+    expect(within(cards[2]).getByText('Reversed')).toBeInTheDocument()
+    expect(cards[2]).toHaveTextContent('Reversed bySiva: “Entered twice”')
+    expect(within(cards[2]).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
+    // Reversed money does not count.
+    expect(count()).toHaveTextContent('5 payments · ₹6,500.00 received')
+  })
+
+  it('searches by participant and filters by method, dates and reversals', async () => {
+    const user = userEvent.setup()
+    open()
+    await screen.findByRole('list', { name: 'Collection payments' })
+    await user.type(screen.getByRole('searchbox', { name: 'Search by participant' }), 'ajith')
+    expect(within(history()).getAllByRole('listitem')).toHaveLength(2)
+    expect(count()).toHaveTextContent('2 payments · ₹1,000.00 received')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Method' }), 'cash')
+    expect(within(history()).getAllByRole('listitem')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(within(history()).getAllByRole('listitem')).toHaveLength(5)
+
+    const card = screen.getByRole('list', { name: 'Collection payments' }).closest('section, div.rounded-xl')
+    await user.type(within(card).getByLabelText('From'), '2026-12-01')
+    await user.type(within(card).getByLabelText('To'), '2026-12-02')
+    expect(within(history()).getAllByRole('listitem')).toHaveLength(2)
+    await user.click(screen.getByRole('switch', { name: 'Show reversed payments' }))
+    expect(within(history()).getAllByRole('listitem')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search by participant' }), 'nobody')
+    expect(screen.getByText('No payments match these filters.')).toBeInTheDocument()
+  })
+
+  it('corrects a payment by reversing it (organizer), never by deleting it', async () => {
+    const user = userEvent.setup()
+    open()
+    const list = await screen.findByRole('list', { name: 'Collection payments' })
+    await user.click(within(within(list).getAllByRole('listitem')[0]).getByRole('button', { name: 'Reverse' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reverse this payment?' })
+    expect(dialog).toHaveTextContent('₹1,500.00 from Bala on 3 Dec 2026')
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
+  })
+
+  it('shows participants their own payments without a reverse action', async () => {
+    vi.mocked(listCollectionPayments).mockResolvedValue(PAYMENTS.filter((p) => p.member_id === 'm3'))
+    open('collections', 'participant', 'm3')
+    const list = await screen.findByRole('list', { name: 'Collection payments' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(list).queryByRole('button', { name: 'Reverse' })).not.toBeInTheDocument()
+  })
+
+  it('has an empty state and an error with retry', async () => {
+    vi.mocked(listCollectionPayments).mockResolvedValueOnce([])
+    const first = open()
+    expect(await screen.findByText('No collection payments recorded yet.')).toBeInTheDocument()
+    first.unmount()
+
+    const user = userEvent.setup()
+    vi.mocked(listCollectionPayments).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(PAYMENTS)
+    open()
+    expect(await screen.findByText("Couldn't load the payment history")).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Try again' }).at(-1))
+    expect(await screen.findByRole('list', { name: 'Collection payments' })).toBeInTheDocument()
+  })
+})
+
+describe('Split page with an event fund (scenario 8)', () => {
   const balance = (memberId, name, contributedPaise, sharePaise, netPaise) => ({
     memberId,
     name,
@@ -318,13 +444,13 @@ describe('BalancesPage with an event fund (scenario 8)', () => {
       balance('m3', 'Ajith', 0, 100000, -100000),
     ])
     vi.mocked(recordRefund).mockResolvedValue({ id: 'r1' })
-    open('splits')
+    open('split')
     const refunds = await screen.findByRole('list', { name: 'Recommended refunds' })
     expect(within(refunds).getAllByRole('listitem')).toHaveLength(1)
     expect(within(refunds).getByText(/Event fund refunds you/)).toBeInTheDocument()
     const suggestions = screen.getByRole('list', { name: 'Suggested payments' })
     expect(within(suggestions).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.getByText(/All balances add up to what the event fund holds/)).toBeInTheDocument()
+    expect(screen.getByText(/All nets add up to what the event fund holds \(₹1,000.00\)/)).toBeInTheDocument()
 
     await user.click(within(refunds).getByRole('button', { name: 'Record refund' }))
     const dialog = await screen.findByRole('dialog', { name: 'Refund from the event fund' })
@@ -335,9 +461,9 @@ describe('BalancesPage with an event fund (scenario 8)', () => {
   })
 })
 
-describe('EventFundPage', () => {
+describe('Split page: Event fund view', () => {
   it('shows the balance, how it adds up and every transaction', async () => {
-    open('fund')
+    open('split?view=fund')
     const summary = await screen.findByRole('region', { name: 'Fund summary' })
     expect(within(summary).getAllByText('₹6,500.00').length).toBe(2) // balance and collections
     expect(screen.getByText('Closing balance')).toBeInTheDocument()
@@ -349,12 +475,12 @@ describe('EventFundPage', () => {
 
   it('flags a balance that its parts do not explain', async () => {
     vi.mocked(getCollection).mockResolvedValue({ ...COLLECTION, fund: { ...FUND, balancePaise: 640000 } })
-    open('fund')
+    open('split?view=fund')
     expect(await screen.findByRole('alert')).toHaveTextContent('differ from the recorded balance by -₹100.00')
   })
 
   it('hides refunds and adjustments from participants', async () => {
-    open('fund', 'participant', 'm3')
+    open('split?view=fund', 'participant', 'm3')
     await screen.findByRole('region', { name: 'Fund summary' })
     expect(screen.queryByRole('button', { name: 'Record refund' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Adjustment' })).not.toBeInTheDocument()
@@ -362,11 +488,11 @@ describe('EventFundPage', () => {
 
   it('explains when the event has no fund', async () => {
     vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
-    open('fund')
+    open('split?view=fund')
     expect(await screen.findByRole('heading', { name: 'No event fund yet' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set up the collection' })).toHaveAttribute(
       'href',
-      `/events/${EVENT_ID}/settings`,
+      `/events/${EVENT_ID}/settings#collection`,
     )
     expect(getFundLedger).not.toHaveBeenCalled()
   })

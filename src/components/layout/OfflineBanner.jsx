@@ -13,7 +13,8 @@ export function OfflineBanner() {
     ? ` ${pendingCount} ${pendingCount === 1 ? 'expense is' : 'expenses are'} waiting to sync.`
     : ''
 
-  if (online && !syncing) return null
+  // Online, the banner is only for drafts actually being sent (no flash on every start-up check).
+  if (online && !(syncing && pendingCount > 0)) return null
   return (
     <div
       role="status"

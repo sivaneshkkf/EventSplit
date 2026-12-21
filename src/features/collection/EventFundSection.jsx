@@ -12,21 +12,19 @@ import { AdjustmentModal, RefundModal } from '@/features/collection/CollectionMo
 import { collectionPermissions, fundReport } from '@/features/collection/collectionRules'
 import { FundLedger } from '@/features/collection/FundLedger'
 import { useCollection, useFundLedger } from '@/hooks/useCollection'
-import { usePageTitle } from '@/hooks/usePageTitle'
 import { useBalances } from '@/hooks/useSettlements'
 import { formatMoney } from '@/utils/money'
 
 /**
- * Event Fund: the money collected for the group and where it went. Balance =
+ * The event fund (the Split page's "Event fund" view): the money collected for the group and where it went. Balance =
  * collections − reversals − fund-paid expenses − refunds ± adjustments, from
  * the fund ledger on the server; the statement shows how it adds up and the
  * ledger lists every transaction with a running balance. Organizers record
  * refunds and adjustments here.
  */
-export default function EventFundPage() {
+export function EventFundSection() {
   const membership = useEventMembership()
   const { event } = membership
-  usePageTitle(`Event fund · ${event.name}`)
   const collection = useCollection(event.id)
   const fund = collection.data?.fund ?? null
   const ledger = useFundLedger(event.id, { enabled: Boolean(fund) })
@@ -64,7 +62,7 @@ export default function EventFundPage() {
         }
         action={
           can.configure && (
-            <ButtonLink to={eventPath(event.id, 'settings')} icon={SlidersHorizontal}>
+            <ButtonLink to={eventPath(event.id, 'settings#collection')} icon={SlidersHorizontal}>
               Set up the collection
             </ButtonLink>
           )

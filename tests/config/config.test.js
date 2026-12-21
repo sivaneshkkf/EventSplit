@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EVENT_NAV_GROUPS,
-  eventNavFor,
+  EVENT_MENU,
+  EVENT_NAV,
+  EVENT_SECTIONS,
+  eventMenuFor,
   eventPath,
   eventSectionFor,
   isNavItemActive,
@@ -17,31 +19,41 @@ describe('navigation', () => {
     expect(MAIN_NAV.map((entry) => entry.to)).toEqual(['/', '/events/create', '/notifications', '/settings'])
   })
 
-  it('groups the event workspace as the redesign specifies', () => {
-    expect(EVENT_NAV_GROUPS.map((group) => [group.label, group.items.map((entry) => entry.label)])).toEqual([
-      ['Overview', ['Dashboard']],
-      ['Management', ['Participants', 'Initial Collection', 'Event Fund', 'Expenses', 'Split Management']],
-      ['Financial', ['Settlements', 'Reports']],
-      ['Other', ['Activity History', 'Event Settings']],
+  it('has the five event destinations in workflow order (mobile-first spec §4)', () => {
+    expect(EVENT_NAV.map((entry) => entry.shortLabel ?? entry.label)).toEqual([
+      'Overview',
+      'Members',
+      'Collections',
+      'Expenses',
+      'Split',
+    ])
+    expect(EVENT_NAV.map((entry) => entry.path)).toEqual([
+      'overview',
+      'participants',
+      'collections',
+      'expenses',
+      'split',
     ])
   })
 
-  it('keeps event settings organizer-only', () => {
-    const labels = (role) => eventNavFor(role).flatMap((group) => group.items.map((entry) => entry.key))
-    expect(labels('organizer')).toContain('settings')
-    expect(labels('admin')).not.toContain('settings')
-    expect(labels('participant')).not.toContain('settings')
+  it('keeps reports, activity and settings in the event menu, settings organizer-only', () => {
+    expect(EVENT_MENU.map((entry) => entry.key)).toEqual(['edit', 'settings', 'reports', 'activity'])
+    const keys = (role) => eventMenuFor(role).map((entry) => entry.key)
+    expect(keys('organizer')).toEqual(['edit', 'settings', 'reports', 'activity'])
+    expect(keys('admin')).toEqual(['reports', 'activity'])
+    expect(keys('participant')).toEqual(['reports', 'activity'])
   })
 
   it('builds workspace paths that keep the event id', () => {
-    expect(eventPath(EVENT_ID)).toBe(`/events/${EVENT_ID}/dashboard`)
-    expect(eventPath(EVENT_ID, 'fund')).toBe(`/events/${EVENT_ID}/fund`)
+    expect(eventPath(EVENT_ID)).toBe(`/events/${EVENT_ID}/overview`)
+    expect(eventPath(EVENT_ID, 'split')).toBe(`/events/${EVENT_ID}/split`)
   })
 
-  it('finds the section of a path, sub-pages included', () => {
+  it('finds the section of a path, sub-pages and menu pages included', () => {
     expect(eventSectionFor(`/events/${EVENT_ID}/expenses/abc/edit`, EVENT_ID).key).toBe('expenses')
-    expect(eventSectionFor(`/events/${EVENT_ID}/fund`, EVENT_ID).key).toBe('fund')
-    expect(eventSectionFor(`/events/${EVENT_ID}/fundraiser`, EVENT_ID)).toBeNull()
+    expect(eventSectionFor(`/events/${EVENT_ID}/split`, EVENT_ID).key).toBe('split')
+    expect(eventSectionFor(`/events/${EVENT_ID}/reports`, EVENT_ID).key).toBe('reports')
+    expect(eventSectionFor(`/events/${EVENT_ID}/splitter`, EVENT_ID)).toBeNull()
     expect(eventSectionFor('/settings', null)).toBeNull()
   })
 
@@ -57,9 +69,11 @@ describe('navigation', () => {
     ).toBe(true)
   })
 
-  it('maps every pre-redesign event path to an existing section', () => {
-    const sections = EVENT_NAV_GROUPS.flatMap((group) => group.items.map((entry) => entry.path))
-    for (const target of Object.values(LEGACY_EVENT_PATHS)) expect(sections).toContain(target)
+  it('maps every older event path to an existing section', () => {
+    const sections = EVENT_SECTIONS.map((entry) => entry.path)
+    for (const target of Object.values(LEGACY_EVENT_PATHS)) expect(sections).toContain(target.split('?')[0])
+    expect(LEGACY_EVENT_PATHS.settlements).toBe('split?view=payments')
+    expect(LEGACY_EVENT_PATHS.fund).toBe('split?view=fund')
   })
 })
 

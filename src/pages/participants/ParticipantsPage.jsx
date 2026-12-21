@@ -13,8 +13,17 @@ import { useEventMembership } from '@/context/eventMembershipContext'
 import { AddParticipantModal } from '@/features/participant-management/AddParticipantModal'
 import { ContactReviewModal } from '@/features/participant-management/ContactReviewModal'
 import { InviteLinkModal } from '@/features/participant-management/InviteLinkModal'
+import { EditParticipantModal } from '@/features/participant-management/EditParticipantModal'
 import { MemberRow } from '@/features/participant-management/MemberRow'
-import { canManageMembers, matchesMemberSearch, splitRoster } from '@/features/participant-management/memberRules'
+import { ParticipantDetailModal } from '@/features/participant-management/ParticipantDetailModal'
+import {
+  canEditMember,
+  canManageMembers,
+  matchesMemberSearch,
+  splitRoster,
+} from '@/features/participant-management/memberRules'
+import { useCollection } from '@/hooks/useCollection'
+import { useExpenses } from '@/hooks/useExpenses'
 import {
   useChangeMemberRole,
   useCreateInvitation,
@@ -65,10 +74,13 @@ function RosterSkeleton() {
 }
 
 /**
- * Participants (spec §5.4): the roster with roles and join status; for the
- * organizer and admins, adding people by hand or from contacts, invite links
- * and removing people; for the organizer, roles and handing over the event.
- * Paid, share and balance per person arrive with the money engine (Phase 6).
+ * Participants (mobile-first spec §6): a card per person with initials,
+ * contact, collection status, total contributed, share and balance; search;
+ * their detail view (contact, notes, collection payments, personal expense
+ * payments, share, balance). For the organizer and admins: adding one or
+ * several people (or from contacts), editing details, invite links and
+ * removing people (history stays); for the organizer, roles and handing over
+ * the event.
  */
 export default function ParticipantsPage() {
   const membership = useEventMembership()
@@ -77,6 +89,11 @@ export default function ParticipantsPage() {
   const navigate = useNavigate()
   const roster = useRoster(event.id)
   const balances = balancesById(useBalances(event.id).data)
+  const collection = useCollection(event.id)
+  const expenses = useExpenses(event.id)
+  const contributions = new Map(
+    collection.data?.settings?.enabled ? collection.data.members.map((m) => [m.memberId, m]) : [],
+  )
   const manager = canManageMembers(membership.role)
 
   const [query, setQuery] = useState('')
@@ -87,6 +104,8 @@ export default function ParticipantsPage() {
   const [contacts, setContacts] = useState(null)
   const [invite, setInvite] = useState(null) // { invitation, memberName }
   const [confirm, setConfirm] = useState(null) // { kind, member }
+  const [viewing, setViewing] = useState(null) // member id
+  const [editing, setEditing] = useState(null) // member id
 
   const createInvitation = useCreateInvitation(event.id)
   const revokeInvitation = useRevokeInvitation(event.id)
@@ -109,6 +128,13 @@ export default function ParticipantsPage() {
 
   function onAction(kind, member) {
     switch (kind) {
+      case 'view':
+        setViewing(member.id)
+        break
+      case 'edit':
+        setViewing(null)
+        setEditing(member.id)
+        break
       case 'invite':
         createInvitation.mutate(member.id, {
           onSuccess: (invitation) => setInvite({ invitation, memberName: member.display_name }),
@@ -169,12 +195,13 @@ export default function ParticipantsPage() {
   const visibleFormer = former.filter((m) => matchesMemberSearch(m, query))
   const joined = current.filter((m) => m.status === 'active').length
   const confirmCopy = confirm ? CONFIRMS[confirm.kind](confirm.member) : null
+  const viewed = viewing ? roster.data?.find((m) => m.id === viewing) : null
+  const edited = editing ? roster.data?.find((m) => m.id === editing) : null
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Participants</h2>
           {roster.data && (
             <p className="text-sm text-ink-muted">
               {current.length} in this event · {joined} joined with an account
@@ -189,7 +216,7 @@ export default function ParticipantsPage() {
               </Button>
             )}
             <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
-              Add participant
+              Add participants
             </Button>
           </div>
         )}
@@ -246,6 +273,7 @@ export default function ParticipantsPage() {
                   me={membership}
                   onAction={onAction}
                   balance={balances.get(member.id)}
+                  contribution={contributions.get(member.id)}
                   currency={event.currency}
                 />
               ))}
@@ -292,6 +320,7 @@ export default function ParticipantsPage() {
         }}
         eventId={event.id}
         myRole={membership.role}
+        roster={roster.data}
         onInvited={setInvite}
       />
       {contacts && (
@@ -303,6 +332,21 @@ export default function ParticipantsPage() {
           roster={roster.data}
         />
       )}
+      {viewed && (
+        <ParticipantDetailModal
+          eventId={event.id}
+          member={viewed}
+          contribution={contributions.get(viewed.id)}
+          balance={balances.get(viewed.id)}
+          expenses={expenses.data}
+          currency={event.currency}
+          canSeeHistory={manager || viewed.id === membership.id}
+          canEdit={canEditMember(membership, viewed)}
+          onEdit={() => onAction('edit', viewed)}
+          onClose={() => setViewing(null)}
+        />
+      )}
+      {edited && <EditParticipantModal eventId={event.id} member={edited} onClose={() => setEditing(null)} />}
       <InviteLinkModal
         open={Boolean(invite)}
         onClose={() => setInvite(null)}

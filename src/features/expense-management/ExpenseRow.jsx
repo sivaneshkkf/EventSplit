@@ -5,9 +5,13 @@ import { cn } from '@/utils/cn'
 import { formatDate } from '@/utils/dates'
 import { formatAmount, formatMoney } from '@/utils/money'
 import { CategoryIcon } from './CategoryIcon'
-import { myShare, payerLabel } from './expenseRules'
+import { myShare, paidThroughLabel } from './expenseRules'
 
-/** One expense in the list (spec §6.6): title, category, amount, payers, date, status, people. */
+/**
+ * One expense as a card (mobile-first spec §10): title and amount, category
+ * and date, "Paid through: Event Fund" or who paid, then people, receipts,
+ * your share and (when not approved) the status.
+ */
 export function ExpenseRow({ expense, currency, meId, nameOf, to }) {
   const share = myShare(expense, meId)
   const voided = expense.status === 'voided'
@@ -28,18 +32,17 @@ export function ExpenseRow({ expense, currency, meId, nameOf, to }) {
             </p>
           </div>
           <p className="mt-0.5 truncate text-sm text-ink-muted">
-            {expense.category?.name ?? 'Uncategorised'} · Paid by {payerLabel(expense, nameOf)}
+            {expense.category?.name ?? 'Uncategorised'} · {formatDate(expense.expense_date)}
           </p>
+          <p className="mt-0.5 truncate text-sm text-ink">{paidThroughLabel(expense, nameOf)}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-            <span>{formatDate(expense.expense_date)}</span>
             <span>
               {expense.splits.length} {expense.splits.length === 1 ? 'person' : 'people'}
             </span>
             {expense.attachment_count > 0 && (
               <span className="inline-flex items-center gap-1">
                 <Paperclip className="size-3" aria-hidden="true" />
-                <span className="sr-only">Receipts:</span>
-                {expense.attachment_count}
+                {expense.attachment_count === 1 ? 'Receipt' : `${expense.attachment_count} receipts`}
               </span>
             )}
             {share !== null && !voided && <span className="text-ink">Your share {formatMoney(share, currency)}</span>}

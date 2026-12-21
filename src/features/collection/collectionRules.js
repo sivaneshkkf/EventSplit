@@ -15,7 +15,7 @@ const READ_ONLY_EVENTS = ['cancelled', 'archived', 'completed']
 export const COLLECTION_STATUS = {
   paid: { label: 'Paid', tone: 'receive' },
   partial: { label: 'Partial', tone: 'pending' },
-  unpaid: { label: 'Unpaid', tone: 'pay' },
+  unpaid: { label: 'Pending', tone: 'pay' },
   none: { label: 'Not required', tone: 'muted' },
 }
 
@@ -23,7 +23,7 @@ export const COLLECTION_FILTERS = [
   { value: '', label: 'Everyone' },
   { value: 'paid', label: 'Paid' },
   { value: 'partial', label: 'Partial' },
-  { value: 'unpaid', label: 'Unpaid' },
+  { value: 'unpaid', label: 'Pending' },
 ]
 
 export const COLLECTION_SORTS = [
@@ -216,3 +216,29 @@ export function fundReport(fund) {
     difference: fund.balancePaise - computed,
   }
 }
+
+export const PAYMENT_HISTORY_DEFAULTS = { query: '', method: '', from: '', to: '', showReversed: true }
+
+/**
+ * Filters the payment history (list_collection_payments rows): participant
+ * name, method, a date range (inclusive, YYYY-MM-DD) and whether reversed
+ * payments are shown. Keeps the server's order (newest first).
+ */
+export function filterPaymentHistory(
+  payments,
+  { query = '', method = '', from = '', to = '', showReversed = true } = {},
+) {
+  const needle = query.trim().toLowerCase()
+  return (payments ?? []).filter(
+    (p) =>
+      (!needle || (p.member_name ?? '').toLowerCase().includes(needle)) &&
+      (!method || p.payment_method === method) &&
+      (!from || p.payment_date >= from) &&
+      (!to || p.payment_date <= to) &&
+      (showReversed || p.status !== 'reversed'),
+  )
+}
+
+/** Total of the received (not reversed) payments in a list, in paise. */
+export const receivedTotalPaise = (payments) =>
+  (payments ?? []).reduce((sum, p) => sum + (p.status === 'received' ? p.amountPaise : 0), 0)

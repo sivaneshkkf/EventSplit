@@ -195,3 +195,59 @@ export function auditChanges(oldValues, newValues) {
     .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
     .map((key) => ({ key, before: before[key], after: after[key] }))
 }
+
+/**
+ * What the organizer reviews before finalizing (mobile-first spec §12.2):
+ * each check is { key, ok, label, detail }. `expenseTotals` is
+ * expenseTotals(expenses); `fundPaise` is null when the event has no fund.
+ * Everything must be ok before the event is marked completed.
+ */
+export function finalizeChecks({ balances, fundPaise = null, expenseTotals, money = String }) {
+  const rows = balances ?? []
+  const sharesPaise = rows.reduce((sum, b) => sum + b.sharePaise, 0)
+  const waitingPaise = rows.reduce((sum, b) => sum + b.pendingOutPaise, 0)
+  const unsettled = rows.filter((b) => b.netPaise !== 0)
+  const { approvedPaise = 0, pendingCount = 0 } = expenseTotals ?? {}
+  const checks = [
+    {
+      key: 'approvals',
+      ok: pendingCount === 0,
+      label: 'Every expense is approved or rejected',
+      detail: pendingCount
+        ? `${pendingCount} ${pendingCount === 1 ? 'expense waits' : 'expenses wait'} for approval`
+        : null,
+    },
+    {
+      key: 'shares',
+      ok: sharesPaise === approvedPaise,
+      label: 'Shares add up to the expenses',
+      detail:
+        sharesPaise === approvedPaise
+          ? null
+          : `Shares ${money(sharesPaise)} vs expenses ${money(approvedPaise)}: reload; if it stays, check the splits`,
+    },
+    {
+      key: 'confirmations',
+      ok: waitingPaise === 0,
+      label: 'No payments waiting for confirmation',
+      detail: waitingPaise ? `${money(waitingPaise)} marked as paid, not confirmed yet` : null,
+    },
+  ]
+  if (fundPaise !== null) {
+    checks.push({
+      key: 'fund',
+      ok: fundPaise === 0,
+      label: 'The event fund is empty',
+      detail: fundPaise ? `It still holds ${money(fundPaise)}: record the refunds` : null,
+    })
+  }
+  checks.push({
+    key: 'balances',
+    ok: unsettled.length === 0,
+    label: 'Everyone is settled',
+    detail: unsettled.length
+      ? `${unsettled.length} ${unsettled.length === 1 ? 'person has' : 'people have'} money to pay or get back`
+      : null,
+  })
+  return { checks, ready: checks.every((c) => c.ok), sharesPaise, waitingPaise }
+}

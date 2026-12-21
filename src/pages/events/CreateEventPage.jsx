@@ -66,7 +66,7 @@ export default function CreateEventPage() {
           } else {
             toast.success(asDraft ? 'Draft saved.' : 'Event created.')
           }
-          navigate(`/events/${event.id}/dashboard`, { replace: true })
+          navigate(`/events/${event.id}/overview`, { replace: true })
         },
         onError: (error) => toast.error(getErrorMessage(error)),
       },

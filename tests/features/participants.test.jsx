@@ -18,7 +18,10 @@ import {
   removeMember,
   revokeInvitation,
   transferOwnership,
+  updateMember,
 } from '@/services/member.service'
+import { getCollection, getMemberHistory } from '@/services/collection.service'
+import { listExpenses } from '@/services/expense.service'
 import { LocationProbe, makeAuth, renderRoutes } from '../test-utils'
 
 vi.mock('@/services/member.service', () => ({
@@ -33,6 +36,16 @@ vi.mock('@/services/member.service', () => ({
   revokeInvitation: vi.fn(),
   getInvitation: vi.fn(),
   acceptInvitation: vi.fn(),
+  updateMember: vi.fn(),
+}))
+vi.mock('@/services/collection.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getCollection: vi.fn(),
+  getMemberHistory: vi.fn(),
+}))
+vi.mock('@/services/expense.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listExpenses: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -90,7 +103,7 @@ const routes = [
     children: [
       { index: true, element: <p>home page</p> },
       { path: 'invite/:token', element: <AcceptInvitationPage /> },
-      { path: 'events/:eventId/dashboard', element: <p>event dashboard page</p> },
+      { path: 'events/:eventId/overview', element: <p>event overview page</p> },
       {
         path: 'events/:eventId',
         element: <RequireEventMember />,
@@ -111,6 +124,8 @@ const rowFor = (name) => within(list()).getByText(name).closest('li')
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(listMembers).mockResolvedValue(ROSTER)
+  vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
+  vi.mocked(listExpenses).mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -147,9 +162,12 @@ describe('ParticipantsPage', () => {
     vi.mocked(leaveEvent).mockResolvedValue(null)
     openParticipants('participant', 'm4')
     await screen.findByRole('list', { name: 'Current participants' })
-    expect(screen.queryByRole('button', { name: 'Add participant' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Actions for Priya' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add participants' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Invite link/)).not.toBeInTheDocument()
+    // Anyone can open someone's details; nothing else for a participant.
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Priya' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['View details'])
+    await userEvent.keyboard('{Escape}')
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Carol' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Leave event' }))
@@ -174,8 +192,8 @@ describe('ParticipantsPage', () => {
     })
     openParticipants()
     await screen.findByRole('list', { name: 'Current participants' })
-    await userEvent.click(screen.getByRole('button', { name: 'Add participant' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add participant' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add participants' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add participants' })
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add participant' }))
     expect(await within(dialog).findByText('Enter their name.')).toBeInTheDocument()
@@ -188,7 +206,7 @@ describe('ParticipantsPage', () => {
 
     await waitFor(() =>
       expect(addMembers).toHaveBeenCalledWith(EVENT_ID, [
-        { displayName: 'Asha', phone: '+91 91234 56789', email: '', role: 'admin', invite: true },
+        { displayName: 'Asha', phone: '+91 91234 56789', email: '', role: 'admin', notes: '', invite: true },
       ]),
     )
     expect(createInvitation).toHaveBeenCalledWith('m9')
@@ -208,8 +226,8 @@ describe('ParticipantsPage', () => {
     })
     openParticipants()
     await screen.findByRole('list', { name: 'Current participants' })
-    await userEvent.click(screen.getByRole('button', { name: 'Add participant' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add participant' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add participants' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add participants' })
     await userEvent.type(within(dialog).getByLabelText(/Name/), 'Priya')
     await userEvent.click(within(dialog).getByRole('switch', { name: /Create an invite link/ }))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add participant' }))
@@ -221,9 +239,121 @@ describe('ParticipantsPage', () => {
     openParticipants('admin', 'm2')
     await screen.findByRole('list', { name: 'Current participants' })
     expect(screen.queryByLabelText(/Role/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Actions for Test User' })).not.toBeInTheDocument()
+    // The organizer: an admin can only look.
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Test User' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['View details'])
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Carol' }))
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Remove from event'])
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'View details',
+      'Edit details',
+      'Remove from event',
+    ])
+    await userEvent.keyboard('{Escape}')
+    // ...and themselves.
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Bob' }))
+    expect(screen.getByRole('menuitem', { name: 'Edit details' })).toBeInTheDocument()
+  })
+
+  it('adds several people at once, one per line, and catches duplicates first', async () => {
+    vi.mocked(addMembers).mockResolvedValue([
+      { id: 'm9', display_name: 'Asha' },
+      { id: 'm10', display_name: 'Kiran' },
+    ])
+    openParticipants()
+    await screen.findByRole('list', { name: 'Current participants' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add participants' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Add participants' })
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Several people' }))
+    const box = within(dialog).getByLabelText(/^People/)
+
+    await userEvent.type(box, 'Priya{enter}Asha')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add people' }))
+    expect(within(dialog).getByText(/Line 1: Someone with this name is already in the event./)).toBeInTheDocument()
+    expect(addMembers).not.toHaveBeenCalled()
+
+    await userEvent.clear(box)
+    await userEvent.type(box, 'Asha{enter}{enter}Kiran, +91 91234 56789')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add people' }))
+    await waitFor(() =>
+      expect(addMembers).toHaveBeenCalledWith(EVENT_ID, [
+        { displayName: 'Asha', phone: '', email: '', role: 'participant', notes: '' },
+        { displayName: 'Kiran', phone: '+91 91234 56789', email: '', role: 'participant', notes: '' },
+      ]),
+    )
+    expect(toast.success).toHaveBeenCalledWith('2 people were added.')
+    expect(createInvitation).not.toHaveBeenCalled()
+  })
+
+  it('edits a participant’s details, keeping them the same person', async () => {
+    vi.mocked(updateMember).mockResolvedValue({ id: 'm4' })
+    openParticipants()
+    await screen.findByRole('list', { name: 'Current participants' })
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Carol' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit details' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit Carol' })
+    const save = within(dialog).getByRole('button', { name: 'Save changes' })
+    expect(save).toBeDisabled()
+
+    await userEvent.clear(within(dialog).getByLabelText(/^Name/))
+    await userEvent.click(save)
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'Carol S')
+    await userEvent.type(within(dialog).getByLabelText(/^Notes/), 'Vegetarian')
+    await userEvent.click(save)
+    await waitFor(() =>
+      expect(updateMember).toHaveBeenCalledWith('m4', {
+        displayName: 'Carol S',
+        phone: '',
+        email: '',
+        notes: 'Vegetarian',
+      }),
+    )
+    expect(toast.success).toHaveBeenCalledWith('Carol S’s details are saved.')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Carol' })).not.toBeInTheDocument())
+  })
+
+  it('shows a participant’s details: contact, notes, collection payments, personal payments and balance', async () => {
+    vi.mocked(listMembers).mockResolvedValue(ROSTER.map((m) => (m.id === 'm3' ? { ...m, notes: 'Joins on day 2' } : m)))
+    vi.mocked(getCollection).mockResolvedValue({
+      settings: { enabled: true, collectionType: 'fixed', defaultPaise: 200000, status: 'open' },
+      fund: { balancePaise: 150000 },
+      members: [{ memberId: 'm3', name: 'Priya', expectedPaise: 200000, receivedPaise: 150000 }],
+    })
+    vi.mocked(getMemberHistory).mockResolvedValue({
+      payments: [
+        { id: 'p1', payment_date: '2099-01-02', amountPaise: 100000, payment_method: 'upi', status: 'received' },
+        { id: 'p2', payment_date: '2099-01-04', amountPaise: 50000, payment_method: 'cash', status: 'received' },
+      ],
+      returns: [],
+    })
+    vi.mocked(listExpenses).mockResolvedValue([
+      {
+        id: 'e1',
+        title: 'Petrol',
+        status: 'approved',
+        expense_date: '2099-01-05',
+        payments: [{ source: 'member', member_id: 'm3', amount: 3000 }],
+        splits: [],
+      },
+    ])
+    openParticipants()
+    await screen.findByRole('list', { name: 'Current participants' })
+    expect(within(rowFor('Priya')).getByText('Collection: Partial')).toBeInTheDocument()
+
+    await userEvent.click(within(list()).getByRole('button', { name: 'Priya' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Priya' })
+    expect(within(dialog).getByText('Joins on day 2')).toBeInTheDocument()
+    expect(within(dialog).getByText('+91 98765 43210')).toBeInTheDocument()
+    expect(within(dialog).getByText(/₹1,500.00 of ₹2,000.00/)).toBeInTheDocument()
+    const payments = await within(dialog).findByRole('list', { name: 'Collection payments' })
+    expect(within(payments).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(payments).getByText('UPI')).toBeInTheDocument()
+    const personal = within(dialog).getByRole('list', { name: 'Personal expense payments' })
+    expect(within(personal).getByText('Petrol')).toBeInTheDocument()
+    expect(within(personal).getByText('₹3,000.00')).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('dialog', { name: 'Edit Priya' })).toBeInTheDocument()
   })
 
   it('changes roles, creates and cancels links, removes and hands over (organizer)', async () => {
@@ -346,7 +476,7 @@ describe('AcceptInvitationPage', () => {
     expect(screen.getByText('10 Jan 2099 – 14 Jan 2099')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Join event' }))
     await waitFor(() => expect(acceptInvitation).toHaveBeenCalledWith(TOKEN))
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/dashboard`))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/overview`))
     expect(toast.success).toHaveBeenCalledWith('Welcome to Ooty Trip!')
   })
 

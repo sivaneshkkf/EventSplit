@@ -120,7 +120,7 @@ export default function EditExpensePage() {
           submitting={update.isPending}
           submitLabel={resubmits ? 'Save and send for approval' : 'Save changes'}
           existingReceiptCount={expense.data.attachments.length}
-          splitHref={`/events/${event.id}/splits?expense=${expenseId}`}
+          splitHref={`/events/${event.id}/split?view=splits&expense=${expenseId}`}
           note={
             expense.data.status === 'approved' && isManager(membership.role)
               ? 'It stays approved. Everyone sees the change in the expense history.'

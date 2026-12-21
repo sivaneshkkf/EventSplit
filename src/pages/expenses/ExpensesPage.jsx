@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, CloudOff, Plus, Receipt, Wallet } from 'lucide-react'
+import { CloudOff, PiggyBank, Plus, Receipt, User } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ButtonLink } from '@/components/common/Button'
@@ -19,7 +19,7 @@ import {
   expenseTotals,
   filterExpenses,
   isManager,
-  myShare,
+  PAYMENT_SOURCE_OPTIONS,
 } from '@/features/expense-management/expenseRules'
 import { OfflineExpenseDrafts } from '@/features/offline/OfflineExpenseDrafts'
 import { useCategories, useExpenses } from '@/hooks/useExpenses'
@@ -47,8 +47,10 @@ function ListSkeleton() {
 }
 
 /**
- * Expense list (spec §6.6): totals, search, category, status and date
- * filters, and each expense with its payers, people and status.
+ * Expenses (mobile-first spec §9–§10): total, event-fund and personal totals
+ * at the top; search; filters for category, payment source, date and status;
+ * and every expense as its own card ("Paid through: Event Fund" or who paid).
+ * Cards, never a wide table, so it reads on a phone.
  */
 export default function ExpensesPage() {
   const membership = useEventMembership()
@@ -69,9 +71,6 @@ export default function ExpensesPage() {
   const nameOf = (memberId) => names.get(memberId) ?? 'Someone'
   const visible = filterExpenses(expenses.data, filters, { meId: membership.id, nameOf })
   const totals = expenseTotals(expenses.data)
-  const myTotal = (expenses.data ?? [])
-    .filter((e) => e.status === 'approved')
-    .reduce((sum, e) => sum + (myShare(e, membership.id) ?? 0), 0)
   const filtered = JSON.stringify(filters) !== JSON.stringify(EXPENSE_FILTER_DEFAULTS)
   const usedCategories = (categories.data ?? []).filter((c) =>
     (expenses.data ?? []).some((e) => e.category_id === c.id),
@@ -83,7 +82,6 @@ export default function ExpensesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-ink">Expenses</h2>
           {expenses.data && (
             <p className="text-sm text-ink-muted">
               {expenses.data.length} {expenses.data.length === 1 ? 'expense' : 'expenses'}
@@ -97,34 +95,38 @@ export default function ExpensesPage() {
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Expense totals" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard
-          label="Total spent"
-          icon={Wallet}
+          label="Total expenses"
+          icon={Receipt}
           loading={expenses.isPending}
           value={money(totals.approvedPaise)}
-          hint="Approved expenses only"
+          hint="Approved expenses"
+          className="col-span-2 lg:col-span-1"
         />
         <StatCard
-          label="Your share"
-          icon={CheckCircle2}
+          label="Event fund"
+          icon={PiggyBank}
           loading={expenses.isPending}
-          value={money(myTotal)}
-          hint="Of approved expenses"
+          value={money(totals.fundPaise)}
+          hint="Paid from the collection"
         />
         <StatCard
-          label="Waiting for approval"
-          icon={Clock}
-          tone={totals.pendingCount ? 'pending' : 'default'}
+          label="Personal payments"
+          icon={User}
           loading={expenses.isPending}
-          value={money(totals.pendingPaise)}
-          hint={
-            totals.pendingCount
-              ? `${totals.pendingCount} ${totals.pendingCount === 1 ? 'expense' : 'expenses'}${isManager(membership.role) ? ' to review' : ''}`
-              : 'Nothing pending'
-          }
+          value={money(totals.personalPaise)}
+          hint="Paid by participants"
         />
-      </div>
+      </section>
+
+      {totals.pendingCount > 0 && (
+        <p className="rounded-lg border border-pending/30 bg-pending/5 px-3 py-2 text-sm text-ink" role="status">
+          <span className="font-medium">Waiting for approval:</span> {totals.pendingCount}{' '}
+          {totals.pendingCount === 1 ? 'expense' : 'expenses'} ({money(totals.pendingPaise)})
+          {isManager(membership.role) ? ' to review' : ''}. They count once approved.
+        </p>
+      )}
 
       <OfflineExpenseDrafts
         drafts={drafts.drafts}
@@ -152,8 +154,8 @@ export default function ExpensesPage() {
       ) : expenses.data.length === 0 ? (
         <EmptyState
           icon={Receipt}
-          title="No expenses yet"
-          description="Add what was spent, who paid and who it's shared between. Balances update as expenses are approved."
+          title="No expenses recorded yet"
+          description="Add what was spent and whether it came from the event fund or someone's own pocket."
           action={
             canAdd && (
               <ButtonLink to={`/events/${event.id}/expenses/create`} icon={Plus}>
@@ -171,13 +173,20 @@ export default function ExpensesPage() {
               label="Search expenses"
               placeholder="Search by title, note or payer…"
             />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <SelectField
                 label="Category"
                 placeholder="All categories"
                 options={usedCategories.map((c) => ({ value: c.id, label: c.name }))}
                 value={filters.categoryId}
                 onChange={(e) => set('categoryId')(e.target.value)}
+              />
+              <SelectField
+                label="Payment source"
+                placeholder="Any source"
+                options={PAYMENT_SOURCE_OPTIONS}
+                value={filters.source}
+                onChange={(e) => set('source')(e.target.value)}
               />
               <SelectField
                 label="Status"

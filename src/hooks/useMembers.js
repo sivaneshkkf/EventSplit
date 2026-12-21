@@ -10,6 +10,7 @@ import {
   removeMember,
   revokeInvitation,
   transferOwnership,
+  updateMember,
 } from '@/services/member.service'
 import { useAuth } from './useAuth'
 import { queryKeys } from './queryKeys'
@@ -57,6 +58,8 @@ export function useAddMembers(eventId) {
   })
 }
 
+export const useUpdateMember = (eventId) =>
+  useMemberMutation(eventId, ({ memberId, values }) => updateMember(memberId, values))
 export const useRemoveMember = (eventId) => useMemberMutation(eventId, (memberId) => removeMember(memberId))
 export const useChangeMemberRole = (eventId) =>
   useMemberMutation(eventId, ({ memberId, role }) => changeMemberRole(memberId, role))

@@ -295,7 +295,7 @@ export default function ExpenseDetailsPage() {
             action={
               can.edit && (
                 <ButtonLink
-                  to={`/events/${event.id}/splits?expense=${expense.id}`}
+                  to={`/events/${event.id}/split?view=splits&expense=${expense.id}`}
                   variant="ghost"
                   size="sm"
                   icon={Scale}

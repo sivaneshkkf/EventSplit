@@ -6,6 +6,7 @@ import {
   getCollection,
   getFundLedger,
   getMemberHistory,
+  listCollectionPayments,
   recordAdjustment,
   recordBulkCollection,
   recordCollectionPayment,
@@ -32,6 +33,15 @@ export function useMemberHistory(eventId, memberId, { enabled = true } = {}) {
     queryKey: queryKeys.collectionHistory(eventId, memberId),
     queryFn: () => getMemberHistory(memberId),
     enabled: Boolean(eventId && memberId && enabled),
+  })
+}
+
+/** Every collection payment, newest first (managers: all; others: their own). */
+export function useCollectionPayments(eventId) {
+  return useQuery({
+    queryKey: queryKeys.collectionPayments(eventId),
+    queryFn: () => listCollectionPayments(eventId),
+    enabled: Boolean(eventId),
   })
 }
 

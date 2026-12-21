@@ -22,7 +22,7 @@ function DeadEnd({ title, description, eventId }) {
     <AuthCard title={title} description={description}>
       <div className="flex flex-col gap-3">
         {eventId && (
-          <ButtonLink to={`/events/${eventId}/dashboard`} fullWidth>
+          <ButtonLink to={`/events/${eventId}/overview`} fullWidth>
             Open the event
           </ButtonLink>
         )}
@@ -147,7 +147,7 @@ export default function AcceptInvitationPage() {
     accept.mutate(token, {
       onSuccess: (eventId) => {
         toast.success(`Welcome to ${inv.event_name}!`)
-        navigate(`/events/${eventId}/dashboard`, { replace: true })
+        navigate(`/events/${eventId}/overview`, { replace: true })
       },
       onError: (error) => {
         toast.error(getErrorMessage(error))

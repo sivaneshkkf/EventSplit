@@ -1,5 +1,7 @@
 import {
   Crown,
+  Eye,
+  Pencil,
   Link2,
   Link2Off,
   LogOut,
@@ -14,10 +16,11 @@ import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
 import { Menu } from '@/components/common/Menu'
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
 import { BalanceAmount } from '@/features/settlement-management/BalanceAmount'
 import { formatDate } from '@/utils/dates'
 import { formatMoney } from '@/utils/money'
-import { canManageMembers, hasAnyAction, memberActions } from './memberRules'
+import { canEditMember, canManageMembers, memberActions } from './memberRules'
 
 function joinState(member) {
   if (member.status === 'active') return { tone: 'receive', label: 'Joined' }
@@ -44,17 +47,28 @@ function inviteNote(member, isManager) {
 /**
  * One person on the Participants page (spec §5.4 "Participant List"): avatar,
  * name, contact details when visible, role and whether they've joined, plus
- * the actions the viewer's role allows. `onAction(kind, member)` runs them.
- * `balance` (from get_event_balances, optional): what they paid, their share and what's left.
+ * the actions the viewer's role allows. `onAction(kind, member)` runs them
+ * ('view' opens their details, 'edit' their edit form).
+ * `contribution` (their initial-collection row, optional): collection status
+ * and what they've contributed. `balance` (from get_event_balances,
+ * optional): their share and net.
  */
-export function MemberRow({ member, me, onAction, balance, currency = 'INR' }) {
+export function MemberRow({ member, me, onAction, balance, contribution, currency = 'INR' }) {
   const actions = memberActions(me, member)
   const state = joinState(member)
   const note = inviteNote(member, canManageMembers(me.role))
   const isSelf = member.id === me.id
   const contact = [member.phone, member.email].filter(Boolean)
 
+  const status = contribution ? COLLECTION_STATUS[collectionStatus(contribution)] : null
   const items = [
+    { key: 'view', label: 'View details', icon: Eye, onSelect: () => onAction('view', member) },
+    canEditMember(me, member) && {
+      key: 'edit',
+      label: 'Edit details',
+      icon: Pencil,
+      onSelect: () => onAction('edit', member),
+    },
     actions.createInvite && {
       key: 'invite',
       label: member.invitation_status === 'pending' ? 'Get a new invite link' : 'Create invite link',
@@ -106,10 +120,14 @@ export function MemberRow({ member, me, onAction, balance, currency = 'INR' }) {
       <Avatar name={member.display_name} size="md" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="min-w-0 font-medium break-words text-ink">
+          <button
+            type="button"
+            onClick={() => onAction('view', member)}
+            className="min-w-0 text-left font-medium break-words text-ink hover:underline focus-visible:underline"
+          >
             {member.display_name}
             {isSelf && <span className="font-normal text-ink-muted"> (you)</span>}
-          </p>
+          </button>
           <StatusBadge kind="role" status={member.role} />
           <Badge tone={state.tone}>{state.label}</Badge>
         </div>
@@ -130,19 +148,24 @@ export function MemberRow({ member, me, onAction, balance, currency = 'INR' }) {
           </p>
         )}
         {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
-        {balance && (balance.paidPaise > 0 || balance.sharePaise > 0 || balance.netPaise !== 0) && (
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-ink-muted">
-            <span>
-              Paid <span className="tabular-nums">{formatMoney(balance.paidPaise, currency)}</span>
-            </span>
-            <span>
-              Share <span className="tabular-nums">{formatMoney(balance.sharePaise, currency)}</span>
-            </span>
-            <BalanceAmount paise={balance.netPaise} currency={currency} showLabel className="text-xs" />
+        {(status || balance) && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+            {status && <Badge tone={status.tone}>Collection: {status.label}</Badge>}
+            {contribution && (
+              <span>
+                Contributed <span className="tabular-nums">{formatMoney(contribution.receivedPaise, currency)}</span>
+              </span>
+            )}
+            {balance && (
+              <span>
+                Share <span className="tabular-nums">{formatMoney(balance.sharePaise, currency)}</span>
+              </span>
+            )}
+            {balance && <BalanceAmount paise={balance.netPaise} currency={currency} showLabel className="text-xs" />}
           </p>
         )}
       </div>
-      {hasAnyAction(actions) && (
+      {items.length > 0 && (
         <Menu
           triggerLabel={`Actions for ${member.display_name}`}
           trigger={<MoreVertical className="size-5 text-ink-muted" aria-hidden="true" />}

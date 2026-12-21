@@ -9,7 +9,9 @@ import {
   EXPENSE_FILTER_DEFAULTS,
   myShare,
   newExpenseForm,
+  paidThroughLabel,
   payerLabel,
+  paymentSource,
 } from '@/features/expense-management/expenseRules'
 import { toExpenseArgs } from '@/services/expense.service'
 import { getErrorMessage } from '@/utils/errors'
@@ -258,9 +260,59 @@ describe('list helpers', () => {
   })
 
   it('totals approved and pending money only', () => {
-    expect(expenseTotals(list)).toEqual({ approvedPaise: 600000, pendingPaise: 150050, pendingCount: 1 })
+    expect(expenseTotals(list)).toEqual({
+      approvedPaise: 600000,
+      fundPaise: 0,
+      personalPaise: 600000,
+      pendingPaise: 150050,
+      pendingCount: 1,
+    })
     expect(myShare(list[0], 'b')).toBe(300000)
     expect(myShare(list[0], 'c')).toBe(null)
+  })
+
+  const fundHotel = {
+    id: '4',
+    amount: 6000,
+    status: 'approved',
+    payments: [{ source: 'fund', member_id: null, amount: 6000 }],
+    splits: [],
+  }
+  const mixedFuel = {
+    id: '5',
+    amount: 3000,
+    status: 'approved',
+    payments: [
+      { source: 'fund', member_id: null, amount: 1000 },
+      { source: 'member', member_id: 'b', amount: 2000 },
+    ],
+    splits: [],
+  }
+
+  it('tells where the money came from: event fund, personal, or both (spec §9)', () => {
+    expect(paymentSource(fundHotel)).toBe('fund')
+    expect(paymentSource(list[0])).toBe('personal')
+    expect(paymentSource(mixedFuel)).toBe('mixed')
+    expect(paidThroughLabel(fundHotel, nameOf)).toBe('Paid through: Event Fund')
+    expect(paidThroughLabel(list[0], nameOf)).toBe('Paid by Asha')
+    expect(paidThroughLabel(mixedFuel, nameOf)).toBe('Paid through: Event Fund and Bala')
+  })
+
+  it('splits the total into event-fund and personal money, by payment row', () => {
+    const totals = expenseTotals([...list, fundHotel, mixedFuel])
+    expect(totals.approvedPaise).toBe(1500000)
+    expect(totals.fundPaise).toBe(700000)
+    expect(totals.personalPaise).toBe(800000)
+    expect(totals.fundPaise + totals.personalPaise).toBe(totals.approvedPaise)
+  })
+
+  it('filters by payment source', () => {
+    const all = [...list, fundHotel, mixedFuel]
+    const by = (source) =>
+      filterExpenses(all, { ...EXPENSE_FILTER_DEFAULTS, source }, { meId: 'c', nameOf }).map((e) => e.id)
+    expect(by('fund')).toEqual(['4'])
+    expect(by('mixed')).toEqual(['5'])
+    expect(by('personal')).toEqual(['1', '2', '3'])
   })
 
   it('names the payers, biggest first', () => {

@@ -35,13 +35,32 @@ export async function listMembers(eventId) {
 }
 
 /** Form rows → the shape add_event_members expects. */
-function toMemberPayload({ displayName, phone, email, role }) {
+function toMemberPayload({ displayName, phone, email, role, notes }) {
   return {
     display_name: displayName.trim(),
     phone: phone?.trim() || null,
     email: email?.trim() || null,
+    notes: notes?.trim() || null,
     role: role || 'participant',
   }
+}
+
+/**
+ * Changes a participant's name, mobile, email and notes (RPC
+ * update_event_member). The organizer edits anyone; admins edit participants
+ * and themselves. Same duplicate checks as adding; the change is logged.
+ */
+export async function updateMember(memberId, { displayName, phone, email, notes }) {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('update_event_member', {
+    p_member_id: memberId,
+    p_display_name: displayName.trim(),
+    p_phone: phone?.trim() || null,
+    p_email: email?.trim() || null,
+    p_notes: notes?.trim() || null,
+  })
+  if (error) throw error
+  return data
 }
 
 /**

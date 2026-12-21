@@ -79,6 +79,18 @@ export async function getMemberHistory(memberId) {
   }
 }
 
+/**
+ * Every collection payment of the event as its own record, newest first
+ * (reversed ones included, with who reversed it and why). Managers get all;
+ * others only their own (list_collection_payments).
+ */
+export async function listCollectionPayments(eventId) {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('list_collection_payments', { p_event_id: eventId })
+  if (error) throw error
+  return (data ?? []).map((p) => ({ ...p, amountPaise: paise(p.amount) }))
+}
+
 /** The fund ledger with its running balance, oldest first. */
 export async function getFundLedger(eventId) {
   const supabase = requireSupabase()

@@ -1,3 +1,4 @@
+import { toPaise } from '@/utils/money'
 import { memberKeys, memberSchema } from '@/validations/member.schemas'
 
 /**
@@ -39,6 +40,17 @@ export function memberActions(me, member) {
     remove: target !== 'organizer' && (organizer || (manager && target === 'participant')),
     leave: false,
   }
+}
+
+/**
+ * Whether `me` may change `member`'s name and contact details (mirrors
+ * update_event_member): the organizer edits anyone current; an admin edits
+ * participants and themselves.
+ */
+export function canEditMember(me, member) {
+  if (!me || !member || !['invited', 'active'].includes(member.status)) return false
+  if (me.role === 'organizer') return true
+  return me.role === 'admin' && (member.role === 'participant' || member.id === me.id)
 }
 
 export function hasAnyAction(actions) {
@@ -98,4 +110,42 @@ export function reviewContactRows(rows, roster = []) {
     if (Object.keys(rowErrors).length) errors[index] = rowErrors
   })
   return errors
+}
+
+/** What this person paid personally towards each approved expense, newest first. */
+export function personalPayments(expenses, memberId) {
+  const rows = []
+  for (const e of expenses ?? []) {
+    if (e.status !== 'approved') continue
+    for (const p of e.payments ?? []) {
+      if (p.source !== 'fund' && p.member_id === memberId) {
+        rows.push({ id: `${e.id}:${memberId}`, title: e.title, date: e.expense_date, amountPaise: toPaise(p.amount) })
+      }
+    }
+  }
+  return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+}
+
+/**
+ * "Several people at once": one person per line, "Name" or "Name, mobile".
+ * Blank lines are skipped. Returns { people, problems } where problems are
+ * "Line n: message" strings (field rules, and names or numbers already in
+ * the event or repeated in the list). At most 50 people, like the server.
+ */
+export function parsePeopleList(text, roster = []) {
+  const lines = (text ?? '')
+    .split(/\r?\n/)
+    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
+    .filter((row) => row.line)
+  const people = lines.map(({ line }) => {
+    const [name, ...rest] = line.split(',')
+    return { displayName: name.trim(), phone: rest.join(',').trim(), email: '', role: 'participant', notes: '' }
+  })
+  const problems = []
+  if (people.length > 50) problems.push('Add at most 50 people at a time.')
+  const errors = reviewContactRows(people, roster)
+  for (const [index, fields] of Object.entries(errors)) {
+    problems.push(`Line ${lines[index].number}: ${Object.values(fields)[0]}`)
+  }
+  return { people, problems }
 }
