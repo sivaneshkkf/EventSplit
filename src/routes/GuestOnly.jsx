@@ -12,7 +12,7 @@ export function GuestOnly() {
   const { status } = useAuth()
   const [searchParams] = useSearchParams()
 
-  if (status === 'loading') return <FullPageLoader label="Checking your session…" />
+  if (status === 'loading') return <FullPageLoader label="Checking your session…" onPhoto />
   if (status === 'authenticated') {
     return <Navigate to={safeRedirectPath(searchParams.get('redirect'))} replace />
   }

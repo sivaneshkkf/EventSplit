@@ -275,3 +275,11 @@ Last updated: 2026-12-17 (Phases 1–4).
   - No sideways scroll at any width; no console errors
   - Card click opens the overview, and back returns to Expenses
   - A direct link with the popup open works, and closing it removes the parameter
+
+## Sign-in photo on phones (2026-12-22)
+
+- [x] Phones and tablets: the Poombarai photo fills the screen behind the sign-in, register, password, verify-email and invitation cards, with a white logo above and the photo credit below; the desktop split layout is unchanged
+- [x] The photo stays still while a long form scrolls over it
+- [x] The "Checking your session…" message is readable over the photo
+- [x] Browser: 320, 390, 768 and 1290 px wide, and a phone on its side (844 × 390); no sideways scroll, no console errors
+- [x] Tests: 2 new (420 total)

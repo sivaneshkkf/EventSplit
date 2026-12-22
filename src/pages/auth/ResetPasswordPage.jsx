@@ -28,7 +28,7 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate()
   const [linkError] = useState(readLinkError)
 
-  if (status === 'loading') return <FullPageLoader label="Checking your reset link…" />
+  if (status === 'loading') return <FullPageLoader label="Checking your reset link…" onPhoto />
 
   if (status === 'unconfigured') {
     return (

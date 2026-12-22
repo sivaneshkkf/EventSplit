@@ -1,13 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { shouldRetryQuery } from '@/config/queryClient'
+import { AuthCard, AuthLayout } from '@/components/layout/AuthLayout'
 import { TopBar } from '@/components/layout/TopBar'
 import { AuthProvider } from '@/context/AuthContext'
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage'
+import { GuestOnly } from '@/routes/GuestOnly'
 import { RequireAuth } from '@/routes/RequireAuth'
 import { onAuthStateChange, updatePassword } from '@/services/auth.service'
 import { getErrorMessage } from '@/utils/errors'
@@ -35,6 +37,36 @@ const withProbe = (element) => (
 
 beforeEach(() => vi.clearAllMocks())
 afterEach(() => window.history.replaceState(null, '', '/'))
+
+describe('Auth screens: photo background', () => {
+  const routes = [
+    {
+      element: <AuthLayout />,
+      children: [
+        { element: <GuestOnly />, children: [{ path: '/login', element: <AuthCard title="Sign in to EventSplit" /> }] },
+      ],
+    },
+  ]
+
+  it('shows one photo behind the card on every screen size, with the logo and photo credit', () => {
+    renderRoutes(routes, { initialEntries: ['/login'], auth: makeAuth({ status: 'unauthenticated' }) })
+    const photo = screen.getByRole('img', { name: 'Terraced fields and houses of Poombarai, Kodaikanal' })
+    expect(photo.style.backgroundImage).toContain('/images/login-poombarai.webp')
+    // Not inside anything hidden on phones.
+    expect(photo.closest('.hidden')).toBeNull()
+
+    const main = screen.getByRole('main')
+    expect(main).toContainElement(screen.getByRole('heading', { name: 'Sign in to EventSplit' }))
+    expect(screen.getByRole('link', { name: 'EventSplit home' })).toHaveAttribute('href', '/login')
+    expect(within(main).getByRole('link', { name: 'Abhishek Prasad' })).toBeInTheDocument()
+  })
+
+  it('keeps the loading message readable over the photo', () => {
+    renderRoutes(routes, { initialEntries: ['/login'], auth: makeAuth({ status: 'loading' }) })
+    expect(screen.getByRole('status')).toHaveClass('text-white', 'lg:text-ink-muted')
+    expect(screen.getByText('Checking your session…')).toHaveClass('bg-storm-gray-deep/60')
+  })
+})
 
 describe('Logout (spec §23)', () => {
   it('signs out from the account menu and goes to the sign-in screen', async () => {

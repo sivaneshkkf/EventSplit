@@ -809,4 +809,4 @@ Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them)
 
 ## Credits
 
-- Sign-in and register background: Poombarai village near Kodaikanal, photo by [Abhishek Prasad](https://unsplash.com/@whatsabhidoing) on [Unsplash](https://unsplash.com/photos/jxPFAa8_9o0) (Unsplash License). Stored in `public/images/login-poombarai.webp` (1000 × 1333 WebP, about 300 KB); it is not in the offline precache and is only loaded on large screens.
+- Sign-in and register background: Poombarai village near Kodaikanal, photo by [Abhishek Prasad](https://unsplash.com/@whatsabhidoing) on [Unsplash](https://unsplash.com/photos/jxPFAa8_9o0) (Unsplash License). Stored in `public/images/login-poombarai.webp` (1000 × 1333 WebP, about 300 KB); it is not in the offline precache. Phones and tablets show it full screen behind the card, larger screens on the left half.

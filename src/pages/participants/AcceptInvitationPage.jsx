@@ -50,7 +50,7 @@ export default function AcceptInvitationPage() {
   const accept = useAcceptInvitation()
   const backHere = encodeURIComponent(`/invite/${token}`)
 
-  if (status === 'loading') return <FullPageLoader label="Checking your session…" />
+  if (status === 'loading') return <FullPageLoader label="Checking your session…" onPhoto />
 
   if (!validToken) {
     return (
