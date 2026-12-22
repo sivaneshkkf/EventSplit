@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { eventPath, eventSectionFor } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
+import { AllEventsDialog } from '@/features/event-management/allEvents/AllEventsDialog'
+import { useAllEventsDialog } from '@/hooks/useAllEventsDialog'
 import { cn } from '@/utils/cn'
 import { EventBottomNav } from './EventBottomNav'
 import { EventMenu } from './EventMenu'
@@ -23,17 +25,19 @@ function initialCollapsed() {
   return window.innerWidth < 1024
 }
 
-/** Back to My Events (phones), then the event's name and the section. */
-function HeaderStart({ event, section }) {
+/** All Events (phones: opens the popup to switch events), then the event's name and the section. */
+function HeaderStart({ event, section, onAllEvents }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
-      <Link
-        to="/"
-        aria-label="Back to My Events"
+      <button
+        type="button"
+        onClick={onAllEvents}
+        aria-label="All Events"
+        aria-haspopup="dialog"
         className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-canvas md:hidden"
       >
         <ArrowLeft className="size-5" aria-hidden="true" />
-      </Link>
+      </button>
       <div className="min-w-0">
         <Link
           to={eventPath(event.id)}
@@ -49,11 +53,13 @@ function HeaderStart({ event, section }) {
 
 /**
  * The event workspace (/events/:eventId/*), mobile-first:
- *  - phones: a header (back to My Events, the event's name, the "⋯" event
+ *  - phones: a header (All Events, the event's name, the "⋯" event
  *    menu, notifications, profile) and a fixed bottom bar with the five
  *    destinations; the page leaves room for the bar and the safe area.
  *  - from `md`: the same five destinations in a collapsible sidebar.
  * Pages without a title of their own get one here; the overview draws its own.
+ * The header's back arrow and the sidebar's "All Events" open the All Events
+ * popup (a photo gallery of your events) to switch to another event.
  */
 export function EventWorkspaceLayout() {
   const { event } = useEventMembership()
@@ -62,6 +68,7 @@ export function EventWorkspaceLayout() {
   const section = eventSectionFor(pathname, event.id)
   const atSectionRoot = section && pathname.replace(/\/$/, '') === eventPath(event.id, section.path)
   const showTitle = atSectionRoot && section.key !== 'overview'
+  const allEvents = useAllEventsDialog()
 
   function toggle() {
     setCollapsed((value) => {
@@ -91,7 +98,7 @@ export function EventWorkspaceLayout() {
           collapsed ? 'w-16' : 'w-64',
         )}
       >
-        <EventSidebar collapsed={collapsed} onToggle={toggle} />
+        <EventSidebar collapsed={collapsed} onToggle={toggle} onAllEvents={allEvents.show} />
       </aside>
 
       <div
@@ -101,7 +108,10 @@ export function EventWorkspaceLayout() {
           collapsed ? 'md:pl-16' : 'md:pl-64',
         )}
       >
-        <TopBar start={<HeaderStart event={event} section={section} />} actions={<EventMenu />} />
+        <TopBar
+          start={<HeaderStart event={event} section={section} onAllEvents={allEvents.show} />}
+          actions={<EventMenu />}
+        />
         <OfflineBanner />
         <main
           id="main"
@@ -129,6 +139,7 @@ export function EventWorkspaceLayout() {
       </div>
 
       <EventBottomNav eventId={event.id} />
+      <AllEventsDialog open={allEvents.open} onClose={allEvents.close} />
     </div>
   )
 }

@@ -74,10 +74,11 @@ function SidebarLink({ to, icon: Icon, label, collapsed, end }) {
 /**
  * The event workspace's sidebar (tablets and up): logo, the event (name,
  * category, status), the five destinations, the secondary pages (organizer
- * settings, reports, activity), then the user, "All Events" and Logout.
+ * settings, reports, activity), then the user, "All Events" (opens the All
+ * Events popup to switch events) and Logout.
  * `collapsed` shows icons only. Phones use EventBottomNav and EventMenu.
  */
-export function EventSidebar({ collapsed = false, onToggle }) {
+export function EventSidebar({ collapsed = false, onToggle, onAllEvents }) {
   const membership = useEventMembership()
   const { event } = membership
   const { signOut, pending } = useSignOut()
@@ -144,14 +145,16 @@ export function EventSidebar({ collapsed = false, onToggle }) {
 
       <div className="shrink-0 space-y-1 border-t border-line p-2">
         <UserMenu collapsed={collapsed} />
-        <NavLink
-          to="/"
+        <button
+          type="button"
+          onClick={onAllEvents}
+          aria-haspopup="dialog"
           title={collapsed ? 'All Events' : undefined}
-          className={NAV_ITEM_STYLES.sidebar(false, collapsed)}
+          className={cn(NAV_ITEM_STYLES.sidebar(false, collapsed), 'w-full')}
         >
           <ArrowLeft className="size-[18px] shrink-0" aria-hidden="true" />
           <span className={cn(collapsed && 'sr-only')}>All Events</span>
-        </NavLink>
+        </button>
         <button
           type="button"
           onClick={signOut}

@@ -258,3 +258,20 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Logo, favicon, PWA icons and manifest/theme colours redrawn
 - [x] Tests: 411 pass; lint, Prettier and build clean
 - [x] Browser (dev server, the live event): Overview, landing, add expense and participants checked at 390 px and 1280 px; no sideways scroll on landing, the five sections, add expense and create event at 320 and 375 px
+
+## All Events popup (2026-12-22)
+
+- [x] Opens from the header back arrow (phones) and the sidebar "All Events"; the landing page and "Return to My Events" are unchanged
+- [x] Only a header, the Events / Summary / Settings tabs (Events first), search and status filters, and the gallery; no bottom bar or dashboard content
+- [x] Photo cards: the cover photo, or a code-drawn mountain scene seeded by the event. Status, name, location, dates, participants and an arrow sit on the photo
+- [x] Card click closes the popup and opens `/events/:eventId/overview`; back returns to where it was opened; Escape, the close button and the backdrop close it
+- [x] Search by name or location; All / Active / Upcoming / Completed filters with counts, from the real event list
+- [x] Summary tab: counts per status, each opening the gallery filtered to it, plus the event happening now or next up
+- [x] Settings tab: sort order and showing completed events under All, saved on this device
+- [x] CSS motion (no new library), all off with "reduce motion"
+- [x] Tests: 7 new (418 total, 30 files) pass; lint, Prettier and build clean
+- [x] Browser (dev server, the live event plus preview-only extra events in the tab, nothing saved):
+  - Columns: 1 at 320–430 px, 2 at 768 px, 3 at 1024 and 1440 px
+  - No sideways scroll at any width; no console errors
+  - Card click opens the overview, and back returns to Expenses
+  - A direct link with the popup open works, and closing it removes the parameter

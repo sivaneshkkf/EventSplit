@@ -53,6 +53,11 @@
   --animate-pop-in: pop-in 220ms var(--ease-out-soft);
   --animate-progress-in: progress-in 900ms var(--ease-out-soft);
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  /* Scenic art and photo cards (All Events) */
+  --animate-cloud-drift: cloud-drift 46s ease-in-out infinite alternate;
+  --animate-glow-pulse: glow-pulse 7s ease-in-out infinite;
+  --animate-ken-burns: ken-burns 28s ease-in-out infinite alternate;
+  --animate-card-in: card-in 560ms var(--ease-out-soft) both;
 
   @keyframes page-in {
     from {
@@ -81,6 +86,40 @@
   @keyframes progress-in {
     from {
       width: 0;
+    }
+  }
+  @keyframes cloud-drift {
+    from {
+      transform: translateX(-28px);
+    }
+    to {
+      transform: translateX(28px);
+    }
+  }
+  @keyframes glow-pulse {
+    0%,
+    100% {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+  }
+  @keyframes ken-burns {
+    from {
+      transform: scale(1.02) translate3d(0, 0, 0);
+    }
+    to {
+      transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+    }
+  }
+  /* Staggered by the card's --i (its position in the gallery). */
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
     }
   }
   @keyframes shimmer {

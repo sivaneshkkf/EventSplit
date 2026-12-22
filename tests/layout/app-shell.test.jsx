@@ -129,13 +129,14 @@ describe('EventWorkspaceLayout', () => {
     expect(within(nav).getByRole('link', { name: 'Activity history' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Event settings' })).not.toBeInTheDocument()
 
-    expect(within(aside).getByRole('link', { name: 'All Events' })).toHaveAttribute('href', '/')
+    // "All Events" opens the All Events popup (tests/features/all-events.test.jsx).
+    expect(within(aside).getByRole('button', { name: 'All Events' })).toHaveAttribute('aria-haspopup', 'dialog')
     expect(within(aside).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
 
-    // Header: back to My Events, the event's name (to its overview) and the section's title.
-    expect(screen.getByRole('link', { name: 'Back to My Events' })).toHaveAttribute('href', '/')
+    // Header: All Events (opens the popup), the event's name (to its overview) and the section's title.
+    expect(screen.getAllByRole('button', { name: 'All Events' })).toHaveLength(2)
     expect(screen.getAllByRole('link', { name: 'Ooty Friends Trip' })[0]).toHaveAttribute(
       'href',
       `/events/${EVENT_ID}/overview`,

@@ -581,6 +581,45 @@ Focus outlines are storm gray, and yellow on dark surfaces (`data-surface="dark"
 
 **Icons.** The logo, favicon, PWA icons (64, 192, 512, maskable 512, Apple 180) and manifest colours are redrawn: theme `#2c3540`, background `#eef3f7`.
 
+## All Events popup (2026-12-22)
+
+Inside an event, the header's back arrow (phones) and the sidebar's "All Events" (larger screens) open a popup showing all your events as a photo gallery. Use it to switch to another event. The landing page at `/` is unchanged, and the "⋯" menu's "Return to My Events" still goes there.
+
+**What's in it.** Only these four parts:
+- **Header:** a mountain scene drawn in code, with the title, subtitle, event count and a close button.
+- **Tabs:** Events, Summary and Settings, with Events selected first.
+- **Search and status filters:** search matches name or location; the filters are All, Active, Upcoming and Completed, each with its count.
+- **Gallery:** the events as photo cards.
+
+There is no bottom bar, welcome banner or stats.
+
+**Cards.** Each card is the event's cover photo. If there is no cover, a mountain scene drawn from the event's id stands in, so every card looks different and stays the same between visits. On top of the photo are the status, name, place, dates, participant count and an arrow. The whole card links to `/events/:eventId/overview`. Clicking it closes the popup, and back returns to the page the popup was opened from.
+
+**Columns.** One on phones, two from a 34rem-wide gallery, three from 56rem. The widths are container queries on the gallery, not the screen.
+
+**Summary tab.** Counts per status; each tile opens the gallery filtered to that status. Below the counts is the event happening now, or else the next one to start.
+
+**Settings tab.** The sort order, and whether All includes completed events. Both are saved on this device (`eventsplit.allEvents.prefs`).
+
+**Open state.** Kept in the URL as `?all-events=1`, so a phone's back button closes the popup. A direct link with the parameter opens it.
+
+**Motion.** All CSS, with no library added:
+- the sheet rises on phones and pops in on larger screens
+- cards fade in one after another
+- photos zoom slowly on hover, with a light sweep across
+- a yellow pill slides between the tabs
+- the header zooms slowly, its clouds drift and its sun glows; on desktop the ridges follow the pointer
+- the header shrinks once the gallery scrolls
+
+"Reduce motion" turns all of it off.
+
+**Artwork.** Higgsfield wasn't used: the account had no credits. The owner chose code-drawn art instead (`src/components/common/ScenicArt.jsx`). It is seeded and resolution-free, so it costs nothing to download.
+
+Files:
+- `src/features/event-management/allEvents/`: dialog, panels, photo card, rules, preferences
+- `src/hooks/useAllEventsDialog.js`
+- tests: `tests/features/all-events.test.jsx`
+
 ## PWA and offline (Phase 8)
 
 EventSplit installs as an app (spec §16): Android and desktop Chrome/Edge through the browser's install prompt or **Install app** in the account menu, iPhone through Share → Add to Home Screen.
