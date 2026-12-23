@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TopBar } from '@/components/layout/TopBar'
 import { db } from '@/db/indexedDB'
 import NotificationsPage from '@/pages/notifications/NotificationsPage'
-import SettingsPage from '@/pages/settings/SettingsPage'
+import { AccountCard } from '@/features/settings/AccountCard'
+import { AppSettings } from '@/features/settings/AppSettings'
 import {
   countUnreadNotifications,
   listNotifications,
@@ -166,7 +167,7 @@ describe('Notifications (spec §17)', () => {
 
 describe('Settings (spec §18 #43–45)', () => {
   it('saves the default currency for new events', async () => {
-    open(<SettingsPage />)
+    open(<AppSettings />)
     const select = await screen.findByLabelText('Default currency')
     expect(select).toHaveValue('INR')
     expect(screen.getByRole('button', { name: 'Save currency' })).toBeDisabled()
@@ -181,7 +182,7 @@ describe('Settings (spec §18 #43–45)', () => {
       defaultCurrency: 'INR',
       notificationPreferences: { event_completed: false },
     })
-    open(<SettingsPage />)
+    open(<AppSettings />)
     const updated = await screen.findByRole('switch', { name: 'An expense you share changes' })
     const completed = screen.getByRole('switch', { name: 'An event is completed' })
     expect(updated).toBeChecked()
@@ -198,7 +199,7 @@ describe('Settings (spec §18 #43–45)', () => {
   })
 
   it('undoes unsaved changes', async () => {
-    open(<SettingsPage />)
+    open(<AppSettings />)
     const toggle = await screen.findByRole('switch', { name: 'Your payment is confirmed' })
     await userEvent.click(toggle)
     expect(toggle).not.toBeChecked()
@@ -208,7 +209,7 @@ describe('Settings (spec §18 #43–45)', () => {
 
   it('reports a failed save and keeps the choice', async () => {
     vi.mocked(updateMyPreferences).mockRejectedValue({ message: 'violates check constraint', code: '23514' })
-    open(<SettingsPage />)
+    open(<AppSettings />)
     await userEvent.selectOptions(await screen.findByLabelText('Default currency'), 'EUR')
     await userEvent.click(screen.getByRole('button', { name: 'Save currency' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
@@ -217,7 +218,7 @@ describe('Settings (spec §18 #43–45)', () => {
 
   it('shows an error with retry when settings can’t load, and still offers the app section', async () => {
     vi.mocked(getMyPreferences).mockRejectedValueOnce(new Error('boom'))
-    open(<SettingsPage />)
+    open(<AppSettings />)
     expect(await screen.findByText("Couldn't load your settings")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clear offline copy' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -227,7 +228,7 @@ describe('Settings (spec §18 #43–45)', () => {
   it('clears the offline copy after confirming, keeping drafts', async () => {
     await db.queryCache.put({ key: 'k', queryKey: ['categories'], userId: TEST_USER.id, data: [], updatedAt: 1 })
     await db.expenseDrafts.put({ id: 'd1', userId: TEST_USER.id, eventId: EVENT_ID, status: 'pending_sync' })
-    open(<SettingsPage />)
+    open(<AppSettings />)
     await userEvent.click(await screen.findByRole('button', { name: 'Clear offline copy' }))
     const dialog = await screen.findByRole('dialog', { name: 'Clear the offline copy?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
@@ -236,8 +237,9 @@ describe('Settings (spec §18 #43–45)', () => {
     expect(await db.expenseDrafts.toArray()).toHaveLength(1)
   })
 
-  it('links to the profile', async () => {
-    open(<SettingsPage />)
+  it('shows who is signed in, with the profile link and sign out', async () => {
+    open(<AccountCard />)
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Profile and password' })).toHaveAttribute('href', '/profile')
   })
 })

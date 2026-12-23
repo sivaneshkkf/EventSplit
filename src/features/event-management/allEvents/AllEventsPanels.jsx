@@ -6,7 +6,6 @@ import {
   CalendarDays,
   CalendarPlus,
   CircleCheck,
-  Eye,
   FilterX,
   Plus,
   Sparkles,
@@ -21,12 +20,18 @@ import { SearchField } from '@/components/forms/SearchField'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { SORT_OPTIONS } from '@/features/event-management/eventFilters'
 import { eventCounts } from '@/features/reports/reportRules'
+import { AccountCard } from '@/features/settings/AccountCard'
+import { AppSettings } from '@/features/settings/AppSettings'
 import { cn } from '@/utils/cn'
-import { GALLERY_FILTERS, highlightEvent } from './allEventsRules'
+import { GALLERY_FILTERS } from './allEventsRules'
 import { EventPhotoCard } from './EventPhotoCard'
 
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`
+}
+
+function CardSkeleton() {
+  return <Skeleton className="aspect-[4/3] min-h-64 w-full min-w-0 rounded-3xl" />
 }
 
 function GallerySkeleton() {
@@ -34,7 +39,7 @@ function GallerySkeleton() {
     <div role="status" aria-live="polite" className="grid grid-cols-1 gap-4 @[34rem]:grid-cols-2 @[56rem]:grid-cols-3">
       <span className="sr-only">Loading events</span>
       {Array.from({ length: 3 }, (_, i) => (
-        <Skeleton key={i} className="aspect-[4/3] min-h-64 w-full min-w-0 rounded-3xl" />
+        <CardSkeleton key={i} />
       ))}
     </div>
   )
@@ -42,11 +47,15 @@ function GallerySkeleton() {
 
 /**
  * Events tab: a compact search and the status filters, then the photo
- * gallery (one column on phones, two from 34rem, three from 56rem).
+ * gallery (one column on phones, two from 34rem, three from 56rem). An event
+ * just created holds its place at the front until the list has it.
  */
-export function EventsPanel({ events, covers, visible, filters, counts, onFilter, onClear }) {
+export function EventsPanel({ events, covers, visible, filters, counts, createdId, onFilter, onClear }) {
   const total = events.data?.length ?? 0
   const filtered = Boolean(filters.q.trim() || filters.status)
+  const awaitingCreated = Boolean(
+    createdId && events.isFetching && !events.data?.some((event) => event.id === createdId),
+  )
 
   return (
     <div className="space-y-4">
@@ -114,13 +123,15 @@ export function EventsPanel({ events, covers, visible, filters, counts, onFilter
           onRetry={() => events.refetch()}
           retrying={events.isFetching}
         />
+      ) : total === 0 && awaitingCreated ? (
+        <GallerySkeleton />
       ) : total === 0 ? (
         <EmptyState
           icon={CalendarPlus}
           title="No events yet"
           description="Create your first trip or event. You'll be its organizer and can invite everyone else."
           action={
-            <ButtonLink to="/events/create" replace icon={Plus}>
+            <ButtonLink to="/events/create" icon={Plus}>
               Create Event
             </ButtonLink>
           }
@@ -138,11 +149,17 @@ export function EventsPanel({ events, covers, visible, filters, counts, onFilter
         />
       ) : (
         <ul className="grid grid-cols-1 gap-4 @[34rem]:grid-cols-2 @[56rem]:grid-cols-3" aria-label="Events">
+          {awaitingCreated && (
+            <li className="min-w-0" aria-hidden="true">
+              <CardSkeleton />
+            </li>
+          )}
           {visible.map((event, index) => (
             <li key={event.id} className="min-w-0">
               <EventPhotoCard
                 event={event}
                 index={index}
+                isNew={event.id === createdId}
                 coverUrl={event.cover_image ? covers.data?.[event.cover_image] : null}
               />
             </li>
@@ -156,40 +173,36 @@ export function EventsPanel({ events, covers, visible, filters, counts, onFilter
 const SUMMARY_TILES = [
   {
     status: '',
-    label: 'All events',
+    label: 'Total Events',
     icon: CalendarDays,
     look: 'border-pale-sky-deep/60 from-pale-sky/80 to-[#f7fafc]',
     iconLook: 'bg-pale-sky-deep/80 text-storm-gray',
   },
   {
     status: 'active',
-    label: 'Active',
+    label: 'Active Events',
     icon: Activity,
     look: 'border-receive/15 from-[#e3f3ec] to-[#f6fbf9]',
     iconLook: 'bg-receive/12 text-receive',
   },
   {
     status: 'upcoming',
-    label: 'Upcoming',
+    label: 'Upcoming Events',
     icon: CalendarClock,
     look: 'border-sun-yellow/40 from-sun-yellow/20 to-[#fffdf4]',
     iconLook: 'bg-sun-yellow text-storm-gray',
   },
   {
     status: 'completed',
-    label: 'Completed',
+    label: 'Completed Events',
     icon: CircleCheck,
     look: 'border-line from-[#eef1f4] to-white',
     iconLook: 'bg-storm-gray text-white',
   },
 ]
 
-/**
- * Summary tab: how many events in each status (each tile opens the gallery
- * filtered to it) and the event happening now or coming next.
- */
-export function SummaryPanel({ events, covers, onPickStatus }) {
-  if (events.isPending) return <GallerySkeleton />
+/** Summary tab: how many events in each status. Each tile opens the gallery filtered to it. */
+export function SummaryPanel({ events, onPickStatus }) {
   if (events.isError) {
     return (
       <ErrorMessage
@@ -201,12 +214,18 @@ export function SummaryPanel({ events, covers, onPickStatus }) {
     )
   }
   const counts = eventCounts(events.data)
-  const highlight = highlightEvent(events.data)
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="all-events-counts" className="space-y-3">
-        <SectionHeading id="all-events-counts" icon={Sparkles} title="At a glance" />
+    <section aria-labelledby="all-events-counts" className="space-y-3">
+      <SectionHeading id="all-events-counts" icon={Sparkles} title="At a glance" />
+      {events.isPending ? (
+        <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3 @[40rem]:grid-cols-4">
+          <span className="sr-only">Loading the counts</span>
+          {SUMMARY_TILES.map((tile) => (
+            <Skeleton key={tile.label} className="h-44 rounded-2xl" />
+          ))}
+        </div>
+      ) : (
         <div className="grid grid-cols-2 gap-3 @[40rem]:grid-cols-4">
           {SUMMARY_TILES.map((tile, index) => {
             const value = tile.status ? counts[tile.status] : counts.total
@@ -242,30 +261,26 @@ export function SummaryPanel({ events, covers, onPickStatus }) {
             )
           })}
         </div>
-      </section>
-
-      {highlight && (
-        <section aria-labelledby="all-events-highlight" className="space-y-3">
-          <SectionHeading id="all-events-highlight" icon={Eye} title={highlight.label} />
-          <div className="@container">
-            <EventPhotoCard
-              event={highlight.event}
-              wide
-              coverUrl={highlight.event.cover_image ? covers.data?.[highlight.event.cover_image] : null}
-            />
-          </div>
-        </section>
       )}
-    </div>
+    </section>
   )
 }
 
-/** Settings tab: sort order and whether "All" includes completed events, saved on this device. */
+/**
+ * Settings tab: the account (profile, password, sign out), the gallery's sort
+ * order and whether "All" includes completed events (saved on this device),
+ * then the app's settings: currency, notifications, install and offline data.
+ */
 export function SettingsPanel({ prefs, onChange }) {
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <AccountCard />
       <Card>
-        <CardHeader icon={ArrowDownUp} title="Sort events" description="The order of the photo gallery." />
+        <CardHeader
+          icon={ArrowDownUp}
+          title="Sort events"
+          description="The order of the photo gallery on this device."
+        />
         <fieldset>
           <legend className="sr-only">Sort events</legend>
           <div className="divide-y divide-line">
@@ -287,16 +302,15 @@ export function SettingsPanel({ prefs, onChange }) {
             ))}
           </div>
         </fieldset>
-      </Card>
-      <Card>
         <SwitchField
           label="Show completed events under All"
           description="Turn off to keep finished events out of the way. The Completed filter still shows them."
           checked={prefs.includeCompleted}
           onChange={(event) => onChange({ includeCompleted: event.target.checked })}
+          className="mt-3 border-t border-line px-2 pt-5"
         />
       </Card>
-      <p className="px-1 text-xs text-ink-muted">These choices are saved on this device.</p>
+      <AppSettings />
     </div>
   )
 }

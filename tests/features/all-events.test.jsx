@@ -1,16 +1,36 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { EventWorkspaceLayout } from '@/components/layout/EventWorkspaceLayout'
-import { highlightEvent } from '@/features/event-management/allEvents/allEventsRules'
-import { RequireEventMember } from '@/routes/RequireEventMember'
+import { galleryEvents, readAllEventsParams } from '@/features/event-management/allEvents/allEventsRules'
+import { routes } from '@/routes/routes'
 import { getCoverUrls, listMyEvents } from '@/services/event.service'
 import { getMyMembership } from '@/services/member.service'
-import { getMyProfile } from '@/services/profile.service'
-import { LocationProbe, renderRoutes } from '../test-utils'
+import { countUnreadNotifications } from '@/services/notification.service'
+import { getMyPreferences, getMyProfile } from '@/services/profile.service'
+import { makeAuth, renderRoutes } from '../test-utils'
 
-vi.mock('@/services/profile.service', () => ({ getMyProfile: vi.fn(), updateMyProfile: vi.fn() }))
-vi.mock('@/services/member.service', () => ({ getMyMembership: vi.fn() }))
+// The app's real route table, with the pages behind it stubbed.
+vi.mock('@/pages/events/EventOverviewPage', () => ({ default: () => <p>overview body</p> }))
+vi.mock('@/pages/expenses/ExpensesPage', () => ({ default: () => <p>expenses body</p> }))
+vi.mock('@/pages/events/CreateEventPage', () => ({ default: () => <p>create event form</p> }))
+vi.mock('@/pages/notifications/NotificationsPage', () => ({ default: () => <p>notifications body</p> }))
+vi.mock('@/pages/settings/ProfilePage', () => ({ default: () => <p>profile body</p> }))
+vi.mock('@/pages/auth/LoginPage', () => ({ default: () => <p>login form</p> }))
+vi.mock('@/db/indexedDB', async () => {
+  const { memoryTable } = await import('../memoryDb')
+  return { db: { expenseDrafts: memoryTable(), collectionDrafts: memoryTable(), queryCache: memoryTable() } }
+})
+vi.mock('@/services/profile.service', () => ({
+  getMyProfile: vi.fn(),
+  getMyPreferences: vi.fn(),
+  updateMyPreferences: vi.fn(),
+  updateMyProfile: vi.fn(),
+}))
+vi.mock('@/services/notification.service', () => ({ countUnreadNotifications: vi.fn(), listNotifications: vi.fn() }))
+vi.mock('@/services/member.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getMyMembership: vi.fn(),
+}))
 vi.mock('@/services/event.service', async (importOriginal) => ({
   ...(await importOriginal()),
   listMyEvents: vi.fn(),
@@ -22,93 +42,65 @@ const KODAI = '44444444-4444-4444-8444-444444444441'
 const OOTY = '44444444-4444-4444-8444-444444444442'
 const MUNNAR = '44444444-4444-4444-8444-444444444443'
 
+const base = { event_type: 'travel', cover_image: null, my_role: 'organizer' }
 const EVENTS = [
   {
+    ...base,
     id: KODAI,
     name: 'Kodaikanal Trip',
-    event_type: 'travel',
     status: 'active',
     location: 'Kodaikanal',
     start_date: '2026-12-20',
     end_date: '2026-12-28',
-    cover_image: null,
+    cover_image: 'kodai/cover.webp',
     member_count: 17,
-    my_role: 'organizer',
     created_at: '2026-12-01T10:00:00Z',
   },
   {
+    ...base,
     id: OOTY,
     name: 'Ooty Friends Trip',
-    event_type: 'tour',
     status: 'upcoming',
     location: 'Ooty',
     start_date: '2099-01-10',
     end_date: '2099-01-14',
-    cover_image: null,
     member_count: 6,
-    my_role: 'participant',
     created_at: '2026-12-10T10:00:00Z',
   },
   {
+    ...base,
     id: MUNNAR,
     name: 'Bike Ride',
-    event_type: 'bike_trip',
     status: 'completed',
     location: 'Munnar',
     start_date: '2026-11-02',
     end_date: '2026-11-04',
-    cover_image: null,
     member_count: 1,
-    my_role: 'organizer',
     created_at: '2026-12-05T10:00:00Z',
   },
 ]
 
-function Page({ name }) {
-  return (
-    <>
-      <p>{name}</p>
-      <LocationProbe />
-    </>
-  )
+function open(path = '/', options) {
+  const utils = renderRoutes(routes, { initialEntries: [path], ...options })
+  const url = () => `${utils.router.state.location.pathname}${utils.router.state.location.search}`
+  return { ...utils, url }
 }
 
-const routes = [
-  { path: '/', element: <Page name="landing body" /> },
-  {
-    path: 'events/:eventId',
-    element: <RequireEventMember />,
-    children: [
-      {
-        element: <EventWorkspaceLayout />,
-        children: [
-          { path: 'overview', element: <Page name="overview body" /> },
-          { path: 'expenses', element: <Page name="expenses body" /> },
-        ],
-      },
-    ],
-  },
-]
-
-function open(path = `/events/${KODAI}/expenses`) {
-  return renderRoutes(routes, { initialEntries: [path] })
-}
-
-async function openPopup(user) {
-  const aside = await screen.findByRole('complementary', { name: 'Event navigation' })
-  await user.click(within(aside).getByRole('button', { name: 'All Events' }))
-  return screen.findByRole('dialog', { name: 'All Events' })
-}
-
-function cardNames(dialog) {
-  return within(within(dialog).getByRole('list', { name: 'Events' }))
+const gallery = () => screen.findByRole('list', { name: 'Events' })
+const cardNames = () =>
+  within(screen.getByRole('list', { name: 'Events' }))
     .getAllByRole('heading', { level: 3 })
     .map((heading) => heading.textContent)
-}
+const search = () => screen.getByRole('searchbox', { name: 'Search your events' })
+const tab = (name) => screen.getByRole('tab', { name })
 
 beforeEach(() => {
+  vi.clearAllMocks()
   window.localStorage.clear()
-  vi.mocked(getMyProfile).mockResolvedValue({ id: 'u', full_name: 'Test User', email: 't@example.com' })
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  vi.mocked(getMyProfile).mockResolvedValue({ id: 'u', full_name: 'Siva Kumar', email: 's@example.com' })
+  vi.mocked(getMyPreferences).mockResolvedValue({ defaultCurrency: 'INR', notificationPreferences: {} })
+  vi.mocked(countUnreadNotifications).mockResolvedValue(3)
   vi.mocked(getMyMembership).mockImplementation(async (eventId) => ({
     id: `m-${eventId}`,
     role: 'organizer',
@@ -116,166 +108,258 @@ beforeEach(() => {
     event: EVENTS.find((event) => event.id === eventId),
   }))
   vi.mocked(listMyEvents).mockResolvedValue(EVENTS)
-  vi.mocked(getCoverUrls).mockResolvedValue({})
+  vi.mocked(getCoverUrls).mockResolvedValue({ 'kodai/cover.webp': 'https://img.test/kodai.webp' })
 })
 
-describe('All Events popup', () => {
-  it('opens from the sidebar and the header with only a header, tabs, search, filters and the gallery', async () => {
-    const user = userEvent.setup()
-    open()
-    const dialog = await openPopup(user)
+describe('All Events: the landing page', () => {
+  it('opens straight after sign-in with the header, three tabs, one search, the filters and one gallery', async () => {
+    const { url } = open('/login')
+    const list = await gallery()
+    expect(url()).toBe('/')
 
-    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${KODAI}/expenses?all-events=1`)
-    expect(within(dialog).getByRole('heading', { name: 'All Events' })).toBeInTheDocument()
-    expect(within(dialog).getByText('Your trips, tours and events')).toBeInTheDocument()
-    expect(within(dialog).getByRole('tab', { name: 'Events' })).toHaveAttribute('aria-selected', 'true')
-    expect(
-      within(dialog)
-        .getAllByRole('tab')
-        .map((tab) => tab.textContent),
-    ).toEqual(['Events', 'Summary', 'Settings'])
-    expect(within(dialog).getByRole('searchbox', { name: 'Search your events' })).toHaveAttribute(
-      'placeholder',
-      'Search your events...',
-    )
-    // No bottom navigation or dashboard content inside the popup.
-    expect(within(dialog).queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'All Events' })).toBeInTheDocument()
+    expect(screen.getByText('Your trips, tours and events')).toBeInTheDocument()
+    expect(screen.getByText('3 events')).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(['Events', 'Summary', 'Settings'])
+    expect(tab('Events')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1)
 
-    // Each card carries the status, name, place, dates and people, newest first.
-    expect(await within(dialog).findByText('Ooty Friends Trip')).toBeInTheDocument()
-    expect(cardNames(dialog)).toEqual(['Ooty Friends Trip', 'Bike Ride', 'Kodaikanal Trip'])
-    const ooty = within(dialog).getByRole('link', { name: /Ooty Friends Trip/ })
+    // Newest first; each card carries the photo, status, name, place, dates and people.
+    expect(cardNames()).toEqual(['Ooty Friends Trip', 'Bike Ride', 'Kodaikanal Trip'])
+    const ooty = within(list).getByRole('link', { name: /Ooty Friends Trip/ })
     expect(ooty).toHaveAttribute('href', `/events/${OOTY}/overview`)
-    expect(ooty).toHaveTextContent('Upcoming')
-    expect(ooty).toHaveTextContent('Ooty')
-    expect(ooty).toHaveTextContent('10 Jan 2099 – 14 Jan 2099')
-    expect(ooty).toHaveTextContent('6 participants')
-    expect(within(dialog).getByRole('link', { name: /Bike Ride/ })).toHaveTextContent('1 participant')
+    for (const text of ['Upcoming', 'Ooty', '10 – 14 Jan 2099', '6 participants']) expect(ooty).toHaveTextContent(text)
+    const kodai = within(list).getByRole('link', { name: /Kodaikanal Trip/ })
+    await waitFor(() => expect(kodai.querySelector('img')).toHaveAttribute('src', 'https://img.test/kodai.webp'))
+    expect(within(list).getByRole('link', { name: /Bike Ride/ })).toHaveTextContent('1 participant')
 
-    // The close button goes back to the page it was opened from.
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'All Events' })).not.toBeInTheDocument())
-    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${KODAI}/expenses`)
-
-    // The header's back arrow opens it too.
-    const headerButton = screen
-      .getAllByRole('button', { name: 'All Events' })
-      .find((button) => button.closest('header'))
-    await user.click(headerButton)
-    expect(await screen.findByRole('dialog', { name: 'All Events' })).toBeInTheDocument()
+    // Nothing of the old dashboard: no welcome banner, "My Events", sidebar or bottom bar, popup or money.
+    expect(screen.queryByText(/Welcome to EventSplit|My Events/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/₹|\$/)).not.toBeInTheDocument()
   })
 
-  it('searches by name or location and filters by status', async () => {
+  it('has Create Event, notifications with the unread count, and the profile menu in the header', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await openPopup(user)
-    await within(dialog).findByText('Ooty Friends Trip')
+    const { router, url } = open()
+    await gallery()
+    const header = screen.getByRole('banner')
 
-    await user.type(within(dialog).getByRole('searchbox', { name: 'Search your events' }), 'munnar')
-    expect(cardNames(dialog)).toEqual(['Bike Ride'])
-    expect(within(dialog).getByText('1 of 3 events')).toBeInTheDocument()
+    await user.click(within(header).getByRole('link', { name: 'Create Event' }))
+    expect(await screen.findByText('create event form')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'All Events' }))
+    await gallery()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Clear' }))
-    const filters = within(dialog).getByRole('group', { name: 'Filter by status' })
-    expect(
-      within(filters)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['All3', 'Active1', 'Upcoming1', 'Completed1'])
-    await user.click(within(filters).getByRole('button', { name: /Active/ }))
-    expect(within(filters).getByRole('button', { name: /Active/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(cardNames(dialog)).toEqual(['Kodaikanal Trip'])
+    await user.click(await screen.findByRole('link', { name: 'Notifications, 3 unread' }))
+    expect(await screen.findByText('notifications body')).toBeInTheDocument()
+    await act(() => router.navigate('/'))
 
-    await user.type(within(dialog).getByRole('searchbox', { name: 'Search your events' }), 'ooty')
-    expect(within(dialog).getByRole('heading', { name: 'No events match' })).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Clear search and filters' }))
-    expect(cardNames(dialog)).toHaveLength(3)
+    await user.click(await screen.findByRole('button', { name: 'Account menu for Siva Kumar' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Profile', 'Settings', 'Sign out'])
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }))
+    expect(url()).toBe('/?tab=settings')
+    expect(tab('Settings')).toHaveAttribute('aria-selected', 'true')
   })
 
-  it("closes and opens the event's overview when a card is clicked; back returns to where it was opened", async () => {
+  it('signs out from the profile menu', async () => {
+    const user = userEvent.setup()
+    const auth = makeAuth()
+    open('/', { auth })
+    await user.click(await screen.findByRole('button', { name: 'Account menu for Siva Kumar' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+    expect(auth.signOut).toHaveBeenCalledOnce()
+  })
+
+  it('searches by name or location and filters by status, kept in the URL', async () => {
+    const user = userEvent.setup()
+    const { url } = open()
+    await gallery()
+
+    await user.type(search(), 'munnar')
+    expect(cardNames()).toEqual(['Bike Ride'])
+    expect(screen.getByText('1 of 3 events')).toBeInTheDocument()
+    expect(url()).toBe('/?q=munnar')
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(url()).toBe('/')
+    const filters = within(screen.getByRole('group', { name: 'Filter by status' }))
+    expect(filters.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'All3',
+      'Active1',
+      'Upcoming1',
+      'Completed1',
+    ])
+    await user.click(filters.getByRole('button', { name: /Active/ }))
+    expect(filters.getByRole('button', { name: /Active/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(cardNames()).toEqual(['Kodaikanal Trip'])
+    expect(url()).toBe('/?status=active')
+
+    await user.type(search(), 'ooty')
+    expect(screen.getByRole('heading', { name: 'No events match' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear search and filters' }))
+    expect(cardNames()).toHaveLength(3)
+  })
+
+  it("opens the clicked event's overview by its id; back and the back arrow return to choose another", async () => {
+    const user = userEvent.setup()
+    const { router, url } = open('/?status=upcoming')
+    await user.click(within(await gallery()).getByRole('link', { name: /Ooty Friends Trip/ }))
+    expect(await screen.findByText('overview body')).toBeInTheDocument()
+    expect(url()).toBe(`/events/${OOTY}/overview`)
+    expect(getMyMembership).toHaveBeenCalledWith(OOTY, expect.anything())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // The event has its own five sections.
+    const sections = within(screen.getByRole('navigation', { name: 'Event sections' })).getAllByRole('link')
+    expect(sections.map((link) => link.textContent)).toEqual([
+      'Overview',
+      'Members',
+      'Collections',
+      'Expenses',
+      'Split',
+    ])
+
+    // The browser's back button keeps the filter.
+    await act(() => router.navigate(-1))
+    await gallery()
+    expect(url()).toBe('/?status=upcoming')
+    expect(cardNames()).toEqual(['Ooty Friends Trip'])
+
+    // "All Events" in the header starts over with every event.
+    await user.click(within(await gallery()).getByRole('link', { name: /Ooty Friends Trip/ }))
+    await screen.findByText('overview body')
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'All Events' }))
+    await user.click(within(await gallery()).getByRole('link', { name: /Kodaikanal Trip/ }))
+    await screen.findByText('overview body')
+    expect(url()).toBe(`/events/${KODAI}/overview`)
+  })
+
+  it('opens an event at the top, and All Events where it was left', async () => {
     const user = userEvent.setup()
     const { router } = open()
-    const dialog = await openPopup(user)
+    const card = within(await gallery()).getByRole('link', { name: /Kodaikanal Trip/ })
+    window.scrollY = 640
+    window.dispatchEvent(new Event('scroll'))
+    await user.click(card)
+    await screen.findByText('overview body')
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+    await act(() => router.navigate(-1))
+    await gallery()
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640)
 
-    await user.click(await within(dialog).findByRole('link', { name: /Ooty Friends Trip/ }))
-    expect(await screen.findByText('overview body')).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${OOTY}/overview`)
-    expect(screen.queryByRole('dialog', { name: 'All Events' })).not.toBeInTheDocument()
-    expect(getMyMembership).toHaveBeenCalledWith(OOTY, expect.anything())
+    // After creating an event, the gallery opens at the top: that event is first.
+    await act(() => router.navigate('/profile'))
+    await act(() => router.navigate('/', { state: { createdEventId: KODAI } }))
+    await gallery()
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
+    expect(cardNames()[0]).toBe('Kodaikanal Trip')
 
-    await router.navigate(-1)
-    expect(await screen.findByText('expenses body')).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${KODAI}/expenses`)
-    expect(screen.queryByRole('dialog', { name: 'All Events' })).not.toBeInTheDocument()
+    // Searching stays on the same page, so it doesn't move it.
+    vi.mocked(window.scrollTo).mockClear()
+    await user.type(search(), 'o')
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    window.scrollY = 0
   })
 
-  it('Summary counts each status, opens the gallery filtered, and shows the event happening now', async () => {
+  it('Summary shows the four counts, each opening the gallery filtered to it', async () => {
     const user = userEvent.setup()
-    open()
-    const dialog = await openPopup(user)
-    await within(dialog).findByText('Ooty Friends Trip')
+    const { url } = open()
+    await gallery()
+    await user.click(tab('Summary'))
+    expect(url()).toBe('/?tab=summary')
+    const tiles = screen.getAllByRole('button', { name: /Show in gallery/ })
+    expect(tiles.map((tile) => tile.textContent.replace('Show in gallery', ''))).toEqual([
+      '3Total Events',
+      '1Active Events',
+      '1Upcoming Events',
+      '1Completed Events',
+    ])
+    // The gallery isn't repeated here.
+    expect(screen.queryByRole('list', { name: 'Events' })).not.toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('tab', { name: 'Summary' }))
-    expect(within(dialog).getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
-    const tiles = within(dialog)
-      .getAllByRole('button', { name: /Show in gallery/ })
-      .map((tile) => tile.textContent.replace('Show in gallery', ''))
-    expect(tiles).toEqual(['3All events', '1Active', '1Upcoming', '1Completed'])
-    expect(within(dialog).getByRole('heading', { name: 'Happening now' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: /Kodaikanal Trip/ })).toHaveAttribute(
-      'href',
-      `/events/${KODAI}/overview`,
-    )
-
-    await user.click(within(dialog).getByRole('button', { name: /1Upcoming/ }))
-    expect(within(dialog).getByRole('tab', { name: 'Events' })).toHaveAttribute('aria-selected', 'true')
-    expect(within(dialog).getByRole('button', { name: /^Upcoming/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(cardNames(dialog)).toEqual(['Ooty Friends Trip'])
+    await user.click(tiles[2])
+    expect(url()).toBe('/?status=upcoming')
+    expect(tab('Events')).toHaveAttribute('aria-selected', 'true')
+    expect(cardNames()).toEqual(['Ooty Friends Trip'])
   })
 
-  it('Settings: sort order and hiding completed events under All, saved on this device', async () => {
+  it('Settings holds the account, the gallery options and the app settings', async () => {
     const user = userEvent.setup()
     open()
-    let dialog = await openPopup(user)
-    await within(dialog).findByText('Ooty Friends Trip')
+    await gallery()
+    await user.click(tab('Settings'))
+    expect(await screen.findByRole('link', { name: 'Profile and password' })).toHaveAttribute('href', '/profile')
+    expect(await screen.findByRole('heading', { name: 'Currency' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear offline copy' })).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('tab', { name: 'Settings' }))
-    await user.click(within(dialog).getByRole('radio', { name: 'Name (A–Z)' }))
-    await user.click(within(dialog).getByRole('switch', { name: /Show completed events under All/ }))
+    await user.click(screen.getByRole('radio', { name: 'Name (A–Z)' }))
+    await user.click(screen.getByRole('switch', { name: /Show completed events under All/ }))
     expect(JSON.parse(window.localStorage.getItem('eventsplit.allEvents.prefs'))).toEqual({
       sort: 'name',
       includeCompleted: false,
     })
-
-    await user.click(within(dialog).getByRole('tab', { name: 'Events' }))
-    expect(cardNames(dialog)).toEqual(['Kodaikanal Trip', 'Ooty Friends Trip'])
+    await user.click(tab('Events'))
+    expect(cardNames()).toEqual(['Kodaikanal Trip', 'Ooty Friends Trip'])
     // The Completed filter still shows them.
-    await user.click(within(dialog).getByRole('button', { name: /^Completed/ }))
-    expect(cardNames(dialog)).toEqual(['Bike Ride'])
-
-    // Kept after closing and opening again.
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'All Events' })).not.toBeInTheDocument())
-    dialog = await openPopup(user)
-    await within(dialog).findByText('Ooty Friends Trip')
-    expect(cardNames(dialog)).toEqual(['Kodaikanal Trip', 'Ooty Friends Trip'])
+    await user.click(screen.getByRole('button', { name: /^Completed/ }))
+    expect(cardNames()).toEqual(['Bike Ride'])
   })
 
-  it('shows a way to create the first event when there are none', async () => {
-    vi.mocked(listMyEvents).mockResolvedValue([])
+  it('moves between tabs with the arrow keys', async () => {
     const user = userEvent.setup()
     open()
-    const dialog = await openPopup(user)
-    expect(await within(dialog).findByRole('heading', { name: 'No events yet' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: 'Create Event' })).toHaveAttribute('href', '/events/create')
+    await gallery()
+    tab('Events').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(tab('Summary')).toHaveFocus()
+    expect(tab('Summary')).toHaveAttribute('aria-selected', 'true')
+    await user.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(tab('Settings')).toHaveFocus()
+  })
+
+  it.each([
+    ['/dashboard', '/'],
+    ['/events?q=goa', '/?q=goa'],
+    ['/settings#notifications', '/?tab=settings'],
+    ['/?tab=nonsense&status=nonsense', '/?tab=nonsense&status=nonsense'],
+  ])('old link %s opens the landing page', async (from, to) => {
+    const { url } = open(from)
+    expect(await screen.findByRole('heading', { level: 1, name: 'All Events' })).toBeInTheDocument()
+    await waitFor(() => expect(url()).toBe(to))
+    expect(screen.getByRole('tab', { selected: true })).toBeInTheDocument()
+  })
+
+  it('shows a way to create the first event, and an error with a working retry', async () => {
+    const user = userEvent.setup()
+    vi.mocked(listMyEvents).mockRejectedValueOnce(new Error('boom')).mockResolvedValue([])
+    open()
+    expect(await screen.findByText("Couldn't load your events")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'No events yet' })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Create Event' })).toHaveAttribute(
+      'href',
+      '/events/create',
+    )
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 })
 
-describe('highlightEvent', () => {
-  it('prefers the event happening now, then the next upcoming one', () => {
-    expect(highlightEvent(EVENTS, '2026-12-22')).toEqual({ event: EVENTS[0], label: 'Happening now' })
-    expect(highlightEvent([EVENTS[1], EVENTS[2]], '2026-12-22')).toEqual({ event: EVENTS[1], label: 'Next up' })
-    expect(highlightEvent([EVENTS[2]], '2026-12-22')).toBeNull()
-    expect(highlightEvent(undefined)).toBeNull()
+describe('All Events rules', () => {
+  it('puts the event just created first, whatever the sort order and settings', () => {
+    const ids = (options) => galleryEvents(EVENTS, options).map((event) => event.id)
+    expect(ids({ sort: 'name' })).toEqual([MUNNAR, KODAI, OOTY])
+    expect(ids({ sort: 'name', includeCompleted: false })).toEqual([KODAI, OOTY])
+    expect(ids({ sort: 'name', includeCompleted: false, createdId: MUNNAR })).toEqual([MUNNAR, KODAI, OOTY])
+    expect(ids({ sort: 'name', createdId: 'not-loaded-yet' })).toEqual([MUNNAR, KODAI, OOTY])
+    expect(galleryEvents(undefined, { createdId: MUNNAR })).toEqual([])
+  })
+
+  it('reads the tab, search and status from the URL, ignoring unknown values', () => {
+    const read = (query) => readAllEventsParams(new URLSearchParams(query))
+    expect(read('')).toEqual({ tab: 'events', q: '', status: '' })
+    expect(read('tab=summary&q=ooty&status=active')).toEqual({ tab: 'summary', q: 'ooty', status: 'active' })
+    expect(read('tab=x&status=draft')).toEqual({ tab: 'events', q: '', status: '' })
   })
 })

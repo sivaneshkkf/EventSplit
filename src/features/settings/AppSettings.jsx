@@ -1,14 +1,14 @@
-import { Bell, Coins, HardDrive, Smartphone, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { Bell, Coins, HardDrive, Smartphone } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useLocation } from 'react-router'
 import { toast } from 'sonner'
-import { Button, ButtonLink } from '@/components/common/Button'
+import { Button } from '@/components/common/Button'
 import { Card, CardHeader } from '@/components/common/Card'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { SelectField } from '@/components/forms/SelectField'
 import { SwitchField } from '@/components/forms/SwitchField'
-import { PageHeader } from '@/components/layout/PageHeader'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { CURRENCIES } from '@/config/constants'
 import { db } from '@/db/indexedDB'
@@ -21,30 +21,26 @@ import {
 import { clearPersistedQueries } from '@/features/offline/queryPersistence'
 import { InstallSection } from '@/features/offline/InstallSection'
 import { useOfflineSync } from '@/hooks/useOfflineExpenses'
-import { usePageTitle } from '@/hooks/usePageTitle'
 import { usePreferences, useUpdatePreferences } from '@/hooks/useProfile'
 import { getErrorMessage } from '@/utils/errors'
 
 /**
- * Settings (spec §18 #43–45): application settings, currency preferences and
- * notification preferences. The profile itself (#42) is on /profile.
+ * The app's settings (spec §18 #43–45), shown in All Events → Settings:
+ * currency preferences, notification preferences, installing and offline
+ * data. The profile itself (#42) is on /profile.
  */
-export default function SettingsPage() {
-  usePageTitle('Settings')
+export function AppSettings() {
   const preferences = usePreferences()
+  const { hash } = useLocation()
+  const loaded = preferences.isSuccess
+
+  // Notifications links here with #notifications: bring that card into view once it is there.
+  useEffect(() => {
+    if (hash && loaded) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash, loaded])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader
-        title="Settings"
-        description="How EventSplit works for you on every device."
-        actions={
-          <ButtonLink to="/profile" variant="secondary" icon={UserRound}>
-            Profile and password
-          </ButtonLink>
-        }
-      />
-
+    <div className="space-y-4">
       {preferences.isPending && preferences.fetchStatus === 'paused' ? (
         <Card>
           <ErrorMessage title="Not available offline yet" message="Your preferences load once you're back online." />
@@ -145,7 +141,8 @@ function NotificationPreferencesCard({ preferences }) {
   }
 
   return (
-    <Card id="notifications">
+    // The margin keeps the title clear of the tabs, which stay at the top.
+    <Card id="notifications" className="scroll-mt-24">
       <CardHeader
         icon={Bell}
         title="Notifications"

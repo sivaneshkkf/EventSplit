@@ -1,10 +1,16 @@
 import { Navigate, useLocation, useParams } from 'react-router'
 import { eventPath } from '@/config/navigation'
 
-/** Redirects to `to`, keeping the query string and hash (old /dashboard and /events links). */
-export function RedirectKeepingQuery({ to }) {
+/**
+ * Redirects to `to`, keeping the query string and hash (old /dashboard,
+ * /events and /settings links). `params` are set on top of the query.
+ */
+export function RedirectKeepingQuery({ to, params }) {
   const { search, hash } = useLocation()
-  return <Navigate to={{ pathname: to, search, hash }} replace />
+  const query = new URLSearchParams(search)
+  for (const [key, value] of Object.entries(params ?? {})) query.set(key, value)
+  const merged = query.toString()
+  return <Navigate to={{ pathname: to, search: merged ? `?${merged}` : '', hash }} replace />
 }
 
 /**

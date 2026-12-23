@@ -1,10 +1,7 @@
 import {
   Activity,
   BarChart3,
-  Bell,
   Calculator,
-  CalendarPlus,
-  Home,
   LayoutDashboard,
   Pencil,
   Receipt,
@@ -14,19 +11,10 @@ import {
 } from 'lucide-react'
 
 /**
- * Global navigation (main layout): the landing page with every event, plus
- * the pages that belong to the account rather than to one event. Everything
- * event-specific lives in the event workspace (EVENT_NAV).
+ * All Events (`/`) is the app's landing page; its tabs (allEventsRules.js) are
+ * the global navigation. The app's settings are its Settings tab.
  */
-export const MAIN_NAV = [
-  { key: 'home', label: 'All Events', shortLabel: 'Home', icon: Home, to: '/' },
-  { key: 'create', label: 'Create Event', shortLabel: 'Create', icon: CalendarPlus, to: '/events/create' },
-  { key: 'notifications', label: 'Notifications', shortLabel: 'Alerts', icon: Bell, to: '/notifications' },
-  { key: 'settings', label: 'Settings', icon: Settings, to: '/settings' },
-]
-
-/** The destinations on the phone's bottom bar; the rest live under "More". */
-export const BOTTOM_NAV_KEYS = ['home', 'create', 'notifications', 'settings']
+export const SETTINGS_PATH = '/?tab=settings'
 
 /**
  * The event workspace's five destinations, in workflow order (mobile-first
@@ -90,10 +78,4 @@ function startsWithSegment(pathname, base) {
 export function eventSectionFor(pathname, eventId) {
   if (!eventId) return null
   return EVENT_SECTIONS.find((item) => startsWithSegment(pathname, eventPath(eventId, item.path))) ?? null
-}
-
-/** Whether a global nav item is the current page ("All Events" only on the landing page itself). */
-export function isNavItemActive(item, pathname) {
-  if (item.to === '/') return pathname === '/'
-  return startsWithSegment(pathname, item.to)
 }

@@ -9,6 +9,7 @@ import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { SETTINGS_PATH } from '@/config/navigation'
 import { NOTIFICATION_TYPES, notificationLink } from '@/features/notifications/notificationTypes'
 import { useMarkNotificationsRead, useNotifications } from '@/hooks/useNotifications'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -56,7 +57,7 @@ export default function NotificationsPage() {
         }
         actions={
           <>
-            <ButtonLink to="/settings#notifications" variant="ghost" icon={Settings}>
+            <ButtonLink to={`${SETTINGS_PATH}#notifications`} variant="ghost" icon={Settings}>
               Choose what you get
             </ButtonLink>
             {list.length > 0 && (

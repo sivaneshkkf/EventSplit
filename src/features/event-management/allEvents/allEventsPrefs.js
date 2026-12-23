@@ -17,7 +17,7 @@ function readPrefs() {
   }
 }
 
-/** The popup's Settings tab: sort order and whether "All" includes completed events. Saved on this device. */
+/** The gallery's settings (All Events → Settings): sort order and whether "All" includes completed events. Saved on this device. */
 export function useAllEventsPrefs() {
   const [prefs, setPrefs] = useState(readPrefs)
 
@@ -27,7 +27,7 @@ export function useAllEventsPrefs() {
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       } catch {
-        // Private mode or full storage: the choice still applies until the popup closes.
+        // Private mode or full storage: the choice still applies until you leave the page.
       }
       return next
     })

@@ -6,17 +6,18 @@ import {
   eventMenuFor,
   eventPath,
   eventSectionFor,
-  isNavItemActive,
   LEGACY_EVENT_PATHS,
-  MAIN_NAV,
+  SETTINGS_PATH,
 } from '@/config/navigation'
+import { ALL_EVENTS_TABS } from '@/features/event-management/allEvents/allEventsRules'
 import { shouldRetryQuery } from '@/config/queryClient'
 
 const EVENT_ID = '11111111-1111-4111-8111-111111111111'
 
 describe('navigation', () => {
-  it('keeps the global navigation to the landing page and account pages', () => {
-    expect(MAIN_NAV.map((entry) => entry.to)).toEqual(['/', '/events/create', '/notifications', '/settings'])
+  it('uses the landing page tabs as the global navigation, Events first', () => {
+    expect(ALL_EVENTS_TABS.map((tab) => tab.label)).toEqual(['Events', 'Summary', 'Settings'])
+    expect(SETTINGS_PATH).toBe('/?tab=settings')
   })
 
   it('has the five event destinations in workflow order (mobile-first spec §4)', () => {
@@ -55,18 +56,6 @@ describe('navigation', () => {
     expect(eventSectionFor(`/events/${EVENT_ID}/reports`, EVENT_ID).key).toBe('reports')
     expect(eventSectionFor(`/events/${EVENT_ID}/splitter`, EVENT_ID)).toBeNull()
     expect(eventSectionFor('/settings', null)).toBeNull()
-  })
-
-  it('marks "All Events" only on the landing page itself', () => {
-    const home = MAIN_NAV.find((entry) => entry.key === 'home')
-    expect(isNavItemActive(home, '/')).toBe(true)
-    expect(isNavItemActive(home, '/settings')).toBe(false)
-    expect(
-      isNavItemActive(
-        MAIN_NAV.find((entry) => entry.key === 'settings'),
-        '/settings',
-      ),
-    ).toBe(true)
   })
 
   it('maps every older event path to an existing section', () => {

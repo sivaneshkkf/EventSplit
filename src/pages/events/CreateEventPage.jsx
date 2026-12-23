@@ -1,8 +1,7 @@
-import { ArrowLeft, Wallet } from 'lucide-react'
+import { Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { ButtonLink } from '@/components/common/Button'
 import { Card } from '@/components/common/Card'
 import { ImageField } from '@/components/forms/ImageField'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -22,7 +21,8 @@ import { collectionSettingsErrors } from '@/validations/collection.schemas'
 /**
  * Create an event (spec §5.3). The creator becomes its organizer in the same
  * database transaction. A new event starts as a draft, or with the status
- * its dates suggest (upcoming, active or completed).
+ * its dates suggest (upcoming, active or completed). Creating it returns to
+ * All Events, which shows it first.
  */
 export default function CreateEventPage() {
   usePageTitle('Create event')
@@ -66,7 +66,7 @@ export default function CreateEventPage() {
           } else {
             toast.success(asDraft ? 'Draft saved.' : 'Event created.')
           }
-          navigate(`/events/${event.id}/overview`, { replace: true })
+          navigate('/', { replace: true, state: { createdEventId: event.id } })
         },
         onError: (error) => toast.error(getErrorMessage(error)),
       },
@@ -75,9 +75,6 @@ export default function CreateEventPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <ButtonLink to="/" variant="ghost" size="sm" icon={ArrowLeft} className="-ml-3 mb-2">
-        My events
-      </ButtonLink>
       <PageHeader
         title="Create event"
         description="You'll be the organizer. You can invite people once it's created."

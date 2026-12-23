@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_FILTERS, filterEvents, hasActiveFilters, matchesDate } from '@/features/event-management/eventFilters'
-import { formatDate, formatDateRange, isISODate, statusForDates, todayISO } from '@/utils/dates'
+import { DEFAULT_FILTERS, filterEvents, matchesDate } from '@/features/event-management/eventFilters'
+import { formatDate, formatDateRange, formatDateRangeShort, isISODate, statusForDates, todayISO } from '@/utils/dates'
 import { formatAmount, MoneyError, paiseToDecimalString, toPaise } from '@/utils/money'
 import { EVENT_FORM_DEFAULTS, eventSchema, eventToFormValues } from '@/validations/event.schemas'
 
@@ -55,6 +55,15 @@ describe('dates', () => {
     expect(formatDateRange('2027-01-10', '2027-01-14')).toBe('10 Jan 2027 – 14 Jan 2027')
     expect(formatDateRange('2027-01-10', '2027-01-10')).toBe('10 Jan 2027')
     expect(formatDateRange('2027-01-10', null)).toBe('10 Jan 2027')
+  })
+
+  it('shortens a range that shares its month or year', () => {
+    expect(formatDateRangeShort('2027-01-10', '2027-01-14')).toBe('10 – 14 Jan 2027')
+    expect(formatDateRangeShort('2027-01-28', '2027-02-02')).toBe('28 Jan – 2 Feb 2027')
+    expect(formatDateRangeShort('2026-12-30', '2027-01-02')).toBe('30 Dec 2026 – 2 Jan 2027')
+    expect(formatDateRangeShort('2027-01-10', '2027-01-10')).toBe('10 Jan 2027')
+    expect(formatDateRangeShort('2027-01-10', null)).toBe('10 Jan 2027')
+    expect(formatDateRangeShort(null, null)).toBe('')
   })
 
   it('gives today in local time', () => {
@@ -148,13 +157,6 @@ describe('event list filters', () => {
     filterEvents(events, { ...DEFAULT_FILTERS, sort: 'name' }, TODAY)
     expect(events).toEqual(copy)
     expect(filterEvents(undefined)).toEqual([])
-  })
-
-  it('knows when filters are active (sorting does not count)', () => {
-    expect(hasActiveFilters(DEFAULT_FILTERS)).toBe(false)
-    expect(hasActiveFilters({ ...DEFAULT_FILTERS, sort: 'name' })).toBe(false)
-    expect(hasActiveFilters({ ...DEFAULT_FILTERS, q: 'x' })).toBe(true)
-    expect(hasActiveFilters({ ...DEFAULT_FILTERS, date: 'past' })).toBe(true)
   })
 })
 

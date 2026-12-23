@@ -6,7 +6,7 @@ import { useEventMembership } from '@/context/eventMembershipContext'
 /**
  * The event's secondary menu ("⋯" in the header): edit details and event
  * settings (organizer), reports and export, activity history, and back to
- * My Events. Kept out of the main navigation (mobile-first spec §3.2).
+ * All Events. Kept out of the main navigation (mobile-first spec §3.2).
  */
 export function EventMenu() {
   const membership = useEventMembership()
@@ -18,7 +18,7 @@ export function EventMenu() {
       icon: item.icon,
       to: eventPath(event.id, item.path),
     })),
-    { key: 'events', label: 'Return to My Events', icon: ArrowLeft, to: '/' },
+    { key: 'events', label: 'All Events', icon: ArrowLeft, to: '/' },
   ]
   return (
     <Menu

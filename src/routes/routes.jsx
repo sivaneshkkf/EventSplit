@@ -7,6 +7,7 @@ import LoginPage from '@/pages/auth/LoginPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage'
 import VerifyEmailPage from '@/pages/auth/VerifyEmailPage'
+import AllEventsPage from '@/pages/events/AllEventsPage'
 import CreateEventPage from '@/pages/events/CreateEventPage'
 import EventActivityPage from '@/pages/events/EventActivityPage'
 import EventOverviewPage from '@/pages/events/EventOverviewPage'
@@ -19,10 +20,8 @@ import AcceptInvitationPage from '@/pages/participants/AcceptInvitationPage'
 import ParticipantsPage from '@/pages/participants/ParticipantsPage'
 import CollectionPage from '@/pages/collection/CollectionPage'
 import ReportsPage from '@/pages/reports/ReportsPage'
-import HomePage from '@/pages/home/HomePage'
 import NotificationsPage from '@/pages/notifications/NotificationsPage'
 import ProfilePage from '@/pages/settings/ProfilePage'
-import SettingsPage from '@/pages/settings/SettingsPage'
 import SplitPage from '@/pages/splitting/SplitPage'
 import NotFoundPage from '@/pages/system/NotFoundPage'
 import RouteErrorPage from '@/pages/system/RouteErrorPage'
@@ -32,16 +31,18 @@ import { EventSectionRedirect, RedirectKeepingQuery } from './Redirects'
 import { RequireAuth } from './RequireAuth'
 import { RequireEventMember } from './RequireEventMember'
 import { RequireEventRole } from './RequireEventRole'
+import { ScrollPosition } from './ScrollPosition'
 
 /**
  * The route table (spec §15, references/roles-and-routes.md).
- *  - MainLayout: the landing page (`/`: statistics and My Events) and the
- *    account pages.
+ *  - AllEventsPage (`/`): the landing page, with its own header and the
+ *    Events, Summary and Settings tabs (?tab=). /settings opens the last one.
+ *  - MainLayout: the account pages (create event, notifications, profile).
  *  - EventWorkspaceLayout: one event's workspace, /events/:eventId/<section>:
  *    overview, participants, collections, expenses, split (the five
  *    destinations), plus settings, reports and activity from the event menu.
- *    Older paths (/dashboard, /events, …/dashboard, …/members, …/collection,
- *    …/splits, …/fund, …/settlements) redirect to their new places.
+ *    Older paths (/dashboard, /events, /settings, …/dashboard, …/members,
+ *    …/collection, …/splits, …/fund, …/settlements) redirect to their new places.
  * Guards are layout routes:
  *  - GuestOnly: signed-in users skip the login/register screens.
  *  - RequireAuth: no session -> /login?redirect=<path>.
@@ -50,6 +51,7 @@ import { RequireEventRole } from './RequireEventRole'
  */
 export const routes = [
   {
+    element: <ScrollPosition />,
     errorElement: <RouteErrorPage />,
     children: [
       {
@@ -74,15 +76,15 @@ export const routes = [
       {
         element: <RequireAuth />,
         children: [
+          { index: true, element: <AllEventsPage /> },
+          { path: 'dashboard', element: <RedirectKeepingQuery to="/" /> },
+          { path: 'events', element: <RedirectKeepingQuery to="/" /> },
+          { path: 'settings', element: <RedirectKeepingQuery to="/" params={{ tab: 'settings' }} /> },
           {
             element: <MainLayout />,
             children: [
-              { index: true, element: <HomePage /> },
-              { path: 'dashboard', element: <RedirectKeepingQuery to="/" /> },
-              { path: 'events', element: <RedirectKeepingQuery to="/" /> },
               { path: 'events/create', element: <CreateEventPage /> },
               { path: 'profile', element: <ProfilePage /> },
-              { path: 'settings', element: <SettingsPage /> },
               { path: 'notifications', element: <NotificationsPage /> },
               { path: '*', element: <NotFoundPage /> },
             ],

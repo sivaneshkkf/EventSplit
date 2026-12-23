@@ -17,10 +17,7 @@ const EVENT_ID = '33333333-3333-4333-8333-333333333333'
 const routes = [
   {
     element: <MainLayout />,
-    children: [
-      { index: true, element: <p>landing body</p> },
-      { path: 'settings', element: <p>settings body</p> },
-    ],
+    children: [{ path: 'profile', element: <p>profile body</p> }],
   },
   {
     path: 'events/:eventId',
@@ -65,41 +62,20 @@ beforeEach(() => {
 })
 
 describe('MainLayout', () => {
-  it('renders the sidebar, top bar and bottom navigation around the landing page', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    expect(screen.getByText('landing body')).toBeInTheDocument()
+  it('gives the account pages a way back to All Events, notifications and the profile menu, and nothing else', async () => {
+    renderRoutes(routes, { initialEntries: ['/profile'] })
+    expect(within(screen.getByRole('main')).getByText('profile body')).toBeInTheDocument()
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('link', { name: 'All Events' })).toHaveAttribute('href', '/')
+    expect(within(header).getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications')
 
-    const sidebar = screen.getByRole('navigation', { name: 'Main' })
-    expect(
-      within(sidebar)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href')),
-    ).toEqual(['/', '/events/create', '/notifications', '/settings'])
-    expect(within(sidebar).getByRole('link', { name: 'All Events' })).toHaveAttribute('aria-current', 'page')
-    // No event-specific sections in the global navigation.
-    expect(within(sidebar).queryByRole('link', { name: 'Expenses' })).not.toBeInTheDocument()
+    await userEvent.click(await within(header).findByRole('button', { name: 'Account menu for Siva Kumar' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Profile', 'Settings', 'Sign out'])
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/?tab=settings')
 
-    const bottom = screen.getByRole('navigation', { name: 'Primary' })
-    expect(within(bottom).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
-    expect(within(bottom).getByRole('button', { name: 'More' })).toBeInTheDocument()
-    expect(screen.getByRole('search')).toBeInTheDocument()
-
-    expect(await screen.findByRole('button', { name: 'Account menu for Siva Kumar' })).toBeInTheDocument()
-  })
-
-  it('collapses the sidebar and remembers the choice', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    await userEvent.click(screen.getByRole('button', { name: /collapse sidebar/i }))
-    expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument()
-    expect(window.localStorage.getItem('eventsplit.sidebarCollapsed')).toBe('true')
-  })
-
-  it('opens the "More" sheet with the profile and sign out', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    await userEvent.click(screen.getByRole('button', { name: 'More' }))
-    const more = screen.getByRole('navigation', { name: 'More' })
-    expect(within(more).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile')
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    // No sidebar, no bottom bar, no second search.
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 })
 
@@ -129,14 +105,15 @@ describe('EventWorkspaceLayout', () => {
     expect(within(nav).getByRole('link', { name: 'Activity history' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Event settings' })).not.toBeInTheDocument()
 
-    // "All Events" opens the All Events popup (tests/features/all-events.test.jsx).
-    expect(within(aside).getByRole('button', { name: 'All Events' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(within(aside).getByRole('link', { name: 'All Events' })).toHaveAttribute('href', '/')
     expect(within(aside).getByRole('button', { name: 'Logout' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
 
-    // Header: All Events (opens the popup), the event's name (to its overview) and the section's title.
-    expect(screen.getAllByRole('button', { name: 'All Events' })).toHaveLength(2)
+    // Header: back to All Events, the event's name (to its overview) and the section's title.
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'All Events' })).toHaveAttribute('href', '/')
+    // The old global navigation is gone.
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Ooty Friends Trip' })[0]).toHaveAttribute(
       'href',
       `/events/${EVENT_ID}/overview`,
@@ -187,7 +164,7 @@ describe('EventWorkspaceLayout', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Edit event details', 'Event settings', 'Reports and export', 'Activity history', 'Return to My Events'])
+    ).toEqual(['Edit event details', 'Event settings', 'Reports and export', 'Activity history', 'All Events'])
     expect(within(menu).getByRole('menuitem', { name: 'Edit event details' })).toHaveAttribute(
       'href',
       `/events/${EVENT_ID}/settings#details`,
@@ -203,7 +180,7 @@ describe('EventWorkspaceLayout', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Reports and export', 'Activity history', 'Return to My Events'])
+    ).toEqual(['Reports and export', 'Activity history', 'All Events'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Reports and export' }))
     expect(await screen.findByText('reports body')).toBeInTheDocument()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()

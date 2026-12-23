@@ -222,7 +222,7 @@ describe('CreateExpensePage', () => {
       payments: [{ memberId: 'm1', amount: '1000' }],
     })
     expect(values.splits.map((s) => s.memberId)).toEqual(['m1', 'm2', 'm3'])
-    expect(await screen.findByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/expenses/new-id`)
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/expenses/new-id`))
     expect(toast.success).toHaveBeenCalledWith('Expense added.')
   })
 

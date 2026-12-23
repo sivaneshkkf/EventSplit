@@ -164,17 +164,20 @@ src/
   components/  common/ (Button, Avatar, Badge, StatusBadge, Card, Menu, Logo, Spinner)
                forms/ (Field, TextField, PasswordField, SelectField, TextareaField, SearchField)
                feedback/ (EmptyState, ErrorMessage, Skeleton, FullPageLoader, ErrorFallback, SetupNotice)
-               layout/ (MainLayout, Sidebar, TopBar, MobileBottomNav, NavItemLink, navStyles, PageHeader, AuthLayout,
-                        EventWorkspaceLayout, EventSidebar)
-               modals/ (Modal, ConfirmDialog, Drawer)   tables/ (DataTable)   cards/ (StatCard, EventCard)
-  config/      constants, navigation (global nav, bottom bar, event workspace groups, old-path redirects), queryClient
+               layout/ (MainLayout, TopBar, HeaderActions, SkipLink, navStyles, PageHeader, AuthLayout,
+                        EventWorkspaceLayout, EventSidebar, EventBottomNav, EventMenu)
+               modals/ (Modal, ConfirmDialog, Drawer)   tables/ (DataTable)   cards/ (StatCard)
+  config/      constants, navigation (settings path, event workspace nav, old-path redirects), queryClient
   context/     AuthContext (session provider), eventMembershipContext
   features/    authentication/ (Login, Register, ForgotPassword, NewPassword, Profile forms, resend verification)
                event-management/ (EventForm, EventStatusCard, DeleteEventCard, ActivityList, eventFilters)
+               event-management/allEvents/ (the landing page: AllEventsHeader, AllEventsTabs, AllEventsPanels,
+                        EventPhotoCard, allEventsRules, allEventsPrefs)
+               settings/ (AppSettings, AccountCard: the landing page's Settings tab)
   hooks/       useAuth, useProfile, useMyMembership, useCurrentEventId, useSignOut, usePageTitle
-  pages/       auth/, home/ (landing page), events/ (create, event dashboard, settings, activity), collection/ (collection,
+  pages/       auth/, events/ (All Events landing page, create, event overview, settings, activity), collection/ (collection,
                event fund), settings/, participants/ (invite), system/
-  routes/      routes.jsx (route table), RequireAuth, GuestOnly, RequireEventMember, RequireEventRole, Redirects
+  routes/      routes.jsx (route table), RequireAuth, GuestOnly, RequireEventMember, RequireEventRole, Redirects, ScrollPosition
   services/    supabase.js, auth.service.js, profile.service.js, member.service.js, event.service.js
   styles/      index.css (Tailwind v4 + palette tokens)
   utils/       errors, redirect, ids, initials, cn, money (paise parsing/formatting), dates
@@ -188,8 +191,8 @@ tests/         Vitest + RTL
 Rules the code follows:
 - Components never call `supabase` directly. They use `src/services/*.service.js` through TanStack Query hooks.
 - Every async action has loading, empty, error and success states. Submit buttons disable while pending. Validation errors sit next to their field. Toasts use Sonner.
-- Mobile-first. Two layouts:
-  - **MainLayout** (landing page and account pages): below `md` a bottom bar (Home, Create, Alerts, Settings, More); from `md` up a collapsible sidebar.
+- Mobile-first. The landing page has its own header and tabs ([All Events](#all-events-the-landing-page-2026-12-23)). The other pages use one of two layouts:
+  - **MainLayout** (create event, notifications, profile): a top bar with the way back to All Events, notifications and the profile menu. No sidebar or bottom bar.
   - **EventWorkspaceLayout** (`/events/:eventId/*`): the event's own sidebar, grouped Overview / Management / Financial / Other, with the user, **All Events** and **Logout** at the foot. From `md` up it is persistent and collapsible (icons only, remembered); on phones a menu button opens it as a slide-out drawer that closes when you pick a page.
 
   The page never scrolls sideways. Tables keep their most important columns when narrow (`DataTable` `hideBelow` / `hideFrom`, measured on the table's own width), and anything still too wide scrolls inside the table.
@@ -201,7 +204,7 @@ Rules the code follows:
 | `/login`, `/register`, `/forgot-password`, `/verify-email` | GuestOnly (signed-in users are forwarded to `?redirect=`) | Phase 1–2 ✅ |
 | `/reset-password` | Needs the recovery session from the email link | Phase 2 ✅ |
 | `/invite/:token` | Public. Signed-out users are sent to sign in, then back | Phase 4 ✅ preview and join |
-| `/` | RequireAuth → MainLayout | Landing page: welcome, overall statistics, My Events |
+| `/` | RequireAuth | All Events, the landing page: Events, Summary and Settings tabs (`?tab=`), search and status filters (`?q=`, `?status=`) |
 | `/events/create`, `/profile` | RequireAuth → MainLayout | ✅ |
 | `/events/:eventId/overview` | RequireAuth → RequireEventMember → EventWorkspaceLayout | Overview (compact) |
 | `/events/:eventId/participants` | … (management actions by role) | Phase 4 ✅ |
@@ -211,7 +214,8 @@ Rules the code follows:
 | `/events/:eventId/dashboard`, `/members`, `/collection`, `/splits`, `/fund`, `/settlements` | — | Redirect to overview, participants, collections, split, split?view=fund, split?view=payments |
 | `/events/:eventId/reports`, `/activity` | … | Phase 7 ✅, Phase 3 ✅ |
 | `/events/:eventId/settings` | … → RequireEventRole(organizer) | Phase 3 ✅ |
-| `/settings`, `/notifications` | RequireAuth | Phase 9 |
+| `/notifications` | RequireAuth → MainLayout | Phase 9 |
+| `/settings` | RequireAuth | Redirects to `/?tab=settings` |
 | `/unauthorized`, `*` | — | ✅ |
 
 Old links keep working and redirect, with their query string: `/dashboard` and `/events` → `/`; `/events/:id` and `…/overview` → `…/dashboard`; `…/members` → `…/participants`; `…/collection` → `…/collections`; `…/split` → `…/splits`. Notification links use the new paths.
@@ -245,7 +249,7 @@ Security model: the browser **reads** through RLS and **writes** only to `profil
 
 | Screen | What it does |
 |---|---|
-| **My Events** (`/events`) | Search (name, place, type), type / status / date filters, four sort orders, grid or list view (remembered). Filters live in the URL. Empty, loading, error and "no matches" states |
+| **My Events** (`/events`, *now [All Events](#all-events-the-landing-page-2026-12-23) at `/`*) | Search (name, place, type), type / status / date filters, four sort orders, grid or list view (remembered). Filters live in the URL. Empty, loading, error and "no matches" states |
 | **Create event** (`/events/create`) | Spec §5.3 form: name, type, description, location, dates, currency, budget, expense approval and an optional cover image. **Create event** sets the status from the dates (upcoming, active or completed); **Save as draft** keeps it a draft |
 | **Overview** | Header with cover, type, dates, location and member count; cards for total spending, participants, transactions and pending settlements (real totals, zero until expenses exist); details, participant list and recent activity |
 | **Activity** | Every change to the event, newest first, for all members |
@@ -477,7 +481,7 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 
 | Screen | What it does |
 |---|---|
-| **Landing page** (`/`) | "Welcome to EventSplit" and **Create New Event**. Overall statistics: Total Events, Active Events, Upcoming, Completed. **No money totals across events** (removed 2026-12-19 at the user's request: collections, expenses and funds belong to one event). Each event card shows its own collected and expenses, from `get_my_event_stats()`; the full figures are on the event dashboard. "Needs your attention" (what you owe and are owed, payments to confirm) appears only when there is something. **My Events**: search by name, location or category; status tabs All / Upcoming / Active / Completed; category and date filters; sort by recently created, event date or name; grid or list. Each card shows the cover (or the category's icon), name, category, location, dates, participants, collected, expenses and status, and opens the event dashboard |
+| **Landing page** (`/`, *replaced by [All Events](#all-events-the-landing-page-2026-12-23)*) | "Welcome to EventSplit" and **Create New Event**. Overall statistics: Total Events, Active Events, Upcoming, Completed. **No money totals across events** (removed 2026-12-19 at the user's request: collections, expenses and funds belong to one event). Each event card shows its own collected and expenses, from `get_my_event_stats()`; the full figures are on the event dashboard. "Needs your attention" (what you owe and are owed, payments to confirm) appears only when there is something. **My Events**: search by name, location or category; status tabs All / Upcoming / Active / Completed; category and date filters; sort by recently created, event date or name; grid or list. Each card shows the cover (or the category's icon), name, category, location, dates, participants, collected, expenses and status, and opens the event dashboard |
 | **Event dashboard** (`/events/:id/dashboard`) | Header (name, status, your role, category, location, dates, participants). Quick actions by role: **Add Expense**, **Record Collection** (opens the payment dialog), **Add Participant** (opens the add dialog on Participants). Cards: Total Collected (fully paid, % collected), Total Expenses (approved and pending counts), Remaining Event Fund, Total Members (fully paid / pending); Pending Collection, Total Personal Payments, Outstanding Settlement, Average Per Participant. Charts: Collection Overview (expected / received / pending), Expense Breakdown (donut by category, top five plus Other), Collection Status (fully / partially / unpaid). Lists: recent activity, the five latest expenses, who still owes the collection (managers can record a payment from the row). About this event |
 | **Event Fund** (`/events/:id/fund`) | Current balance, total collections (reversals noted), fund expenses (pending approval noted), refunds (carried forward noted), adjustments in/out; "How the balance adds up" (flags any difference); the full transaction ledger with running balance. Organizers record refunds and adjustments here |
 
@@ -485,7 +489,7 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 
 ## Mobile-first simplification (2026-12-21)
 
-**Navigation.** The event workspace has five destinations in workflow order (`src/config/navigation.js` → `EVENT_NAV`): Overview, Participants ("Members" on the bar), Collections, Expenses, Split. Phones get a fixed bottom bar (`EventBottomNav`: 56 px targets, safe-area padding, `aria-current`) and a header with back to My Events, the event's name and a "⋯" menu (`EventMenu`: Edit event details and Event settings for the organizer, Reports and export, Activity history, Return to My Events). From `md` the same five sit in the collapsible sidebar, with the menu pages under "More". The event id stays in every URL; older paths redirect (`LEGACY_EVENT_PATHS`).
+**Navigation.** The event workspace has five destinations in workflow order (`src/config/navigation.js` → `EVENT_NAV`): Overview, Participants ("Members" on the bar), Collections, Expenses, Split. Phones get a fixed bottom bar (`EventBottomNav`: 56 px targets, safe-area padding, `aria-current`) and a header with back to All Events, the event's name and a "⋯" menu (`EventMenu`: Edit event details and Event settings for the organizer, Reports and export, Activity history, All Events). From `md` the same five sit in the collapsible sidebar, with the menu pages under "More". The event id stays in every URL; older paths redirect (`LEGACY_EVENT_PATHS`).
 
 **Screens.**
 - Landing: four count cards, search by name or location, All / Upcoming / Active / Completed; event cards show type, location, dates, participants, status and cover, no money.
@@ -581,44 +585,40 @@ Focus outlines are storm gray, and yellow on dark surfaces (`data-surface="dark"
 
 **Icons.** The logo, favicon, PWA icons (64, 192, 512, maskable 512, Apple 180) and manifest colours are redrawn: theme `#2c3540`, background `#eef3f7`.
 
-## All Events popup (2026-12-22)
+## All Events: the landing page (2026-12-23)
 
-Inside an event, the header's back arrow (phones) and the sidebar's "All Events" (larger screens) open a popup showing all your events as a photo gallery. Use it to switch to another event. The landing page at `/` is unchanged, and the "⋯" menu's "Return to My Events" still goes there.
+`/` opens the All Events photo gallery straight after sign-in. It started on 2026-12-22 as a popup for switching events. It has now replaced the old dashboard (welcome banner, statistics, My Events list, sidebar and bottom bar), so there is one place to find and open an event. The popup is gone.
 
-**What's in it.** Only these four parts:
-- **Header:** a mountain scene drawn in code, with the title, subtitle, event count and a close button.
-- **Tabs:** Events, Summary and Settings, with Events selected first.
-- **Search and status filters:** search matches name or location; the filters are All, Active, Upcoming and Completed, each with its count.
-- **Gallery:** the events as photo cards.
+**Header.** A mountain scene drawn in code, with the title, subtitle and event count, then:
+- **Create Event:** in the header from `sm` up; a floating button at the bottom right on phones, on the Events tab.
+- **Notifications:** the bell, with the unread count.
+- **Profile menu:** Profile, Settings, Install app (when the browser offers it) and Sign out.
 
-There is no bottom bar, welcome banner or stats.
+**Tabs.** They are the app's main navigation and stay at the top while the page scrolls:
 
-**Cards.** Each card is the event's cover photo. If there is no cover, a mountain scene drawn from the event's id stands in, so every card looks different and stays the same between visits. On top of the photo are the status, name, place, dates, participant count and an arrow. The whole card links to `/events/:eventId/overview`. Clicking it closes the popup, and back returns to the page the popup was opened from.
+| Tab | What it has |
+|---|---|
+| **Events** (default) | One search (name or location), the All / Active / Upcoming / Completed filters with their counts, and the gallery |
+| **Summary** | Total, Active, Upcoming and Completed Events. Each tile opens the gallery filtered to it |
+| **Settings** | The account (profile and password, sign out), the gallery's sort order and whether All includes completed events (saved on this device, `eventsplit.allEvents.prefs`), then currency, notifications, install and offline data |
+
+The tab, search and filter are kept in the URL (`?tab=`, `?q=`, `?status=`). `/dashboard` and `/events` redirect to `/`, and `/settings` to `/?tab=settings`.
+
+**Cards.** Each card is the event's cover photo. If there is no cover, a mountain scene drawn from the event's id stands in, so every card looks different and stays the same between visits. On the photo are the status, name, place, dates, participant count and an arrow. The whole card links to `/events/:eventId/overview`.
 
 **Columns.** One on phones, two from a 34rem-wide gallery, three from 56rem. The widths are container queries on the gallery, not the screen.
 
-**Summary tab.** Counts per status; each tile opens the gallery filtered to that status. Below the counts is the event happening now, or else the next one to start.
+**Getting back.** From an event: the header's back arrow (phones), the sidebar's "All Events" (larger screens), or "All Events" in the "⋯" menu. The gallery reopens where you left it, and other pages open at the top (`ScrollPosition`).
 
-**Settings tab.** The sort order, and whether All includes completed events. Both are saved on this device (`eventsplit.allEvents.prefs`).
+**After creating an event** you return to All Events, with the new event first and marked **New**.
 
-**Open state.** Kept in the URL as `?all-events=1`, so a phone's back button closes the popup. A direct link with the parameter opens it.
-
-**Motion.** All CSS, with no library added:
-- the sheet rises on phones and pops in on larger screens
+**Motion.** All CSS, with no library added, and all off with "reduce motion":
 - cards fade in one after another
 - photos zoom slowly on hover, with a light sweep across
 - a yellow pill slides between the tabs
 - the header zooms slowly, its clouds drift and its sun glows; on desktop the ridges follow the pointer
-- the header shrinks once the gallery scrolls
 
-"Reduce motion" turns all of it off.
-
-**Artwork.** Higgsfield wasn't used: the account had no credits. The owner chose code-drawn art instead (`src/components/common/ScenicArt.jsx`). It is seeded and resolution-free, so it costs nothing to download.
-
-Files:
-- `src/features/event-management/allEvents/`: dialog, panels, photo card, rules, preferences
-- `src/hooks/useAllEventsDialog.js`
-- tests: `tests/features/all-events.test.jsx`
+**Artwork.** Drawn in code (`src/components/common/ScenicArt.jsx`), as the owner chose. It is seeded and resolution-free, so it costs nothing to download.
 
 ## PWA and offline (Phase 8)
 
@@ -652,7 +652,7 @@ Phase 8 decisions:
   - mark all as read.
 
   Changes show at once and are rolled back if the server refuses. The list refreshes every minute and when the app comes back to the front.
-- **Settings** (`/settings`, spec §18 #43–45):
+- **Settings** (the Settings tab on All Events, `/?tab=settings`; spec §18 #43–45):
   - **currency:** the currency new events start with;
   - **notifications:** each kind of notification on or off;
   - **app:** install the app, how many expenses wait to sync, clear the offline copy.

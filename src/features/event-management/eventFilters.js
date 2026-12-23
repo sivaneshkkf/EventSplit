@@ -22,14 +22,6 @@ export const SORT_OPTIONS = [
   { value: 'name', label: 'Name (A–Z)' },
 ]
 
-/** The landing page's status filter. Other statuses (draft, cancelled, archived) show under "All". */
-export const STATUS_TABS = [
-  { value: '', label: 'All' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'active', label: 'Active' },
-  { value: 'completed', label: 'Completed' },
-]
-
 export const DEFAULT_FILTERS = { q: '', type: '', status: '', date: 'all', sort: 'created_desc' }
 
 function lastDay(event) {
@@ -86,9 +78,4 @@ export function filterEvents(events, filters = DEFAULT_FILTERS, today = todayISO
         matchesDate(event, date, today),
     )
     .sort(COMPARATORS[sort] ?? COMPARATORS.start_desc)
-}
-
-/** Whether any filter differs from the defaults (to offer "Clear filters"). */
-export function hasActiveFilters(filters) {
-  return Object.entries(DEFAULT_FILTERS).some(([key, value]) => key !== 'sort' && (filters[key] ?? value) !== value)
 }

@@ -182,6 +182,10 @@
 [data-surface='dark'] :focus-visible {
   outline-color: var(--color-sun-yellow);
 }
+/* A menu opened from there is a white card again. */
+[data-surface='dark'] [role='menu'] :focus-visible {
+  outline-color: var(--color-brand-strong);
+}
 
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);

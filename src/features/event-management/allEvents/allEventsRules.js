@@ -1,6 +1,14 @@
-import { todayISO } from '@/utils/dates'
+import { ChartPie, LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { filterEvents } from '@/features/event-management/eventFilters'
 
-/** The status filters, in the brief's order. */
+/** The landing page's tabs: its primary navigation. The first one is the default. */
+export const ALL_EVENTS_TABS = [
+  { key: 'events', label: 'Events', icon: LayoutGrid },
+  { key: 'summary', label: 'Summary', icon: ChartPie },
+  { key: 'settings', label: 'Settings', icon: SlidersHorizontal },
+]
+
+/** The status filters, in the brief's order. Other statuses (draft, cancelled, archived) show under "All". */
 export const GALLERY_FILTERS = [
   { value: '', label: 'All' },
   { value: 'active', label: 'Active' },
@@ -8,12 +16,26 @@ export const GALLERY_FILTERS = [
   { value: 'completed', label: 'Completed' },
 ]
 
-/** The event happening now (earliest started), else the next one to start. */
-export function highlightEvent(list, today = todayISO()) {
-  const byStart = [...(list ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date))
-  const now = byStart.find((event) => event.status === 'active')
-  if (now) return { event: now, label: 'Happening now' }
-  const next = byStart.find((event) => event.status === 'upcoming' && event.start_date >= today)
-  if (next) return { event: next, label: 'Next up' }
-  return null
+/** The page's state from its URL (?tab=&q=&status=); anything unknown falls back to the default. */
+export function readAllEventsParams(params) {
+  const tab = params.get('tab')
+  const status = params.get('status') ?? ''
+  return {
+    tab: ALL_EVENTS_TABS.some((item) => item.key === tab) ? tab : ALL_EVENTS_TABS[0].key,
+    q: params.get('q') ?? '',
+    status: GALLERY_FILTERS.some((item) => item.value === status) ? status : '',
+  }
+}
+
+/**
+ * The events the gallery shows: searched, filtered and sorted. "All" leaves
+ * out completed events when the setting says so. `createdId` (the event just
+ * created) always comes first, whatever the sort order or that setting.
+ */
+export function galleryEvents(events, { q = '', status = '', sort, includeCompleted = true, createdId } = {}) {
+  const list = filterEvents(events, { q, status, sort }).filter(
+    (event) => status || includeCompleted || event.status !== 'completed',
+  )
+  const created = createdId && events?.find((event) => event.id === createdId)
+  return created ? [created, ...list.filter((event) => event.id !== createdId)] : list
 }

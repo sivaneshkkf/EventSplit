@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { ScenicArt } from '@/components/common/ScenicArt'
 import { eventPath } from '@/config/navigation'
 import { cn } from '@/utils/cn'
-import { formatDateRange } from '@/utils/dates'
+import { formatDateRangeShort } from '@/utils/dates'
 
 /** Status dot colours, chosen to read on the dark glass pill. The word always carries the meaning. */
 const STATUS_DOTS = {
@@ -20,27 +20,25 @@ function statusLabel(status) {
 }
 
 /**
- * An event as a photo card (All Events popup): the cover photo fills the
- * card, or a scenic drawing seeded by the event when there is none. The
- * status sits on top; the name, place, dates and participant count sit on a
- * dark gradient at the bottom. The whole card is one link to the event's
- * overview, and it replaces the popup's history entry, so back returns to
- * where the popup was opened. `index` staggers the entrance.
+ * An event as a photo card (All Events): the cover photo fills the card, or
+ * a scenic drawing seeded by the event when there is none. The status sits on
+ * top; the name, place, dates and participant count sit on a dark gradient at
+ * the bottom. The whole card is one link to the event's overview. `index`
+ * staggers the entrance; `isNew` marks the event just created.
  */
-export function EventPhotoCard({ event, coverUrl, index = 0, wide = false, className }) {
+export function EventPhotoCard({ event, coverUrl, index = 0, isNew = false, className }) {
   const [failed, setFailed] = useState(false)
-  const dates = formatDateRange(event.start_date, event.end_date)
+  const dates = formatDateRangeShort(event.start_date, event.end_date)
   const members = event.member_count
   const photo = coverUrl && !failed
 
   return (
     <Link
       to={eventPath(event.id)}
-      replace
       style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}
       className={cn(
         'group relative isolate flex aspect-[4/3] min-h-64 w-full min-w-0 animate-card-in flex-col justify-between overflow-hidden rounded-3xl bg-storm-gray p-4 text-white shadow-md sm:p-5',
-        wide && '@[36rem]:aspect-[21/9]',
+        isNew && 'ring-4 ring-sun-yellow',
         'transition-[transform,box-shadow] duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-xl active:translate-y-0 active:scale-[0.985]',
         'focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-storm-gray',
         className,
@@ -78,45 +76,49 @@ export function EventPhotoCard({ event, coverUrl, index = 0, wide = false, class
         aria-hidden="true"
       />
 
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-storm-gray-deep/55 px-2.5 py-1 text-xs font-semibold text-white shadow-sm ring-1 ring-white/20 backdrop-blur-md">
-        <span className={cn('size-1.5 rounded-full', STATUS_DOTS[event.status] ?? 'bg-[#a5b3c0]')} aria-hidden="true" />
-        {statusLabel(event.status)}
-      </span>
+      <div className="flex items-center gap-2 text-xs font-semibold">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-storm-gray-deep/55 px-2.5 py-1 text-white shadow-sm ring-1 ring-white/20 backdrop-blur-md">
+          <span
+            className={cn('size-1.5 rounded-full', STATUS_DOTS[event.status] ?? 'bg-[#a5b3c0]')}
+            aria-hidden="true"
+          />
+          {statusLabel(event.status)}
+        </span>
+        {isNew && <span className="rounded-full bg-sun-yellow px-2.5 py-1 text-storm-gray shadow-sm">New</span>}
+      </div>
 
-      <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0 [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
-          <h3 className="line-clamp-2 text-xl leading-tight font-extrabold tracking-tight break-words sm:text-2xl">
-            {event.name}
-          </h3>
-          <ul className="mt-2 space-y-1 text-sm text-pale-sky [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-sun-yellow">
+      <div className="[text-shadow:0_1px_12px_rgb(0_0_0/0.35)]">
+        <h3 className="line-clamp-2 text-xl leading-tight font-extrabold tracking-tight break-words sm:text-2xl">
+          {event.name}
+        </h3>
+        <div className="mt-2 flex items-end justify-between gap-3">
+          <ul className="min-w-0 space-y-1 text-sm text-pale-sky [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-sun-yellow">
             {event.location && (
               <li className="flex min-w-0 items-center gap-1.5">
                 <MapPin aria-hidden="true" />
                 <span className="min-w-0 truncate">{event.location}</span>
               </li>
             )}
-            <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {dates && (
-                <span className="flex items-center gap-1.5">
-                  <CalendarDays aria-hidden="true" />
-                  {dates}
-                </span>
-              )}
-              {typeof members === 'number' && (
-                <span className="flex items-center gap-1.5">
-                  <Users aria-hidden="true" />
-                  {members} {members === 1 ? 'participant' : 'participants'}
-                </span>
-              )}
-            </li>
+            {dates && (
+              <li className="flex items-center gap-1.5">
+                <CalendarDays aria-hidden="true" />
+                {dates}
+              </li>
+            )}
+            {typeof members === 'number' && (
+              <li className="flex items-center gap-1.5">
+                <Users aria-hidden="true" />
+                {members} {members === 1 ? 'participant' : 'participants'}
+              </li>
+            )}
           </ul>
+          <span
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md transition-[background-color,color,transform] duration-300 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-sun-yellow group-hover:text-storm-gray group-hover:ring-sun-yellow"
+            aria-hidden="true"
+          >
+            <ArrowRight className="size-5" />
+          </span>
         </div>
-        <span
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-md transition-[background-color,color,transform] duration-300 ease-out-soft group-hover:translate-x-0.5 group-hover:bg-sun-yellow group-hover:text-storm-gray group-hover:ring-sun-yellow"
-          aria-hidden="true"
-        >
-          <ArrowRight className="size-5" />
-        </span>
       </div>
     </Link>
   )

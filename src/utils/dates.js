@@ -42,6 +42,16 @@ export function formatDateRange(start, end) {
   return [from, to].filter(Boolean).join(' – ')
 }
 
+/** The same range without repeating the month or year: "10 – 14 Jan 2027", "28 Jan – 2 Feb 2027". For tight spaces. */
+export function formatDateRangeShort(start, end) {
+  if (!isISODate(start) || !isISODate(end) || end === start) return formatDateRange(start, end)
+  const sameYear = start.slice(0, 4) === end.slice(0, 4)
+  if (!sameYear) return formatDateRange(start, end)
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7)
+  const from = new Intl.DateTimeFormat('en-IN', { day: 'numeric', ...(sameMonth ? {} : { month: 'short' }) })
+  return `${from.format(toLocalDate(start))} – ${formatDate(end)}`
+}
+
 /** A timestamp (ISO string) → "17 Dec 2026, 4:05 pm". */
 export function formatDateTime(value) {
   if (!value) return '—'

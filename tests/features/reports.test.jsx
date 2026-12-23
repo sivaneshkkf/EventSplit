@@ -4,7 +4,7 @@ import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { exportReport } from '@/features/reports/exportReport'
-import HomePage from '@/pages/home/HomePage'
+import AllEventsPage from '@/pages/events/AllEventsPage'
 import ReportsPage from '@/pages/reports/ReportsPage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
 import { getCollection, getFundLedger } from '@/services/collection.service'
@@ -99,7 +99,7 @@ const routes = [
   {
     element: <Outlet />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <AllEventsPage /> },
       {
         path: 'events/:eventId',
         element: <RequireEventMember />,

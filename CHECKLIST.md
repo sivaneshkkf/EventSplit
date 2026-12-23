@@ -283,3 +283,16 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] The "Checking your session…" message is readable over the photo
 - [x] Browser: 320, 390, 768 and 1290 px wide, and a phone on its side (844 × 390); no sideways scroll, no console errors
 - [x] Tests: 2 new (420 total)
+
+## All Events is the landing page (2026-12-23)
+
+- [x] `/` opens the photo gallery right after sign-in; the All Events popup and the old dashboard are gone
+- [x] Removed: welcome banner, large statistics, "My Events" list with its own search and filters, the global sidebar and the bottom bar (Home / Create / Alerts / Settings / More)
+- [x] Header: Create Event (floating button on phones), notifications with the unread count, profile menu with sign out
+- [x] Tabs: Events (search, status filters, gallery), Summary (four counts), Settings (account, gallery options, currency, notifications, app)
+- [x] Card click opens `/events/:eventId/overview`; the event keeps its own navigation, with a way back to All Events in the header (phones), the sidebar and the "⋯" menu
+- [x] Creating an event returns to All Events with the new event first, marked New
+- [x] `/dashboard`, `/events` and `/settings` (with `#notifications`) redirect
+- [x] No database, RLS or money logic changed
+- [x] Tests: 419 pass; lint, Prettier and build clean
+- [x] Browser (dev server, the live event plus preview-only events in the tab, nothing saved): no sideways scroll at 320, 390, 671, 768, 1024 and 1440 px; every route, redirect and way back above; the profile menu opens over the tabs; signed-out visits go to sign-in

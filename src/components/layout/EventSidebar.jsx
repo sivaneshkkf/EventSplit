@@ -7,7 +7,7 @@ import { Logo } from '@/components/common/Logo'
 import { Menu } from '@/components/common/Menu'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { eventTypeLabel } from '@/config/constants'
-import { EVENT_NAV, eventMenuFor, eventPath } from '@/config/navigation'
+import { EVENT_NAV, eventMenuFor, eventPath, SETTINGS_PATH } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { useInstallPrompt } from '@/features/offline/installPrompt'
 import { useAuth } from '@/hooks/useAuth'
@@ -48,7 +48,7 @@ function UserMenu({ collapsed }) {
       items={[
         { key: 'profile', label: 'Profile', icon: UserRound, to: '/profile' },
         { key: 'notifications', label: 'Notifications', icon: Bell, to: '/notifications' },
-        { key: 'settings', label: 'App settings', icon: Settings, to: '/settings' },
+        { key: 'settings', label: 'App settings', icon: Settings, to: SETTINGS_PATH },
         ...(installer.state === 'available'
           ? [{ key: 'install', label: 'Install app', icon: Download, onSelect: install }]
           : []),
@@ -74,11 +74,11 @@ function SidebarLink({ to, icon: Icon, label, collapsed, end }) {
 /**
  * The event workspace's sidebar (tablets and up): logo, the event (name,
  * category, status), the five destinations, the secondary pages (organizer
- * settings, reports, activity), then the user, "All Events" (opens the All
- * Events popup to switch events) and Logout.
+ * settings, reports, activity), then the user, "All Events" (back to the
+ * landing page to open another event) and Logout.
  * `collapsed` shows icons only. Phones use EventBottomNav and EventMenu.
  */
-export function EventSidebar({ collapsed = false, onToggle, onAllEvents }) {
+export function EventSidebar({ collapsed = false, onToggle }) {
   const membership = useEventMembership()
   const { event } = membership
   const { signOut, pending } = useSignOut()
@@ -145,16 +145,7 @@ export function EventSidebar({ collapsed = false, onToggle, onAllEvents }) {
 
       <div className="shrink-0 space-y-1 border-t border-line p-2">
         <UserMenu collapsed={collapsed} />
-        <button
-          type="button"
-          onClick={onAllEvents}
-          aria-haspopup="dialog"
-          title={collapsed ? 'All Events' : undefined}
-          className={cn(NAV_ITEM_STYLES.sidebar(false, collapsed), 'w-full')}
-        >
-          <ArrowLeft className="size-[18px] shrink-0" aria-hidden="true" />
-          <span className={cn(collapsed && 'sr-only')}>All Events</span>
-        </button>
+        <SidebarLink to="/" end icon={ArrowLeft} label="All Events" collapsed={collapsed} />
         <button
           type="button"
           onClick={signOut}

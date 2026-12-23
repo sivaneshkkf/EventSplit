@@ -4,11 +4,10 @@ import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EventWorkspaceLayout } from '@/components/layout/EventWorkspaceLayout'
-import { HeaderSearch } from '@/components/layout/HeaderSearch'
+import AllEventsPage from '@/pages/events/AllEventsPage'
 import CreateEventPage from '@/pages/events/CreateEventPage'
 import EventOverviewPage from '@/pages/events/EventOverviewPage'
 import EventSettingsPage from '@/pages/events/EventSettingsPage'
-import HomePage from '@/pages/home/HomePage'
 import { RequireEventMember } from '@/routes/RequireEventMember'
 import { RequireEventRole } from '@/routes/RequireEventRole'
 import {
@@ -202,7 +201,7 @@ const routes = [
   {
     element: withProbe(<Outlet />),
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <AllEventsPage /> },
       { path: 'events/create', element: <CreateEventPage /> },
       { path: 'unauthorized', element: <p>unauthorized page</p> },
       {
@@ -228,6 +227,7 @@ const routes = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.localStorage.clear()
   vi.mocked(listMyEvents).mockResolvedValue(LIST)
   vi.mocked(getMyPreferences).mockResolvedValue({ defaultCurrency: 'INR', notificationPreferences: {} })
   vi.mocked(getCoverUrls).mockResolvedValue({})
@@ -267,86 +267,6 @@ beforeEach(() => {
       created_at: new Date().toISOString(),
     },
   ])
-})
-
-describe('Landing page', () => {
-  it('welcomes the user and shows only the four event counts (mobile-first spec §3)', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to EventSplit' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Create Event' })).toHaveAttribute('href', '/events/create')
-    const stats = screen.getByRole('region', { name: 'Overall statistics' })
-    const card = async (label) => (await within(stats).findByText(label)).closest('[data-stat-card]')
-    await screen.findByRole('list', { name: 'Events' }) // the event list has loaded
-    expect(await card('Total Events')).toHaveTextContent(/Total Events\s*2/)
-    expect(await card('Active Events')).toHaveTextContent(/Active Events\s*0/)
-    expect(await card('Upcoming')).toHaveTextContent(/Upcoming\s*1/)
-    expect(await card('Completed')).toHaveTextContent(/Completed\s*1/)
-    expect(stats.querySelectorAll('[data-stat-card]')).toHaveLength(4)
-  })
-
-  it('lists My Events without money, each opening its overview, then filters', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    expect(screen.getByRole('heading', { name: 'My Events' })).toBeInTheDocument()
-    const list = await screen.findByRole('list', { name: 'Events' })
-    expect(cards(list)).toHaveLength(2)
-    expect(screen.getByText('2 events')).toBeInTheDocument()
-    const ooty = within(list).getByRole('link', { name: /Ooty Friends Trip/ })
-    expect(ooty).toHaveAttribute('href', `/events/${EVENT_ID}/overview`)
-    expect(within(ooty).getByText('Travel')).toBeInTheDocument()
-    expect(within(ooty).getByText('Ooty')).toBeInTheDocument()
-    expect(within(ooty).getByText('10 Jan 2099 – 14 Jan 2099')).toBeInTheDocument()
-    expect(within(ooty).getByText('3 participants')).toBeInTheDocument()
-    expect(within(ooty).getByText('Upcoming')).toBeInTheDocument()
-    expect(within(ooty).getByText('Open event')).toBeInTheDocument()
-    expect(within(list).queryByText(/₹|\$/)).not.toBeInTheDocument()
-    expect(getMyEventStats).not.toHaveBeenCalled()
-
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search events' }), 'goa')
-    expect(cards(list)).toHaveLength(1)
-    expect(screen.getByText('1 of 2 events')).toBeInTheDocument()
-    expect(screen.getByTestId('location')).toHaveTextContent('/?q=goa')
-
-    await userEvent.click(screen.getByRole('radio', { name: 'Upcoming' }))
-    expect(screen.getByText('No events match')).toBeInTheDocument()
-
-    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
-    expect(cards(screen.getByRole('list', { name: 'Events' }))).toHaveLength(2)
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
-  })
-
-  it('searches by location and filters by status from the URL', async () => {
-    renderRoutes(routes, { initialEntries: ['/?q=goa'] })
-    const list = await screen.findByRole('list', { name: 'Events' })
-    expect(cards(list)).toHaveLength(1)
-    expect(within(list).getByText('Goa Wedding')).toBeInTheDocument()
-
-    renderRoutes(routes, { initialEntries: ['/?status=completed'] })
-    expect(screen.getAllByRole('radio', { name: 'Completed' }).at(-1)).toBeChecked()
-  })
-
-  it('keeps the list simple: no category, date, sort or layout controls; newest first', async () => {
-    renderRoutes(routes, { initialEntries: ['/'] })
-    const list = await screen.findByRole('list', { name: 'Events' })
-    expect(cards(list).map((li) => li.querySelector('h3').textContent)).toEqual(['Ooty Friends Trip', 'Goa Wedding'])
-    for (const name of ['Category', 'Dates', 'Sort by']) expect(screen.queryByRole('combobox', { name })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'List view' })).not.toBeInTheDocument()
-  })
-
-  it('shows an empty state with a create link when there are no events', async () => {
-    vi.mocked(listMyEvents).mockResolvedValue([])
-    renderRoutes(routes, { initialEntries: ['/'] })
-    expect(await screen.findByText('No events yet')).toBeInTheDocument()
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Create New Event' })).toHaveAttribute('href', '/events/create')
-  })
-
-  it('shows errors with a working retry', async () => {
-    vi.mocked(listMyEvents).mockRejectedValueOnce(new Error('boom')).mockResolvedValue(LIST)
-    renderRoutes(routes, { initialEntries: ['/'] })
-    expect(await screen.findByText("Couldn't load your events")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('list', { name: 'Events' })).toBeInTheDocument()
-  })
 })
 
 describe('CreateEventPage', () => {
@@ -407,15 +327,21 @@ describe('CreateEventPage', () => {
     })
   })
 
-  it('creates the event with a status from its dates and opens it', async () => {
+  it('creates the event with a status from its dates and shows it first on All Events', async () => {
     vi.mocked(createEvent).mockResolvedValue({ ...EVENT })
+    vi.mocked(listMyEvents).mockResolvedValue([LIST[1], LIST[0]])
+    window.localStorage.setItem('eventsplit.allEvents.prefs', JSON.stringify({ sort: 'name', includeCompleted: true }))
     await openCreate()
-    vi.mocked(getMyMembership).mockResolvedValue(membership('organizer'))
     await fillRequired()
     await userEvent.type(screen.getByLabelText(/Estimated budget/), '25000.50')
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
 
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/overview`))
+    const gallery = await screen.findByRole('list', { name: 'Events' })
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
+    // First and marked as new, though sorting by name would put it second.
+    expect(cards(gallery)[0]).toHaveTextContent('Ooty Friends Trip')
+    expect(cards(gallery)[0]).toHaveTextContent('New')
+    expect(cards(gallery)[1]).not.toHaveTextContent('New')
     const [values, options] = vi.mocked(createEvent).mock.calls[0]
     expect(values).toMatchObject({
       name: 'Ooty Friends Trip',
@@ -463,7 +389,8 @@ describe('CreateEventPage', () => {
     await fillRequired()
     await userEvent.upload(screen.getByLabelText('Cover image'), new File(['x'], 'cover.png', { type: 'image/png' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }))
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/overview`))
+    expect(await screen.findByRole('link', { name: /Ooty Friends Trip/ })).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
     expect(setEventCover).toHaveBeenCalledWith(EVENT_ID, expect.any(File))
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('Storage is down'))
   })
@@ -643,20 +570,5 @@ describe('Event settings', () => {
     await userEvent.click(confirm)
     await waitFor(() => expect(deleteEvent).toHaveBeenCalledWith(EVENT_ID, 'Ooty Friends Trip', null))
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/))
-  })
-})
-
-describe('HeaderSearch', () => {
-  it("opens the landing page's event list with the query", async () => {
-    renderRoutes(
-      [
-        { path: 'settings', element: withProbe(<HeaderSearch />) },
-        { index: true, element: withProbe(<HeaderSearch />) },
-      ],
-      { initialEntries: ['/settings'] },
-    )
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search your events' }), 'ooty{Enter}')
-    expect(screen.getByTestId('location')).toHaveTextContent('/?q=ooty')
-    expect(screen.getByRole('searchbox', { name: 'Search your events' })).toHaveValue('ooty')
   })
 })
