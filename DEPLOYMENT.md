@@ -87,7 +87,7 @@ These live in the hosted project, not in the repository:
 
    Sign-up confirmations and password-reset emails use these URLs.
 2. **Authentication → Providers → Email:**
-   - keep "Confirm email" on;
+   - "Confirm email" is off (the owner's choice, 2026-12-24), so sign-up needs no email. Turn it on only with your own SMTP: the built-in email service sends just a few emails per hour;
    - set the minimum password length to 8, with letters and digits (matches the app and `supabase/config.jsonc`).
 3. **Authentication → Attack protection:**
    - turn on **leaked-password protection** (the one remaining `db advisors` warning; needs the Pro plan);

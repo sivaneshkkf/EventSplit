@@ -336,3 +336,17 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Phone number, email and invite link are in the person's details (tap the row); details now also show whether they've joined and their invite link
 - [x] The smallest phones (320 px) show the payment status under the amount; an event without a collection shows Role and status instead
 - [x] Checked in the browser at 320, 360, 390, 430, 768 and 1280 px: no sideways scroll, nothing cut off
+
+## Sign-up without email confirmation (2026-12-24)
+
+- [x] Checked first that nothing uses an email address to give access (invite links only) and that no account was waiting for confirmation
+- [x] Confirm email turned off in the hosted project; verified on the live auth service, no other setting changed
+- [x] Checked in the browser on a local stand-in: Create account → Join event → the event, and a clear message for an email that already has an account
+
+## People added after the expenses (2026-12-24)
+
+- [x] Card on Participants and Split for people missing from expenses, with **Add to expenses** (organizer and admins)
+- [x] Dialog: who, which equal expenses, share before and after; each saved with its version, and one that fails doesn't stop the rest
+- [x] Still shown for the older expenses after a newer one includes everybody; people left out on purpose are not reported
+- [x] "No share" instead of "Settled" for someone in no expense
+- [x] Checked in the browser on a local stand-in with the real database functions: totals, fund and nets agree, also when the amount doesn't divide evenly

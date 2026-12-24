@@ -28,6 +28,7 @@ import { useEventMembership } from '@/context/eventMembershipContext'
 import { RefundModal } from '@/features/collection/CollectionModals'
 import { EventFundSection } from '@/features/collection/EventFundSection'
 import { ExpenseSplitList } from '@/features/expense-management/ExpenseSplitList'
+import { LeftOutCard } from '@/features/expense-management/LeftOutCard'
 import { expenseTotals, isManager } from '@/features/expense-management/expenseRules'
 import { BalanceList } from '@/features/settlement-management/BalanceList'
 import { RecordPaymentModal } from '@/features/settlement-management/RecordPaymentModal'
@@ -37,6 +38,7 @@ import { canRecordPayments, finalizeChecks, settlementPlan } from '@/features/se
 import { useCollection } from '@/hooks/useCollection'
 import { useUpdateEventStatus } from '@/hooks/useEvents'
 import { useExpenses } from '@/hooks/useExpenses'
+import { useRoster } from '@/hooks/useMembers'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useBalances } from '@/hooks/useSettlements'
 import { cn } from '@/utils/cn'
@@ -165,6 +167,7 @@ function FinalizeModal({ event, review, onClose }) {
 function SummaryView({ membership, balances, expenses, collection, onRecord }) {
   const { event } = membership
   const [refunding, setRefunding] = useState(null)
+  const roster = useRoster(event.id)
   const fund = collection.data?.fund ?? null
   const fundPaise = fund?.balancePaise ?? 0
   const money = (paise) => formatMoney(paise, event.currency)
@@ -236,6 +239,8 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
         />
       </section>
 
+      <LeftOutCard membership={membership} roster={roster.data} expenses={expenses.data} keepNoShare />
+
       {open.length > 0 && (
         <Card className="border-pending/40">
           <CardHeader
@@ -267,7 +272,7 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
         <BalanceList balances={rows} currency={event.currency} meId={membership.id} showContributed={Boolean(fund)} />
         <p className="mt-4 flex gap-2 text-xs text-ink-muted">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          “Gets back”: is owed money. “Owes”: has money to pay.{' '}
+          “Gets back”: is owed money. “Owes”: has money to pay. “No share”: isn’t in any approved expense.{' '}
           {fund ? `All nets add up to what the event fund holds (${money(fundPaise)}).` : 'All nets add up to zero.'}
         </p>
       </Card>

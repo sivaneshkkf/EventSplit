@@ -92,7 +92,7 @@ Done for the hosted project `gijnvvqovipsuhgasanq`: steps 1, 2 and 4a (2026-12-1
 3. **Auth settings** (Dashboard → Authentication):
    - Site URL: `http://localhost:5173` (and your production URL later).
    - Redirect URLs: `http://localhost:5173/**`. This is needed for the email-verification and password-reset links.
-   - Email provider: on, with **Confirm email** on.
+   - Email provider: on, with **Confirm email** off (the owner's choice, 2026-12-24): new accounts are signed in straight away. Nothing in the app trusts an email address for access; events are joined through invite links only. With it on, the app shows "Check your email" instead, and still works.
    - Password: minimum length **8**, requirement **letters and digits**. This matches the form validation and `supabase/config.jsonc`.
 4. **Apply the migrations**, using one of these:
    - a. Hosted project:
@@ -147,6 +147,7 @@ These are implemented as described and are easy to change:
 - `src/services/supabase.js` doesn't throw at import time when the env vars are missing. It exports `null`, and `requireSupabase()` throws a clear error. That way the app still renders and explains the setup, instead of showing a blank page.
 - The Supabase CLI v3 writes `supabase/config.jsonc` instead of `config.toml`.
 - **Splits are chosen on Split Management, not on Add expense** (user's request, 2026-12-19). The spec puts the split method on the expense form (§6.1, §7). A new expense is shared equally by everyone; changing it is a second step. No database change: the split still goes through `update_expense`.
+- **People added later are not added to saved expenses by themselves** (2026-12-24). An expense is shared by the people chosen when it was saved. A manager sees a card on Participants and Split for anyone who shares no expense, or who was added after an equal expense that everybody in the event then shares. **Add to expenses** ticks those expenses, shows each share before and after, and saves each through `update_expense` (history, version check). Custom, percentage and weighted splits are changed by hand. The split table says "No share", not "Settled", for someone with nothing contributed, paid or shared.
 - **The landing page has no money cards** (user's request, 2026-12-19): the redesign spec asked for Total Members, Total Collected, Total Expenses, Pending Collection and Remaining Event Fund across events; those figures are per event, so they live on the event cards and the event dashboard.
 - **Mobile-first spec (2026-12-21):**
   - "Edit event details" and "Event settings" both open the organizer's settings page (`#details` / `#collection`); there is no separate edit page.
@@ -289,7 +290,7 @@ Phase 3 decisions (the spec leaves these open; easy to change):
 | **Invite link** | Method 3: a link for one person, shown once with Copy, WhatsApp and the system share sheet. One live link per person; a new one replaces the old |
 | **Invitation** (`/invite/:token`) | Signed out: sign in or register, then back. Signed in: what the event is, who invited you and who you'll join as; then **Join event**. Expired, cancelled, used and already-a-member links each get their own explanation |
 
-**How an invited person gets in (2026-12-24).** Open the link → create an account (or sign in) → confirm the email → **Join event** → the event. Signing up alone gives no access: joining is what links the account to the person the organizer added. The opened invitation is remembered on that device for seven days (`eventsplit.pendingInvite`, `src/utils/pendingInvite.js`), so signing in from anywhere leads back to it, and All Events shows a "You're invited to …" card until they join or dismiss it. With no events, All Events also offers **Join with a link**, which takes a pasted link or the whole message.
+**How an invited person gets in (2026-12-24).** Open the link → create an account (or sign in) → **Join event** → the event. (There is an extra email step only if **Confirm email** is turned on in Supabase.) Signing up alone gives no access: joining is what links the account to the person the organizer added. The opened invitation is remembered on that device for seven days (`eventsplit.pendingInvite`, `src/utils/pendingInvite.js`), so signing in from anywhere leads back to it, and All Events shows a "You're invited to …" card until they join or dismiss it. With no events, All Events also offers **Join with a link**, which takes a pasted link or the whole message.
 
 Who can do what (UI and server agree; the server decides):
 

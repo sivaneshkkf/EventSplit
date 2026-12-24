@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { useEventMembership } from '@/context/eventMembershipContext'
+import { LeftOutCard } from '@/features/expense-management/LeftOutCard'
 import { peopleFromRoster } from '@/features/groups/peopleRules'
 import { PeoplePickerModal } from '@/features/groups/picker/PeoplePickerModal'
 import { AddParticipantModal } from '@/features/participant-management/AddParticipantModal'
@@ -299,6 +300,8 @@ export default function ParticipantsPage() {
         />
       ) : (
         <>
+          <LeftOutCard membership={membership} roster={roster.data} expenses={expenses.data} />
+
           <FilterBar
             search={
               <SearchField

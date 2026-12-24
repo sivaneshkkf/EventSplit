@@ -125,6 +125,24 @@ export const useUpdateExpense = (eventId) =>
     return { expense, failedReceipts: failed }
   })
 
+/**
+ * Saves several expenses one after another ([{ expense, values }]), each with
+ * the version it was shown with. One that fails doesn't stop the rest:
+ * returns { saved, failed: [{ expense, error }] }.
+ */
+export const useAddPeopleToExpenses = () =>
+  useExpenseMutation(async (updates) => {
+    const failed = []
+    for (const { expense, values } of updates) {
+      try {
+        await updateExpense(expense.id, expense.version, values)
+      } catch (error) {
+        failed.push({ expense, error })
+      }
+    }
+    return { saved: updates.length - failed.length, failed }
+  })
+
 export const useApproveExpense = () =>
   useExpenseMutation(({ expenseId, version, comments }) => approveExpense(expenseId, version, comments))
 export const useRejectExpense = () =>

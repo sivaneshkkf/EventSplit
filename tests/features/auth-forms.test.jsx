@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ForgotPasswordForm } from '@/features/authentication/ForgotPasswordForm'
 import { LoginForm } from '@/features/authentication/LoginForm'
@@ -115,6 +116,15 @@ describe('RegisterForm', () => {
       password: 'tripfund1',
       redirectPath: '/invite/abc',
     })
+  })
+
+  it('goes straight on, with no email step, when confirmation is off', async () => {
+    vi.mocked(signUp).mockResolvedValue({ user: { id: 'u1' }, session: { access_token: 't' } })
+    renderForm(<RegisterForm />)
+    await fillValid()
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Account created. Welcome to EventSplit!'))
+    expect(screen.getByTestId('location')).toHaveTextContent('/form') // GuestOnly forwards the signed-in user
   })
 
   it('shows the server error when sign-up fails', async () => {

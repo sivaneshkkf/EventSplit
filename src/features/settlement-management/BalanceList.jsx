@@ -5,14 +5,21 @@ import { BalanceAmount } from './BalanceAmount'
 
 const STATUS_NOTES = { invited: 'Not joined yet', left: 'Left', removed: 'Removed' }
 
+/** Nothing contributed, paid, shared or settled: "Settled" would suggest they had something to settle. */
+const untouched = (b) =>
+  ['netPaise', 'contributedPaise', 'paidPaise', 'sharePaise', 'returnedPaise', 'sentPaise', 'receivedPaise'].every(
+    (key) => !b[key],
+  )
+
 /**
  * Each participant's result (mobile-first spec §12.2) as a table:
  * contributed to the event fund, paid personally, their share, and the net
  * with an explicit "Gets back" / "Owes" / "Settled" label. Refunds from the
  * fund and confirmed payments get columns when anyone has them (they are
  * part of the net). Phones show the name with the share under it, and the
- * net; wider screens add the rest. Approved expenses and confirmed payments only; payments waiting for
- * confirmation are noted under the name, not counted.
+ * net; wider screens add the rest. Someone in no approved expense, with nothing
+ * paid, reads "No share". Approved expenses and confirmed payments only;
+ * payments waiting for confirmation are noted under the name, not counted.
  */
 export function BalanceList({ balances, currency, meId, showContributed = true }) {
   const money = (paise) => formatMoney(paise, currency)
@@ -64,7 +71,12 @@ export function BalanceList({ balances, currency, meId, showContributed = true }
       key: 'net',
       header: 'Net',
       align: 'right',
-      render: (b) => <BalanceAmount paise={b.netPaise} currency={currency} showLabel stacked />,
+      render: (b) =>
+        untouched(b) ? (
+          <span className="text-ink-muted">No share</span>
+        ) : (
+          <BalanceAmount paise={b.netPaise} currency={currency} showLabel stacked />
+        ),
     },
   ].filter(Boolean)
 
