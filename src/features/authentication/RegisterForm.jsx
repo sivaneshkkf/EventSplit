@@ -9,7 +9,7 @@ import { PasswordField } from '@/components/forms/PasswordField'
 import { TextField } from '@/components/forms/TextField'
 import { useAuth } from '@/hooks/useAuth'
 import { signUp } from '@/services/auth.service'
-import { safeRedirectPath } from '@/utils/redirect'
+import { afterSignInPath } from '@/utils/pendingInvite'
 import { registerSchema } from '@/validations/auth.schemas'
 
 /**
@@ -21,7 +21,7 @@ export function RegisterForm() {
   const { isConfigured } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectPath = safeRedirectPath(searchParams.get('redirect'))
+  const redirectPath = afterSignInPath(searchParams.get('redirect'))
   const [authError, setAuthError] = useState(null)
   const {
     register,

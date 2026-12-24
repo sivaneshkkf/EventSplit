@@ -12,6 +12,7 @@ import {
   readAllEventsParams,
 } from '@/features/event-management/allEvents/allEventsRules'
 import { GroupsPanel } from '@/features/groups/GroupsPanel'
+import { PendingInviteCard } from '@/features/invitations/PendingInviteCard'
 import { eventCounts } from '@/features/reports/reportRules'
 import { useCoverUrls, useMyEvents } from '@/hooks/useEvents'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -69,6 +70,7 @@ export default function AllEventsPage() {
             aria-labelledby={`${idPrefix}-tab-${tab}`}
             className="animate-fade-in"
           >
+            {tab === 'events' && <PendingInviteCard />}
             {tab === 'events' && (
               <EventsPanel
                 events={events}

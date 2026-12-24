@@ -7,9 +7,11 @@ import {
   CalendarPlus,
   CircleCheck,
   FilterX,
+  Link2,
   Plus,
   Sparkles,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Button, ButtonLink } from '@/components/common/Button'
 import { Card, CardHeader } from '@/components/common/Card'
 import { SectionHeading } from '@/components/common/SectionHeading'
@@ -19,6 +21,7 @@ import { Skeleton } from '@/components/feedback/Skeleton'
 import { SearchField } from '@/components/forms/SearchField'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { SORT_OPTIONS } from '@/features/event-management/eventFilters'
+import { InviteLinkModal } from '@/features/invitations/InviteLinkModal'
 import { eventCounts } from '@/features/reports/reportRules'
 import { AccountCard } from '@/features/settings/AccountCard'
 import { AppSettings } from '@/features/settings/AppSettings'
@@ -42,6 +45,31 @@ function GallerySkeleton() {
         <CardSkeleton key={i} />
       ))}
     </div>
+  )
+}
+
+/** Nobody's first screen should be a dead end: start an event, or join one you were invited to. */
+function NoEvents() {
+  const [joining, setJoining] = useState(false)
+  return (
+    <>
+      <EmptyState
+        icon={CalendarPlus}
+        title="No events yet"
+        description="Were you invited? Open the invite link the organizer sent you and tap Join event. Or create an event of your own."
+        action={
+          <>
+            <ButtonLink to="/events/create" icon={Plus}>
+              Create Event
+            </ButtonLink>
+            <Button variant="secondary" icon={Link2} onClick={() => setJoining(true)}>
+              Join with a link
+            </Button>
+          </>
+        }
+      />
+      <InviteLinkModal open={joining} onClose={() => setJoining(false)} />
+    </>
   )
 }
 
@@ -126,16 +154,7 @@ export function EventsPanel({ events, covers, visible, filters, counts, createdI
       ) : total === 0 && awaitingCreated ? (
         <GallerySkeleton />
       ) : total === 0 ? (
-        <EmptyState
-          icon={CalendarPlus}
-          title="No events yet"
-          description="Create your first trip or event. You'll be its organizer and can invite everyone else."
-          action={
-            <ButtonLink to="/events/create" icon={Plus}>
-              Create Event
-            </ButtonLink>
-          }
-        />
+        <NoEvents />
       ) : visible.length === 0 ? (
         <EmptyState
           icon={FilterX}

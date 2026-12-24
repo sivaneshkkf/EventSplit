@@ -5,7 +5,8 @@ import { TextField } from '@/components/forms/TextField'
 import { AuthCard } from '@/components/layout/AuthLayout'
 import { ResendVerificationButton } from '@/features/authentication/ResendVerificationButton'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { safeRedirectPath } from '@/utils/redirect'
+import { afterSignInPath } from '@/utils/pendingInvite'
+import { loginPathFor } from '@/utils/redirect'
 
 /**
  * "Check your email" screen after registration. The email address arrives in
@@ -15,14 +16,18 @@ export default function VerifyEmailPage() {
   usePageTitle('Verify your email')
   const location = useLocation()
   const knownEmail = location.state?.email ?? ''
-  const redirectPath = safeRedirectPath(location.state?.redirectPath)
+  const redirectPath = afterSignInPath(location.state?.redirectPath)
+  const invited = redirectPath.startsWith('/invite/')
   const [email, setEmail] = useState(knownEmail)
 
   return (
     <AuthCard
       title="Check your email"
       footer={
-        <Link to="/login" className="font-medium text-brand-strong hover:text-brand-hover">
+        <Link
+          to={loginPathFor({ pathname: redirectPath })}
+          className="font-medium text-brand-strong hover:text-brand-hover"
+        >
           Back to sign in
         </Link>
       }
@@ -38,6 +43,7 @@ export default function VerifyEmailPage() {
             'We sent you a verification link.'
           )}{' '}
           Open it on this device to finish creating your account.
+          {invited && ' Your invitation opens next, where you tap Join event.'}
         </p>
       </div>
 

@@ -8,6 +8,7 @@ import { AuthCard } from '@/components/layout/AuthLayout'
 import { NewPasswordForm } from '@/features/authentication/NewPasswordForm'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { afterSignInPath } from '@/utils/pendingInvite'
 
 /** Reads an auth error Supabase may put in the URL (expired or used link). */
 function readLinkError() {
@@ -58,7 +59,7 @@ export default function ResetPasswordPage() {
         submitLabel="Save new password"
         onSuccess={() => {
           endRecovery()
-          navigate('/', { replace: true })
+          navigate(afterSignInPath(), { replace: true })
         }}
       />
     </AuthCard>

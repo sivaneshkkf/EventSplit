@@ -9,7 +9,7 @@ import { PasswordField } from '@/components/forms/PasswordField'
 import { TextField } from '@/components/forms/TextField'
 import { useAuth } from '@/hooks/useAuth'
 import { signIn } from '@/services/auth.service'
-import { safeRedirectPath } from '@/utils/redirect'
+import { afterSignInPath } from '@/utils/pendingInvite'
 import { loginSchema } from '@/validations/auth.schemas'
 import { ResendVerificationButton } from './ResendVerificationButton'
 
@@ -20,7 +20,7 @@ import { ResendVerificationButton } from './ResendVerificationButton'
 export function LoginForm() {
   const { isConfigured } = useAuth()
   const [searchParams] = useSearchParams()
-  const redirectPath = safeRedirectPath(searchParams.get('redirect'))
+  const redirectPath = afterSignInPath(searchParams.get('redirect'))
   const [authError, setAuthError] = useState(null)
   const {
     register,

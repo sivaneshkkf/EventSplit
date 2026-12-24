@@ -1,4 +1,5 @@
 import { CalendarDays, MailOpen, MapPin, UserRound } from 'lucide-react'
+import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, ButtonLink } from '@/components/common/Button'
@@ -13,9 +14,7 @@ import { useAcceptInvitation, useInvitation } from '@/hooks/useMembers'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDateRange, formatDateTime } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
-
-// Invitation tokens are 32 random bytes, base64url-encoded (43 characters).
-const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
+import { forgetInvite, isInviteToken, rememberInvite } from '@/utils/pendingInvite'
 
 function DeadEnd({ title, description, eventId }) {
   return (
@@ -38,17 +37,25 @@ function DeadEnd({ title, description, eventId }) {
  * /invite/:token (spec §5.4, Method 3). Signed out: sign in or register, then
  * come back here. Signed in: see what the invitation is for, then join. The
  * server checks the token (hashed, single-use, unexpired) and links your
- * account to the person the organizer added.
+ * account to the person the organizer added. Until that happens the invitation
+ * is remembered on this device, so signing in from anywhere leads back here.
  */
 export default function AcceptInvitationPage() {
   usePageTitle('Invitation')
   const { token } = useParams()
   const { status } = useAuth()
   const navigate = useNavigate()
-  const validToken = TOKEN_RE.test(token ?? '')
+  const validToken = isInviteToken(token)
   const invitation = useInvitation(token, { enabled: validToken && status === 'authenticated' })
   const accept = useAcceptInvitation()
   const backHere = encodeURIComponent(`/invite/${token}`)
+  const answered = invitation.isSuccess && (invitation.data?.status !== 'pending' || invitation.data.already_member)
+
+  useEffect(() => {
+    if (!validToken) return
+    if (answered) forgetInvite(token)
+    else rememberInvite(token)
+  }, [validToken, answered, token])
 
   if (status === 'loading') return <FullPageLoader label="Checking your session…" onPhoto />
 
@@ -146,6 +153,7 @@ export default function AcceptInvitationPage() {
   function join() {
     accept.mutate(token, {
       onSuccess: (eventId) => {
+        forgetInvite(token)
         toast.success(`Welcome to ${inv.event_name}!`)
         navigate(`/events/${eventId}/overview`, { replace: true })
       },

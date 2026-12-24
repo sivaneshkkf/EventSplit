@@ -17,7 +17,7 @@
 | Environment variables | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key) for production, preview and development. No service-role key |
 | Supabase project | `gijnvvqovipsuhgasanq` (production) |
 
-Still to do in the Supabase dashboard (Authentication → URL Configuration): set *Site URL* to `https://eventsplitkkf.vercel.app` and add `https://eventsplitkkf.vercel.app/**` to *Redirect URLs*, so sign-up confirmation and password-reset emails link to the live site (step 4.1).
+**Email links (done 2026-12-24).** Supabase's *Site URL* is `https://eventsplitkkf.vercel.app` and *Redirect URLs* has `https://eventsplitkkf.vercel.app/**`, so sign-up confirmation and password-reset emails open the live site. Before that, the default `http://localhost:3000` sent people to a page that doesn't exist. Don't run `npx supabase config push` from this repository: `supabase/config.jsonc` holds the local addresses and would undo this.
 
 There are no Edge Functions to deploy: every server operation is a security-definer RPC in `supabase/migrations/`.
 
