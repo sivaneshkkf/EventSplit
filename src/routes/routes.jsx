@@ -17,6 +17,7 @@ import EditExpensePage from '@/pages/expenses/EditExpensePage'
 import ExpenseDetailsPage from '@/pages/expenses/ExpenseDetailsPage'
 import ExpensesPage from '@/pages/expenses/ExpensesPage'
 import AcceptInvitationPage from '@/pages/participants/AcceptInvitationPage'
+import JoinEventPage from '@/pages/participants/JoinEventPage'
 import ParticipantsPage from '@/pages/participants/ParticipantsPage'
 import CollectionPage from '@/pages/collection/CollectionPage'
 import ReportsPage from '@/pages/reports/ReportsPage'
@@ -68,6 +69,7 @@ export const routes = [
           },
           { path: 'reset-password', element: <ResetPasswordPage /> },
           { path: 'invite/:token', element: <AcceptInvitationPage /> },
+          { path: 'join/:token', element: <JoinEventPage /> },
         ],
       },
 

@@ -1,4 +1,15 @@
-import { BadgeCheck, CalendarCheck, CircleX, HandCoins, Pencil, Receipt, UserPlus, Users } from 'lucide-react'
+import {
+  BadgeCheck,
+  CalendarCheck,
+  CircleX,
+  HandCoins,
+  Pencil,
+  Receipt,
+  UserCheck,
+  UserPlus,
+  UserSearch,
+  Users,
+} from 'lucide-react'
 
 /**
  * The in-app notification types (spec §17), grouped for Settings, with the
@@ -13,6 +24,13 @@ export const NOTIFICATION_TYPES = {
     tab: 'participants',
   },
   participant_joined: { label: 'Someone joins your event', group: 'people', icon: Users, tab: 'participants' },
+  join_requested: {
+    label: 'Someone asks to join with the shared link',
+    group: 'people',
+    icon: UserSearch,
+    tab: 'participants',
+  },
+  join_answered: { label: 'Your request to join is answered', group: 'people', icon: UserCheck, tab: 'overview' },
   expense_submitted: { label: 'An expense waits for approval', group: 'expenses', icon: Receipt, tab: 'expenses' },
   expense_approved: { label: 'Your expense is approved', group: 'expenses', icon: BadgeCheck, tab: 'expenses' },
   expense_rejected: { label: 'Your expense is rejected', group: 'expenses', icon: CircleX, tab: 'expenses' },

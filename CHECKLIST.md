@@ -360,3 +360,13 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Migration 19 tested on PGlite with every earlier suite
 - [x] Checked in the browser at 320, 390 and 1280 px on a local stand-in
 - [x] Migration 19 applied to the hosted database on 2026-12-24, before the new frontend was deployed, and verified read-only; no amount changed
+
+## One link for everyone (2026-12-24)
+
+- [x] One event link to create, copy, share, replace and turn off (organizer and admins)
+- [x] Sign in or register, choose your name, ask to join; nothing in the event is visible before approval
+- [x] Requests on Participants: approve, decline, approve all; two people for one name are kept apart
+- [x] Notifications for managers and for the person who asked
+- [x] Migration 20 tested on PGlite with every earlier suite
+- [x] Checked in the browser at 320, 390 and 1280 px on a local stand-in
+- [x] Migration 20 applied to the hosted database on 2026-12-24, before the new frontend was deployed, and verified read-only; no data changed

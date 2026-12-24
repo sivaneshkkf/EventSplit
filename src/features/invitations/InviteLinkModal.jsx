@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/common/Button'
 import { TextField } from '@/components/forms/TextField'
 import { Modal } from '@/components/modals/Modal'
-import { inviteTokenFrom } from '@/utils/pendingInvite'
+import { inviteLinkFrom, invitePath } from '@/utils/pendingInvite'
 
 /** Paste an invite link (or the whole message it came in) to open the invitation. */
 export function InviteLinkModal({ open, onClose }) {
@@ -20,8 +20,8 @@ export function InviteLinkModal({ open, onClose }) {
 
   function submit(event) {
     event.preventDefault()
-    const token = inviteTokenFrom(text)
-    if (token) navigate(`/invite/${token}`)
+    const link = inviteLinkFrom(text)
+    if (link) navigate(invitePath(link))
     else
       setError(text.trim() ? "That isn't a full invite link. Copy the whole link and try again." : 'Paste your link.')
   }

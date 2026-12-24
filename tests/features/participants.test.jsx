@@ -25,6 +25,10 @@ import { listExpenses } from '@/services/expense.service'
 import { getBalances } from '@/services/settlement.service'
 import { LocationProbe, makeAuth, renderRoutes } from '../test-utils'
 
+vi.mock('@/services/join.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listJoinRequests: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('@/services/member.service', () => ({
   getMyMembership: vi.fn(),
   listMembers: vi.fn(),

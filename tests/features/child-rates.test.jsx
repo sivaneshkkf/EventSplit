@@ -21,6 +21,10 @@ import {
 import { getBalances } from '@/services/settlement.service'
 import { renderRoutes } from '../test-utils'
 
+vi.mock('@/services/join.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listJoinRequests: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('@/services/member.service', async (importOriginal) => ({
   ...(await importOriginal()),
   getMyMembership: vi.fn(),

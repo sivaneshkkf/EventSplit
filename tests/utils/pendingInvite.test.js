@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { afterSignInPath, forgetInvite, inviteTokenFrom, pendingInvite, rememberInvite } from '@/utils/pendingInvite'
+import {
+  afterSignInPath,
+  forgetInvite,
+  inviteLinkFrom,
+  invitePath,
+  pendingInvite,
+  pendingInviteLink,
+  rememberInvite,
+} from '@/utils/pendingInvite'
 
 const TOKEN = `${'Ab3_-'.repeat(8)}xyz`
 const OTHER = 'z'.repeat(43)
@@ -9,7 +17,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('inviteTokenFrom', () => {
+describe('inviteLinkFrom', () => {
   it.each([
     [TOKEN, TOKEN],
     [`  https://eventsplitkkf.vercel.app/invite/${TOKEN}\n`, TOKEN],
@@ -21,7 +29,14 @@ describe('inviteTokenFrom', () => {
     ['', null],
     [undefined, null],
   ])('reads the token from %j', (text, token) => {
-    expect(inviteTokenFrom(text)).toBe(token)
+    expect(inviteLinkFrom(text)).toEqual(token && { token, shared: false })
+  })
+
+  it('tells the link for everyone from a personal one', () => {
+    const link = inviteLinkFrom(`Join “Ooty” on EventSplit. Open this link: https://x.app/join/${TOKEN}`)
+    expect(link).toEqual({ token: TOKEN, shared: true })
+    expect(invitePath(link)).toBe(`/join/${TOKEN}`)
+    expect(inviteLinkFrom(`https://x.app/join/${TOKEN.slice(1)}`)).toBeNull()
   })
 })
 
@@ -64,5 +79,8 @@ describe('afterSignInPath', () => {
     expect(afterSignInPath(null)).toBe(`/invite/${TOKEN}`)
     expect(afterSignInPath('https://evil.example')).toBe(`/invite/${TOKEN}`)
     expect(afterSignInPath('/events/abc/expenses')).toBe('/events/abc/expenses')
+    rememberInvite(OTHER, { shared: true })
+    expect(pendingInviteLink()).toEqual({ token: OTHER, shared: true })
+    expect(afterSignInPath(null)).toBe(`/join/${OTHER}`)
   })
 })

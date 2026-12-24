@@ -21,6 +21,11 @@ export const queryKeys = {
   directory: (userId) => ['directory', userId],
   memberImages: (paths) => ['memberImages', [...paths].sort()],
   invitation: (token) => ['invitation', token],
+  /** The event's shared link, and who asked to join with it (managers only). */
+  joinLink: (eventId) => ['events', 'joinLink', eventId],
+  joinRequests: (eventId) => ['events', 'joinRequests', eventId],
+  /** What someone who opened the shared link sees. */
+  joinPage: (token) => ['joinPage', token],
   categories: () => ['categories'],
   expenses: (eventId) => ['events', 'expenses', eventId],
   expense: (eventId, expenseId) => ['events', 'expenses', eventId, expenseId],

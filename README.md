@@ -23,6 +23,7 @@ EventSplit is a group trip and event expense-splitting PWA for personal use with
 | + | Mobile-first simplification ([`EventSplit_Mobile_First_Implementation_Spec.md`](EventSplit_Mobile_First_Implementation_Spec.md)): five event destinations with a phone bottom bar, compact Overview, participant edit/detail/notes, collection payment history, expense totals by payment source, one Split page with organizer review | **Done.** Migration 17 (`20261221100000_participant_details.sql`) applied to the hosted project on 2026-12-21 and verified read-only: `update_event_member`, `list_collection_payments`, `list_event_members` and `add_event_members` are security definer with an empty search path, callable by signed-in users and not by `anon`; `event_members.notes` is not readable through the table; 17 migrations in the remote history |
 | + | [Groups and saved members](#groups-and-saved-members-2026-12-23): a Groups tab, reusable people, and adding them to events from groups or another event | **Done.** Migration 18 (`20261223100000_member_groups.sql`) applied to the hosted project on 2026-12-24 and verified read-only: RLS on the three new tables with owner-only reads and no direct writes, nothing for `anon`; the ten RPCs are security definer with an empty search path, callable by signed-in users only; `member-images` is private; existing event, participant, expense and collection rows unchanged; 18 migrations in the remote history; advisors list the expected lint 0029 (51 RPCs) and the leaked-password setting, nothing else |
 | + | [Children's rates](#childrens-rates-2026-12-24): mark a participant as a child, who pays a percentage of an adult's part in the collection and in expenses | **Done.** Migration 19 (`20261224150000_child_rates.sql`) applied to the hosted project on 2026-12-24 and verified read-only: expected amounts, payments, expenses and shares identical before and after; everybody still an adult and the event at 50%; the new columns readable by members and not writable directly; helpers not callable, the RPCs for signed-in users only, all with an empty search path; 19 migrations in the remote history |
+| + | [One link for everyone](#one-link-for-everyone-2026-12-24): one event link for the whole group; people choose their name and a manager approves them | **Done.** Migration 20 (`20261224180000_event_join_link.sql`) applied to the hosted project on 2026-12-24 and verified read-only: members, contributions, expenses, shares, invitations and profiles identical before and after; both new tables closed to API roles; the new RPCs for signed-in users only, all with an empty search path; 20 migrations in the remote history |
 
 > **Phase 9 migration applied (2026-12-17).** `npx supabase db push --remote --yes` applied `20261217190000_preferences_and_notifications.sql`; the remote history has fifteen migrations. Read-only checks confirmed:
 > - **Profile columns:** `default_currency` (default `'INR'`) and `notification_preferences` (default `{}`) exist with both check constraints. The existing profile has the defaults.
@@ -207,6 +208,7 @@ Rules the code follows:
 | `/login`, `/register`, `/forgot-password`, `/verify-email` | GuestOnly (signed-in users are forwarded to `?redirect=`) | Phase 1–2 ✅ |
 | `/reset-password` | Needs the recovery session from the email link | Phase 2 ✅ |
 | `/invite/:token` | Public. Signed-out users are sent to sign in, then back | Phase 4 ✅ preview and join |
+| `/join/:token` | Public. The event's one link for everyone. Signed-out users are sent to sign in, then back | Choose your name, ask to join, wait for approval |
 | `/` | RequireAuth | All Events, the landing page: Events, Groups, Summary and Settings tabs (`?tab=`), search and status filters (`?q=`, `?status=`), the open group (`?group=`) |
 | `/events/create`, `/profile` | RequireAuth → MainLayout | ✅ |
 | `/events/:eventId/overview` | RequireAuth → RequireEventMember → EventWorkspaceLayout | Overview (compact) |
@@ -658,6 +660,30 @@ Up to 200 people at a time. A new event, its collection and its people are saved
 
 **Code.** `src/features/groups/`: the rules in `peopleRules.js` (no React), the shared picker in `picker/`, and `GroupsPanel.jsx` for the tab.
 
+## One link for everyone (2026-12-24)
+
+Personal invite links are for one person each. An event can now also have one shared link for the whole group.
+
+1. **Participants → One link for all** (organizer and admins): create the link, then copy it or send it on WhatsApp. The same dialog shows it again later, makes a new one (the old one stops working) or turns it off.
+2. Whoever opens `/join/:token` signs in or registers and comes straight back. They choose their own name from the people already added who haven't joined. Children aren't listed. A name that clearly matches their account is chosen for them.
+3. They wait. The page checks for the answer every 10 seconds, and All Events shows a "Waiting to join …" card. They can choose another name or withdraw.
+4. Managers get a notification (`join_requested`) and see the requests at the top of Participants, with the account's name and email: **Approve**, **Decline**, or **Approve all**.
+5. Approving links the account to that person, as accepting a personal invitation does, so their collection, expenses and shares are theirs. Declining lets them choose again.
+
+Rules, all enforced in the database:
+
+- **The link gives no access.** A signed-in user who opens it sees the event's name, dates, place, organizer and the free names. No contact details, no money.
+- **Emails aren't confirmed** (see Authentication), so the name and email shown with a request are what the person typed. The card says to approve only people you know.
+- Two people can ask for the same name. Both are marked, "Approve all" leaves them out, and approving one closes the other.
+- Only the organizer can approve someone who will be an admin.
+- One open request per account and event, at most five a day. Requests close by themselves when the name is taken or removed, or when the person joins another way.
+- The link has no end date; it works until it is turned off or replaced, or the event is cancelled or archived. Requests made before that can still be answered.
+- Unlike personal invitations, the token itself is stored (`event_join_links.token`), so managers can copy the link again. No API role can read the table; only `get_event_join_link` returns it, to managers.
+
+**Data.** Migration `20261224180000_event_join_link.sql` (20): tables `event_join_links` and `join_requests` (RLS on, no policies, no grants to API roles), a trigger on `event_members` that closes requests, notification types `join_requested` and `join_answered`, and the RPCs `get_event_join_link`, `create_event_join_link`, `disable_event_join_link`, `get_join_link`, `request_to_join`, `cancel_join_request`, `list_join_requests`, `approve_join_requests` and `reject_join_request`. Apply it **before** deploying the frontend.
+
+**Code.** `src/pages/participants/JoinEventPage.jsx`, `src/features/invitations/`, `src/hooks/useJoinLink.js`, `src/services/join.service.js`.
+
 ## Children's rates (2026-12-24)
 
 A participant is an adult or a child. A child pays a percentage of an adult's part: the event's rate (half unless the organizer changes it in Event settings → Children), or a rate of their own, from free to 100%, in whole percentages. A child has their own row; a parent's payment for them is recorded under the child's name.
@@ -760,6 +786,7 @@ Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them)
 ## Testing
 
 - **Children's rates (2026-12-24):** **542 tests in 40 files**, all passing. The new ones cover the rates, new and saved splits (shares always add up to the paisa), who may change what, and the question before saved expenses change. On **PGlite**, migration 19 passed 54 SQL checks with real roles; the suites for phases 3–12 still pass with it applied. The whole flow was used in the browser at 320, 390 and 1280 px with the real migrations on a throwaway local database and made-up people.
+- **One link for everyone (2026-12-24):** **576 tests in 42 files**, all passing. The new ones cover opening the link signed out and in, choosing a name, waiting, declining, two people with one name, and the managers' dialog and approvals. Migration 20 has 76 checks of its own on PGlite, and every earlier database suite passes with it. Checked in the browser at 320, 390 and 1280 px on a local stand-in.
 - **Groups and saved members (2026-12-23):** **457 tests in 34 files**, all passing. The new ones cover the matching rules, what is sent to the server, the Groups tab, the picker, Create Event and the Participants page. On **PGlite**, migration 18 passed **130 SQL checks**: ownership and RLS, duplicates, all-or-nothing saves, repeated requests, collections and expenses with added people, and deleting groups and people without changing event or money rows. The suites for phases 3–11 still pass with it applied. The whole flow was also used in the browser with the real migrations on a throwaway local database and made-up people.
 - **Install section (after Phase 9):** **371 tests in 28 files**, all passing. The 15 new ones cover device detection (Android Chrome and Samsung, Windows Edge and Firefox, iPhone Safari and in-app browser, iPad as "Mac" with touch, Mac Chrome) and the section: the install dialog and its success message on Android; the Windows steps when the browser hasn't offered the dialog, then the dialog once it does; no button and the inline steps on iPhone; Safari first from an in-app browser; Firefox; another device's steps; installed. In the browser (production build): Windows and Android (375 px) both show Install app. The pane never offers the browser's own install dialog, so the button opened the steps, and the iPhone steps fit a phone screen.
 - **Phase 9:** `npm test` runs **356 tests in 27 files**, all passing; lint, build and the build check are clean. The 38 new ones, mapped to spec §23:

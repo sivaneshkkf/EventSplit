@@ -18,6 +18,7 @@ export default function VerifyEmailPage() {
   const knownEmail = location.state?.email ?? ''
   const redirectPath = afterSignInPath(location.state?.redirectPath)
   const invited = redirectPath.startsWith('/invite/')
+  const shared = redirectPath.startsWith('/join/')
   const [email, setEmail] = useState(knownEmail)
 
   return (
@@ -44,6 +45,7 @@ export default function VerifyEmailPage() {
           )}{' '}
           Open it on this device to finish creating your account.
           {invited && ' Your invitation opens next, where you tap Join event.'}
+          {shared && ' The event opens next, where you choose your name.'}
         </p>
       </div>
 

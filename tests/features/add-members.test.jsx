@@ -20,6 +20,10 @@ vi.mock('@/services/event.service', async (importOriginal) => ({
   getCoverUrls: vi.fn(),
   createEvent: vi.fn(),
 }))
+vi.mock('@/services/join.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  listJoinRequests: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('@/services/member.service', () => ({
   getMyMembership: vi.fn(),
   listMembers: vi.fn(),

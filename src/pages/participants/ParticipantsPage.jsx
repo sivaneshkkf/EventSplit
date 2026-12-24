@@ -1,4 +1,4 @@
-import { Contact, LayoutList, Table2, UserPlus, Users, UsersRound } from 'lucide-react'
+import { Contact, LayoutList, Link2, Table2, UserPlus, Users, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -16,6 +16,8 @@ import { ChildShares } from '@/features/expense-management/ChildShares'
 import { LeftOutCard } from '@/features/expense-management/LeftOutCard'
 import { peopleFromRoster } from '@/features/groups/peopleRules'
 import { PeoplePickerModal } from '@/features/groups/picker/PeoplePickerModal'
+import { JoinLinkModal } from '@/features/invitations/JoinLinkModal'
+import { JoinRequestsCard } from '@/features/invitations/JoinRequestsCard'
 import { AddParticipantModal } from '@/features/participant-management/AddParticipantModal'
 import { ContactReviewModal } from '@/features/participant-management/ContactReviewModal'
 import { InviteLinkModal } from '@/features/participant-management/InviteLinkModal'
@@ -34,6 +36,7 @@ import {
 } from '@/features/participant-management/memberRules'
 import { useCollection } from '@/hooks/useCollection'
 import { useExpenses } from '@/hooks/useExpenses'
+import { useJoinRequests } from '@/hooks/useJoinLink'
 import {
   useAddMembers,
   useChangeMemberRole,
@@ -126,8 +129,8 @@ function RosterSkeleton() {
  * members behind the Filters button; their detail view (contact, notes,
  * collection payments, personal expense payments). Shares and balances are on
  * the Split page only. For the organizer and admins: adding one or
- * several people (or from contacts, groups or another event), editing details, invite links and
- * removing people (history stays); for the organizer, roles and handing over
+ * several people (or from contacts, groups or another event), editing details, invite links (one
+ * each, or one for everyone with requests to approve) and removing people (history stays); for the organizer, roles and handing over
  * the event.
  */
 export default function ParticipantsPage() {
@@ -144,6 +147,8 @@ export default function ParticipantsPage() {
   )
   const defaultPaise = collection.data?.settings?.enabled ? collection.data.settings.defaultPaise : undefined
   const manager = canManageMembers(membership.role)
+  const joinRequests = useJoinRequests(event.id, { enabled: manager })
+  const open = !['cancelled', 'archived'].includes(event.status)
 
   const [query, setQuery] = useState('')
   const [showFormer, setShowFormer] = useState(false)
@@ -151,6 +156,7 @@ export default function ParticipantsPage() {
   // ?add=1 (the dashboard's "Add Participant") opens the add dialog straight away.
   const [params, setParams] = useSearchParams()
   const [addOpen, setAddOpen] = useState(() => manager && params.get('add') === '1')
+  const [sharing, setSharing] = useState(false) // the link for everyone
   const [picking, setPicking] = useState(false) // from groups or another event
   const [contacts, setContacts] = useState(null)
   const [invite, setInvite] = useState(null) // { invitation, memberName }
@@ -286,6 +292,11 @@ export default function ParticipantsPage() {
                 From groups or events
               </Button>
             )}
+            {roster.data && open && (
+              <Button variant="secondary" icon={Link2} onClick={() => setSharing(true)}>
+                One link for all
+              </Button>
+            )}
             <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
               Add participants
             </Button>
@@ -304,6 +315,7 @@ export default function ParticipantsPage() {
         />
       ) : (
         <>
+          {manager && <JoinRequestsCard eventId={event.id} myRole={membership.role} requests={joinRequests} />}
           <LeftOutCard membership={membership} roster={roster.data} expenses={expenses.data} />
           <ChildShares
             membership={membership}
@@ -437,6 +449,13 @@ export default function ParticipantsPage() {
         currency={event.currency}
         onInvited={setInvite}
       />
+      {sharing && (
+        <JoinLinkModal
+          event={event}
+          free={current.filter((m) => m.status === 'invited' && !m.is_child).length}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {picking && (
         <PeoplePickerModal
           sources={['groups', 'event']}

@@ -13,6 +13,15 @@ export function inviteMessage(eventName, url) {
   return `You're invited to “${eventName}” on EventSplit. Join here to track and split our expenses: ${url}`
 }
 
+/** The address of an event's shared link, for everybody. */
+export function joinUrl(token, origin = window.location.origin) {
+  return `${origin}/join/${token}`
+}
+
+export function joinMessage(eventName, url) {
+  return `Join “${eventName}” on EventSplit to see our shared expenses. Open this link, sign in and choose your name: ${url}`
+}
+
 /** A wa.me link that opens WhatsApp with the message ready to send. */
 export function whatsappUrl(text) {
   return `https://wa.me/?text=${encodeURIComponent(text)}`

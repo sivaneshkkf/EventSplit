@@ -1,37 +1,19 @@
-import { CalendarDays, MailOpen, MapPin, UserRound } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button, ButtonLink } from '@/components/common/Button'
-import { StatusBadge } from '@/components/common/StatusBadge'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { FullPageLoader } from '@/components/feedback/FullPageLoader'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { AuthCard } from '@/components/layout/AuthLayout'
-import { eventTypeLabel } from '@/config/constants'
+import { DeadEnd, EventFacts, SignInFirst } from '@/features/invitations/InvitationParts'
 import { useAuth } from '@/hooks/useAuth'
 import { useAcceptInvitation, useInvitation } from '@/hooks/useMembers'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { formatDateRange, formatDateTime } from '@/utils/dates'
+import { formatDateTime } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { forgetInvite, isInviteToken, rememberInvite } from '@/utils/pendingInvite'
-
-function DeadEnd({ title, description, eventId }) {
-  return (
-    <AuthCard title={title} description={description}>
-      <div className="flex flex-col gap-3">
-        {eventId && (
-          <ButtonLink to={`/events/${eventId}/overview`} fullWidth>
-            Open the event
-          </ButtonLink>
-        )}
-        <ButtonLink to="/" variant={eventId ? 'secondary' : 'primary'} fullWidth>
-          Go to dashboard
-        </ButtonLink>
-      </div>
-    </AuthCard>
-  )
-}
 
 /**
  * /invite/:token (spec §5.4, Method 3). Signed out: sign in or register, then
@@ -48,7 +30,6 @@ export default function AcceptInvitationPage() {
   const validToken = isInviteToken(token)
   const invitation = useInvitation(token, { enabled: validToken && status === 'authenticated' })
   const accept = useAcceptInvitation()
-  const backHere = encodeURIComponent(`/invite/${token}`)
   const answered = invitation.isSuccess && (invitation.data?.status !== 'pending' || invitation.data.already_member)
 
   useEffect(() => {
@@ -70,20 +51,7 @@ export default function AcceptInvitationPage() {
 
   if (status !== 'authenticated') {
     return (
-      <AuthCard title="You've been invited" description="Sign in or create an account to join the event on EventSplit.">
-        <div className="mb-6 flex gap-3 rounded-xl bg-brand/5 p-4 text-sm text-ink">
-          <MailOpen className="mt-0.5 size-5 shrink-0 text-brand-strong" aria-hidden="true" />
-          <p>After you sign in you&apos;ll come straight back to this invitation.</p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <ButtonLink to={`/login?redirect=${backHere}`} fullWidth>
-            Sign in to accept
-          </ButtonLink>
-          <ButtonLink to={`/register?redirect=${backHere}`} variant="secondary" fullWidth>
-            Create an account
-          </ButtonLink>
-        </div>
-      </AuthCard>
+      <SignInFirst path={`/invite/${token}`} next="After you sign in you'll come straight back to this invitation." />
     )
   }
 
@@ -164,8 +132,6 @@ export default function AcceptInvitationPage() {
     })
   }
 
-  const dates = formatDateRange(inv.start_date, inv.end_date)
-
   return (
     <AuthCard
       title={`Join ${inv.event_name}`}
@@ -173,28 +139,12 @@ export default function AcceptInvitationPage() {
         inv.invited_by_name ? `${inv.invited_by_name} invited you to this event.` : 'You were invited to this event.'
       }
     >
-      <div className="space-y-2 rounded-xl border border-line p-4 text-sm text-ink">
-        <p className="flex items-center gap-2">
-          <span className="text-ink-muted">{eventTypeLabel(inv.event_type)}</span>
-          <StatusBadge kind="role" status={inv.role} />
-        </p>
-        {dates && (
-          <p className="flex items-center gap-2">
-            <CalendarDays className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            {dates}
-          </p>
-        )}
-        {inv.location && (
-          <p className="flex items-center gap-2">
-            <MapPin className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span className="min-w-0 break-words">{inv.location}</span>
-          </p>
-        )}
+      <EventFacts event={inv} role={inv.role}>
         <p className="flex items-center gap-2">
           <UserRound className="size-4 shrink-0 text-ink-muted" aria-hidden="true" />
           You&apos;ll join as <strong className="font-semibold">{inv.member_name}</strong>
         </p>
-      </div>
+      </EventFacts>
       <p className="mt-3 text-xs text-ink-muted">
         Expenses already recorded for {inv.member_name} become yours. Link expires {formatDateTime(inv.expires_at)}.
       </p>
