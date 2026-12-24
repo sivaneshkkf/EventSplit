@@ -16,7 +16,7 @@ const EVENT_ID = '11111111-1111-4111-8111-111111111111'
 
 describe('navigation', () => {
   it('uses the landing page tabs as the global navigation, Events first', () => {
-    expect(ALL_EVENTS_TABS.map((tab) => tab.label)).toEqual(['Events', 'Summary', 'Settings'])
+    expect(ALL_EVENTS_TABS.map((tab) => tab.label)).toEqual(['Events', 'Groups', 'Summary', 'Settings'])
     expect(SETTINGS_PATH).toBe('/?tab=settings')
   })
 

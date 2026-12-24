@@ -36,6 +36,10 @@ vi.mock('@/services/event.service', async (importOriginal) => ({
   listMyEvents: vi.fn(),
   getCoverUrls: vi.fn(),
 }))
+vi.mock('@/services/group.service', () => ({
+  getDirectory: vi.fn().mockResolvedValue({ profiles: [], groups: [] }),
+  getMemberImageUrls: vi.fn(),
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const KODAI = '44444444-4444-4444-8444-444444444441'
@@ -112,7 +116,7 @@ beforeEach(() => {
 })
 
 describe('All Events: the landing page', () => {
-  it('opens straight after sign-in with the header, three tabs, one search, the filters and one gallery', async () => {
+  it('opens straight after sign-in with the header, four tabs, one search, the filters and one gallery', async () => {
     const { url } = open('/login')
     const list = await gallery()
     expect(url()).toBe('/')
@@ -120,7 +124,8 @@ describe('All Events: the landing page', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'All Events' })).toBeInTheDocument()
     expect(screen.getByText('Your trips, tours and events')).toBeInTheDocument()
     expect(screen.getByText('3 events')).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((item) => item.textContent)).toEqual(['Events', 'Summary', 'Settings'])
+    const tabs = screen.getAllByRole('tab').map((item) => item.textContent)
+    expect(tabs).toEqual(['Events', 'Groups', 'Summary', 'Settings'])
     expect(tab('Events')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByRole('searchbox')).toHaveLength(1)
 
@@ -313,8 +318,8 @@ describe('All Events: the landing page', () => {
     await gallery()
     tab('Events').focus()
     await user.keyboard('{ArrowRight}')
-    expect(tab('Summary')).toHaveFocus()
-    expect(tab('Summary')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Groups')).toHaveFocus()
+    expect(tab('Groups')).toHaveAttribute('aria-selected', 'true')
     await user.keyboard('{ArrowLeft}{ArrowLeft}')
     expect(tab('Settings')).toHaveFocus()
   })
@@ -358,8 +363,10 @@ describe('All Events rules', () => {
 
   it('reads the tab, search and status from the URL, ignoring unknown values', () => {
     const read = (query) => readAllEventsParams(new URLSearchParams(query))
-    expect(read('')).toEqual({ tab: 'events', q: '', status: '' })
-    expect(read('tab=summary&q=ooty&status=active')).toEqual({ tab: 'summary', q: 'ooty', status: 'active' })
-    expect(read('tab=x&status=draft')).toEqual({ tab: 'events', q: '', status: '' })
+    const none = { tab: 'events', q: '', status: '', group: '' }
+    expect(read('')).toEqual(none)
+    expect(read('tab=summary&q=ooty&status=active')).toEqual({ ...none, tab: 'summary', q: 'ooty', status: 'active' })
+    expect(read('tab=x&status=draft')).toEqual(none)
+    expect(read('tab=groups&group=g1')).toEqual({ ...none, tab: 'groups', group: 'g1' })
   })
 })

@@ -11,16 +11,18 @@ import {
   galleryEvents,
   readAllEventsParams,
 } from '@/features/event-management/allEvents/allEventsRules'
+import { GroupsPanel } from '@/features/groups/GroupsPanel'
 import { eventCounts } from '@/features/reports/reportRules'
 import { useCoverUrls, useMyEvents } from '@/hooks/useEvents'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 /**
  * The landing page (`/`): your events as a photo gallery. A scenic header
- * (Create Event, notifications, profile menu), then three tabs that are the
- * page's navigation: Events (search, status filters, gallery), Summary
- * (counts) and Settings. The tab, search and filter live in the URL, so back
- * from an event returns to the same view. Opening a card goes to that event's
+ * (Create Event, notifications, profile menu), then four tabs that are the
+ * page's navigation: Events (search, status filters, gallery), Groups (your
+ * reusable groups of people), Summary (counts) and Settings. The tab, search,
+ * filter and open group live in the URL, so back from an event returns to the
+ * same view. Opening a card goes to that event's
  * workspace, /events/:eventId/overview.
  *
  * Creating an event comes back here with its id in the location state: that
@@ -31,14 +33,14 @@ export default function AllEventsPage() {
   const idPrefix = useId().replace(/[^\w-]/g, '')
   const createdId = useLocation().state?.createdEventId
   const [params, setParams] = useSearchParams()
-  const { tab, q, status } = readAllEventsParams(params)
+  const { tab, q, status, group } = readAllEventsParams(params)
   const [prefs, setPrefs] = useAllEventsPrefs()
   const events = useMyEvents()
   const covers = useCoverUrls(events.data?.map((event) => event.cover_image))
   const total = events.data?.length
 
   /** Changes part of the URL's state; an empty value (or the first tab) leaves the URL clean. */
-  function update(patch) {
+  function update(patch, { replace = true } = {}) {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -48,7 +50,7 @@ export default function AllEventsPage() {
         }
         return next
       },
-      { replace: true },
+      { replace },
     )
   }
 
@@ -58,7 +60,7 @@ export default function AllEventsPage() {
       <OfflineBanner />
       <div className="mx-auto w-full max-w-6xl min-w-0 sm:px-4 sm:pt-4 lg:px-6 lg:pt-6">
         <AllEventsHeader total={total} floatingCreate={tab === 'events' && total !== 0} />
-        <AllEventsTabs value={tab} onChange={(next) => update({ tab: next })} idPrefix={idPrefix} />
+        <AllEventsTabs value={tab} onChange={(next) => update({ tab: next, group: '' })} idPrefix={idPrefix} />
         <main id="main" className="@container px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 sm:pb-12">
           <div
             key={tab}
@@ -77,6 +79,13 @@ export default function AllEventsPage() {
                 createdId={createdId}
                 onFilter={update}
                 onClear={() => update({ q: '', status: '' })}
+              />
+            )}
+            {tab === 'groups' && (
+              <GroupsPanel
+                groupId={group}
+                onOpen={(id) => update({ group: id }, { replace: false })}
+                onBack={() => update({ group: '' })}
               />
             )}
             {tab === 'summary' && (

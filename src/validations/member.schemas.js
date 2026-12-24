@@ -26,9 +26,12 @@ export const memberDetailsSchema = memberSchema.omit({ role: true })
 
 export const MEMBER_FORM_DEFAULTS = { displayName: '', phone: '', email: '', role: 'participant', notes: '' }
 
-/** Lower-cased name, email and phone digits, for spotting duplicates before saving. */
+/**
+ * Lower-cased name, email and the phone's last 10 digits (the same number with
+ * or without +91), for spotting duplicates before saving. Like private.phone_key.
+ */
 export function memberKeys({ displayName, display_name, email, phone }) {
   const name = (displayName ?? display_name ?? '').trim().toLowerCase()
-  const digits = (phone ?? '').replace(/\D/g, '')
+  const digits = (phone ?? '').replace(/\D/g, '').slice(-10)
   return { name, email: (email ?? '').trim().toLowerCase(), phone: digits }
 }

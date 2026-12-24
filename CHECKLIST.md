@@ -296,3 +296,21 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] No database, RLS or money logic changed
 - [x] Tests: 419 pass; lint, Prettier and build clean
 - [x] Browser (dev server, the live event plus preview-only events in the tab, nothing saved): no sideways scroll at 320, 390, 671, 768, 1024 and 1440 px; every route, redirect and way back above; the profile menu opens over the tabs; signed-out visits go to sign-in
+
+## Groups and saved members (2026-12-23)
+
+- [x] Schema inspected first; `event_members` reused with a nullable link to a saved member; three new tables, no duplicates of existing ones
+- [x] Groups tab: Events (default), Groups, Summary, Settings; no bottom bar added; theme, gallery and workspace unchanged
+- [x] Create, rename, edit and delete groups; icon or cover image; add, edit and remove members with photo, mobile number, email and notes
+- [x] Create Event → Add members: manually, from one or several groups, or copied from an existing event; search, Select all, Clear selection, selected count and a review step
+- [x] The same person in several groups is added once; a match on the name only is for the user to settle
+- [x] Copying takes name, mobile number and email only; everyone arrives as a plain participant
+- [x] Participants page: "From groups or events" for events that already exist
+- [x] RLS on the new tables and bucket; writes only through RPCs that check the owner; event, collection and members saved in one transaction
+- [x] Deleting a group or saved member leaves event participants and money records unchanged
+- [x] Shared dialog: the bottom button no longer touches the screen edge on phones
+- [x] PGlite: 130 checks for migration 18; the suites for phases 3–11 still pass
+- [x] Tests: 457 pass (34 files); lint, Prettier and build clean
+- [x] Browser (a local copy with the real migrations and made-up data): the full flow at 390 px, and no sideways scroll on ten screens and dialogs at 320, 390, 768, 1024 and 1440 px
+- [x] Migration 18 applied to the hosted database on 2026-12-24 and verified read-only; existing rows unchanged
+- [x] Frontend deployed by the push to `main`

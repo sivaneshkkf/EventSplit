@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       )}
     >
       {open && (
-        <div className="flex max-h-[90dvh] flex-col">
+        <div className="flex max-h-[calc(90dvh-2px)] flex-col">
           <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-semibold text-ink">
@@ -78,7 +78,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
           {footer && (
-            <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 pb-safe sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
               {footer}
             </div>
           )}

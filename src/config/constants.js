@@ -79,6 +79,9 @@ export const EVENT_STATUS_OPTIONS = [
 export const EVENT_COVER_MAX_BYTES = 5 * 1024 * 1024
 export const EVENT_COVER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
+/** Private bucket for member photos and group covers: {owner's user id}/{uuid}.{ext}. Same limits as event covers. */
+export const MEMBER_IMAGE_BUCKET = 'member-images'
+
 export const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'upi', label: 'UPI' },

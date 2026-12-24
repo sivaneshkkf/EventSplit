@@ -1,3 +1,4 @@
+import { parsePeopleLines, PEOPLE_AT_ONCE } from '@/features/groups/peopleRules'
 import { formatDate } from '@/utils/dates'
 import { toPaise } from '@/utils/money'
 import { memberKeys, memberSchema } from '@/validations/member.schemas'
@@ -131,22 +132,16 @@ export function personalPayments(expenses, memberId) {
  * "Several people at once": one person per line, "Name" or "Name, mobile".
  * Blank lines are skipped. Returns { people, problems } where problems are
  * "Line n: message" strings (field rules, and names or numbers already in
- * the event or repeated in the list). At most 50 people, like the server.
+ * the event or repeated in the list). At most 200 people, like the server.
  */
 export function parsePeopleList(text, roster = []) {
-  const lines = (text ?? '')
-    .split(/\r?\n/)
-    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
-    .filter((row) => row.line)
-  const people = lines.map(({ line }) => {
-    const [name, ...rest] = line.split(',')
-    return { displayName: name.trim(), phone: rest.join(',').trim(), email: '', role: 'participant', notes: '' }
-  })
+  const { people: rows, lines } = parsePeopleLines(text)
+  const people = rows.map(({ id: _id, ...person }) => person)
   const problems = []
-  if (people.length > 50) problems.push('Add at most 50 people at a time.')
+  if (people.length > PEOPLE_AT_ONCE) problems.push(`Add at most ${PEOPLE_AT_ONCE} people at a time.`)
   const errors = reviewContactRows(people, roster)
   for (const [index, fields] of Object.entries(errors)) {
-    problems.push(`Line ${lines[index].number}: ${Object.values(fields)[0]}`)
+    problems.push(`Line ${lines[index]}: ${Object.values(fields)[0]}`)
   }
   return { people, problems }
 }

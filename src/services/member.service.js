@@ -35,13 +35,16 @@ export async function listMembers(eventId) {
 }
 
 /** Form rows → the shape add_event_members expects. */
-function toMemberPayload({ displayName, phone, email, role, notes }) {
+function toMemberPayload({ displayName, phone, email, role, notes, profileId, save }) {
   return {
     display_name: displayName.trim(),
     phone: phone?.trim() || null,
     email: email?.trim() || null,
     notes: notes?.trim() || null,
     role: role || 'participant',
+    // One of your saved members, or someone to keep there for next time.
+    ...(profileId ? { member_profile_id: profileId } : {}),
+    ...(save ? { save: true } : {}),
   }
 }
 

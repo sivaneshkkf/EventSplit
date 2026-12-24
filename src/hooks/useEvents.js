@@ -82,6 +82,7 @@ function useInvalidateEvent() {
 }
 
 export function useCreateEvent() {
+  const queryClient = useQueryClient()
   const invalidate = useInvalidateEvent()
   return useMutation({
     mutationFn: async ({ values, requestId, status, coverFile }) => {
@@ -98,7 +99,14 @@ export function useCreateEvent() {
       }
       return { event, coverError }
     },
-    onSuccess: ({ event }) => invalidate(event.id),
+    onSuccess: ({ event }, { values }) =>
+      Promise.all([
+        invalidate(event.id),
+        // People added by hand may have been saved for next time.
+        values.people?.some((person) => person.save)
+          ? queryClient.invalidateQueries({ queryKey: ['directory'] })
+          : null,
+      ]),
   })
 }
 

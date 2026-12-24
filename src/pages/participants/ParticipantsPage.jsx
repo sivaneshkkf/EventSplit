@@ -1,4 +1,4 @@
-import { Contact, LayoutList, Table2, UserPlus, Users } from 'lucide-react'
+import { Contact, LayoutList, Table2, UserPlus, Users, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -12,6 +12,8 @@ import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { useEventMembership } from '@/context/eventMembershipContext'
+import { peopleFromRoster } from '@/features/groups/peopleRules'
+import { PeoplePickerModal } from '@/features/groups/picker/PeoplePickerModal'
 import { AddParticipantModal } from '@/features/participant-management/AddParticipantModal'
 import { ContactReviewModal } from '@/features/participant-management/ContactReviewModal'
 import { InviteLinkModal } from '@/features/participant-management/InviteLinkModal'
@@ -30,6 +32,7 @@ import {
 import { useCollection } from '@/hooks/useCollection'
 import { useExpenses } from '@/hooks/useExpenses'
 import {
+  useAddMembers,
   useChangeMemberRole,
   useCreateInvitation,
   useLeaveEvent,
@@ -119,7 +122,7 @@ function RosterSkeleton() {
  * with former members behind the Filters button;
  * their detail view (contact, notes, collection payments, personal expense
  * payments, share, balance). For the organizer and admins: adding one or
- * several people (or from contacts), editing details, invite links and
+ * several people (or from contacts, groups or another event), editing details, invite links and
  * removing people (history stays); for the organizer, roles and handing over
  * the event.
  */
@@ -143,12 +146,14 @@ export default function ParticipantsPage() {
   // ?add=1 (the dashboard's "Add Participant") opens the add dialog straight away.
   const [params, setParams] = useSearchParams()
   const [addOpen, setAddOpen] = useState(() => manager && params.get('add') === '1')
+  const [picking, setPicking] = useState(false) // from groups or another event
   const [contacts, setContacts] = useState(null)
   const [invite, setInvite] = useState(null) // { invitation, memberName }
   const [confirm, setConfirm] = useState(null) // { kind, member }
   const [viewing, setViewing] = useState(null) // member id
   const [editing, setEditing] = useState(null) // member id
 
+  const addMembers = useAddMembers(event.id)
   const createInvitation = useCreateInvitation(event.id)
   const revokeInvitation = useRevokeInvitation(event.id)
   const changeRole = useChangeMemberRole(event.id)
@@ -165,6 +170,19 @@ export default function ParticipantsPage() {
       if (rows.length) setContacts(rows)
     } catch (error) {
       fail(error)
+    }
+  }
+
+  async function addPicked(people) {
+    try {
+      const { members } = await addMembers.mutateAsync({ people })
+      toast.success(
+        members.length === 1 ? `${members[0].display_name} was added.` : `${members.length} people were added.`,
+      )
+      return true
+    } catch (error) {
+      fail(error)
+      return false
     }
   }
 
@@ -257,6 +275,11 @@ export default function ParticipantsPage() {
                 From contacts
               </Button>
             )}
+            {roster.data && (
+              <Button variant="secondary" icon={UsersRound} onClick={() => setPicking(true)}>
+                From groups or events
+              </Button>
+            )}
             <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
               Add participants
             </Button>
@@ -305,9 +328,14 @@ export default function ParticipantsPage() {
               title="Only you so far"
               description="Add the people coming along. They can be part of expenses straight away, and join with their own account through an invite link."
               action={
-                <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
-                  Add participant
-                </Button>
+                <>
+                  <Button icon={UserPlus} onClick={() => setAddOpen(true)}>
+                    Add participant
+                  </Button>
+                  <Button variant="secondary" icon={UsersRound} onClick={() => setPicking(true)}>
+                    Choose from groups
+                  </Button>
+                </>
               }
             />
           )}
@@ -395,6 +423,16 @@ export default function ParticipantsPage() {
         roster={roster.data}
         onInvited={setInvite}
       />
+      {picking && (
+        <PeoplePickerModal
+          sources={['groups', 'event']}
+          title="Add participants"
+          taken={peopleFromRoster(roster.data)}
+          exceptEventId={event.id}
+          onConfirm={addPicked}
+          onClose={() => setPicking(false)}
+        />
+      )}
       {contacts && (
         <ContactReviewModal
           open

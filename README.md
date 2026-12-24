@@ -21,6 +21,7 @@ EventSplit is a group trip and event expense-splitting PWA for personal use with
 | Deploy | GitHub repository and Vercel hosting | **Live** at https://eventsplitkkf.vercel.app since 2026-12-19; pushes to `main` deploy automatically. Code at https://github.com/sivaneshkkf/EventSplit. Details in [DEPLOYMENT.md](DEPLOYMENT.md) → Live deployment |
 | + | Redesign: landing page at `/` (overall statistics, My Events) and an event workspace with its own sidebar, event dashboard and Event Fund page | **Done.** Migration 16 (`20261219100000_event_stats.sql`) applied to the hosted project on 2026-12-19: `get_my_event_stats()` is security definer with an empty search path, executable by signed-in users and not by `anon`; 16 migrations in the remote history; advisors unchanged apart from one more expected lint 0029 (41 RPCs). The landing page and event dashboard show live totals |
 | + | Mobile-first simplification ([`EventSplit_Mobile_First_Implementation_Spec.md`](EventSplit_Mobile_First_Implementation_Spec.md)): five event destinations with a phone bottom bar, compact Overview, participant edit/detail/notes, collection payment history, expense totals by payment source, one Split page with organizer review | **Done.** Migration 17 (`20261221100000_participant_details.sql`) applied to the hosted project on 2026-12-21 and verified read-only: `update_event_member`, `list_collection_payments`, `list_event_members` and `add_event_members` are security definer with an empty search path, callable by signed-in users and not by `anon`; `event_members.notes` is not readable through the table; 17 migrations in the remote history |
+| + | [Groups and saved members](#groups-and-saved-members-2026-12-23): a Groups tab, reusable people, and adding them to events from groups or another event | **Done.** Migration 18 (`20261223100000_member_groups.sql`) applied to the hosted project on 2026-12-24 and verified read-only: RLS on the three new tables with owner-only reads and no direct writes, nothing for `anon`; the ten RPCs are security definer with an empty search path, callable by signed-in users only; `member-images` is private; existing event, participant, expense and collection rows unchanged; 18 migrations in the remote history; advisors list the expected lint 0029 (51 RPCs) and the leaked-password setting, nothing else |
 
 > **Phase 9 migration applied (2026-12-17).** `npx supabase db push --remote --yes` applied `20261217190000_preferences_and_notifications.sql`; the remote history has fifteen migrations. Read-only checks confirmed:
 > - **Profile columns:** `default_currency` (default `'INR'`) and `notification_preferences` (default `{}`) exist with both check constraints. The existing profile has the defaults.
@@ -204,7 +205,7 @@ Rules the code follows:
 | `/login`, `/register`, `/forgot-password`, `/verify-email` | GuestOnly (signed-in users are forwarded to `?redirect=`) | Phase 1–2 ✅ |
 | `/reset-password` | Needs the recovery session from the email link | Phase 2 ✅ |
 | `/invite/:token` | Public. Signed-out users are sent to sign in, then back | Phase 4 ✅ preview and join |
-| `/` | RequireAuth | All Events, the landing page: Events, Summary and Settings tabs (`?tab=`), search and status filters (`?q=`, `?status=`) |
+| `/` | RequireAuth | All Events, the landing page: Events, Groups, Summary and Settings tabs (`?tab=`), search and status filters (`?q=`, `?status=`), the open group (`?group=`) |
 | `/events/create`, `/profile` | RequireAuth → MainLayout | ✅ |
 | `/events/:eventId/overview` | RequireAuth → RequireEventMember → EventWorkspaceLayout | Overview (compact) |
 | `/events/:eventId/participants` | … (management actions by role) | Phase 4 ✅ |
@@ -599,6 +600,7 @@ Focus outlines are storm gray, and yellow on dark surfaces (`data-surface="dark"
 | Tab | What it has |
 |---|---|
 | **Events** (default) | One search (name or location), the All / Active / Upcoming / Completed filters with their counts, and the gallery |
+| **Groups** | Your saved people in groups: see [Groups and saved members](#groups-and-saved-members-2026-12-23) |
 | **Summary** | Total, Active, Upcoming and Completed Events. Each tile opens the gallery filtered to it |
 | **Settings** | The account (profile and password, sign out), the gallery's sort order and whether All includes completed events (saved on this device, `eventsplit.allEvents.prefs`), then currency, notifications, install and offline data |
 
@@ -619,6 +621,38 @@ The tab, search and filter are kept in the URL (`?tab=`, `?q=`, `?status=`). `/d
 - the header zooms slowly, its clouds drift and its sun glows; on desktop the ridges follow the pointer
 
 **Artwork.** Drawn in code (`src/components/common/ScenicArt.jsx`), as the owner chose. It is seeded and resolution-free, so it costs nothing to download.
+
+## Groups and saved members (2026-12-23)
+
+Save people once and add them to any event. Nobody needs an EventSplit account for this.
+
+**Groups tab** (`/?tab=groups`, second tab on All Events). A card per group with its cover (or a drawn scene), icon, name, member count and a few avatars. **Create Group** asks for a name, and optionally a description, icon, cover and first members. A group opens at `?group=<id>` with a card per member: photo or initials, mobile number, email and notes. The "⋯" menus add members, rename or edit, remove a member, and delete. **All members** (`?group=all`) lists everyone saved, also people in no group.
+
+**Adding people to an event.** On Create Event under **Add members**, and on the Participants page through **From groups or events**:
+
+| Way | What it does |
+|---|---|
+| Add manually | One person with details, or a list of names. "Save for next time" keeps them |
+| Select from Groups | Tick whole groups or single people, across several groups, then review |
+| Copy from Existing Event | Pick an event, tick participants, **Confirm and Add Members** |
+
+Up to 200 people at a time. A new event, its collection and its people are saved in one transaction, so it's all or nothing.
+
+**Who counts as the same person.** The same saved member, the same email, or the same mobile number (last 10 digits, so `+91 98765 43210` equals `9876543210`). Those are left out as duplicates, and the review says who and why. When only the name matches, the app asks: same person, or someone else with a clearer name.
+
+**What is copied from an event:** name, mobile number and email. Never collections, payments, expenses, splits, settlements, roles or notes. Everyone arrives as a plain participant. In an event where you're only a participant you can't see contact details, so only names are copied.
+
+**What deleting does.** Deleting a group keeps its members saved. Deleting a saved member takes them out of your groups. Neither touches any event: participants there have their own record, and only the link to the saved member is cleared.
+
+**Data.** Migration `20261223100000_member_groups.sql` (18):
+- `member_profiles` (your saved people), `member_groups` and `member_group_members`. One person per owner for each email and mobile number, and once per group. Composite foreign keys keep a group and its members with the same owner.
+- `event_members.member_profile_id` links a participant to a saved member (`on delete set null`). The existing participants table is otherwise unchanged.
+- RLS: you can read only your own rows, and all writes go through security definer RPCs that check the owner: `create_member_group`, `update_member_group`, `delete_member_group`, `add_group_members`, `remove_group_members`, `update_member_profile`, `delete_member_profile`, `create_event_with_members`. `add_event_members` and `list_event_members` now know about saved members.
+- Private bucket `member-images` (5 MB; JPEG, PNG, WebP), readable and writable only in your own folder.
+
+**Order of release.** On a new project, apply migration 18 before deploying this frontend. Without it the Groups tab says the database tables are missing, and creating an event with members fails. Creating an event without members still works.
+
+**Code.** `src/features/groups/`: the rules in `peopleRules.js` (no React), the shared picker in `picker/`, and `GroupsPanel.jsx` for the tab.
 
 ## PWA and offline (Phase 8)
 
@@ -699,6 +733,7 @@ Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them)
 
 ## Testing
 
+- **Groups and saved members (2026-12-23):** **457 tests in 34 files**, all passing. The new ones cover the matching rules, what is sent to the server, the Groups tab, the picker, Create Event and the Participants page. On **PGlite**, migration 18 passed **130 SQL checks**: ownership and RLS, duplicates, all-or-nothing saves, repeated requests, collections and expenses with added people, and deleting groups and people without changing event or money rows. The suites for phases 3–11 still pass with it applied. The whole flow was also used in the browser with the real migrations on a throwaway local database and made-up people.
 - **Install section (after Phase 9):** **371 tests in 28 files**, all passing. The 15 new ones cover device detection (Android Chrome and Samsung, Windows Edge and Firefox, iPhone Safari and in-app browser, iPad as "Mac" with touch, Mac Chrome) and the section: the install dialog and its success message on Android; the Windows steps when the browser hasn't offered the dialog, then the dialog once it does; no button and the inline steps on iPhone; Safari first from an in-app browser; Firefox; another device's steps; installed. In the browser (production build): Windows and Android (375 px) both show Install app. The pane never offers the browser's own install dialog, so the button opened the steps, and the iPhone steps fit a phone screen.
 - **Phase 9:** `npm test` runs **356 tests in 27 files**, all passing; lint, build and the build check are clean. The 38 new ones, mapped to spec §23:
   - **Authentication:**

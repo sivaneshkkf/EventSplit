@@ -8,9 +8,12 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { COLLECTION_DEFAULTS } from '@/features/collection/collectionRules'
 import { CollectionSettingsFields } from '@/features/collection/CollectionSettingsFields'
 import { EventForm } from '@/features/event-management/EventForm'
+import { AddMembersSection } from '@/features/groups/AddMembersSection'
+import { PeoplePickerModal } from '@/features/groups/picker/PeoplePickerModal'
+import { useAuth } from '@/hooks/useAuth'
 import { useCreateEvent } from '@/hooks/useEvents'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { usePreferences } from '@/hooks/useProfile'
+import { displayNameFor, usePreferences, useProfile } from '@/hooks/useProfile'
 import { EVENT_FORM_DEFAULTS } from '@/validations/event.schemas'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { validateCoverFile } from '@/services/event.service'
@@ -19,8 +22,9 @@ import { getErrorMessage } from '@/utils/errors'
 import { collectionSettingsErrors } from '@/validations/collection.schemas'
 
 /**
- * Create an event (spec §5.3). The creator becomes its organizer in the same
- * database transaction. A new event starts as a draft, or with the status
+ * Create an event (spec §5.3). The creator becomes its organizer and the
+ * chosen members its participants in the same database transaction: only
+ * names and contact details, so the event starts with its own money. A new event starts as a draft, or with the status
  * its dates suggest (upcoming, active or completed). Creating it returns to
  * All Events, which shows it first.
  */
@@ -42,6 +46,17 @@ export default function CreateEventPage() {
   const [coverError, setCoverError] = useState(null)
   const [collection, setCollection] = useState(COLLECTION_DEFAULTS)
   const [collectionErrors, setCollectionErrors] = useState({})
+  const [people, setPeople] = useState([])
+  const [addingFrom, setAddingFrom] = useState(null) // which way of adding members is open
+  const { user } = useAuth()
+  const { data: profile } = useProfile()
+  // You're in the event already, so nobody can add you a second time.
+  const me = {
+    displayName: displayNameFor(profile, user),
+    email: profile?.email ?? user?.email ?? '',
+    phone: profile?.phone ?? '',
+    isSelf: true,
+  }
 
   function pickCover(file) {
     const message = validateCoverFile(file)
@@ -58,7 +73,7 @@ export default function CreateEventPage() {
     }
     const status = asDraft ? 'draft' : statusForDates(values.startDate, values.endDate)
     createEvent.mutate(
-      { values: { ...values, collection }, requestId, status, coverFile },
+      { values: { ...values, collection, people }, requestId, status, coverFile },
       {
         onSuccess: ({ event, coverError: uploadError }) => {
           if (uploadError) {
@@ -75,10 +90,7 @@ export default function CreateEventPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title="Create event"
-        description="You'll be the organizer. You can invite people once it's created."
-      />
+      <PageHeader title="Create event" description="You'll be the organizer. Add members now, or any time later." />
       <Card>
         {waitingForCurrency ? (
           <SkeletonBlock lines={6} label="Loading the form" />
@@ -98,6 +110,13 @@ export default function CreateEventPage() {
                     setCoverError(null)
                   }}
                 />
+                <AddMembersSection
+                  people={people}
+                  disabled={createEvent.isPending}
+                  onAdd={setAddingFrom}
+                  onRemove={(person) => setPeople((now) => now.filter((other) => other.id !== person.id))}
+                  onClear={() => setPeople([])}
+                />
                 <div className="border-t border-line pt-5">
                   <h2 className="mb-3 flex items-center gap-2 text-base font-bold tracking-tight text-ink">
                     <Wallet className="size-5 shrink-0 text-storm-gray" aria-hidden="true" />
@@ -111,7 +130,7 @@ export default function CreateEventPage() {
                     }}
                     errors={collectionErrors}
                     currency={currency}
-                    people={1}
+                    people={1 + people.length}
                     disabled={createEvent.isPending}
                   />
                 </div>
@@ -120,6 +139,18 @@ export default function CreateEventPage() {
           </EventForm>
         )}
       </Card>
+      {/* Outside the event's form: the picker has forms of its own. */}
+      {addingFrom && (
+        <PeoplePickerModal
+          sources={[addingFrom]}
+          taken={[me, ...people]}
+          onConfirm={(added) => {
+            setPeople((now) => [...now, ...added])
+            toast.success(added.length === 1 ? `${added[0].displayName} was added.` : `${added.length} members added.`)
+          }}
+          onClose={() => setAddingFrom(null)}
+        />
+      )}
     </div>
   )
 }

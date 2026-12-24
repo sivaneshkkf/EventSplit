@@ -1,9 +1,10 @@
-import { ChartPie, LayoutGrid, SlidersHorizontal } from 'lucide-react'
+import { ChartPie, LayoutGrid, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { filterEvents } from '@/features/event-management/eventFilters'
 
 /** The landing page's tabs: its primary navigation. The first one is the default. */
 export const ALL_EVENTS_TABS = [
   { key: 'events', label: 'Events', icon: LayoutGrid },
+  { key: 'groups', label: 'Groups', icon: UsersRound },
   { key: 'summary', label: 'Summary', icon: ChartPie },
   { key: 'settings', label: 'Settings', icon: SlidersHorizontal },
 ]
@@ -16,7 +17,7 @@ export const GALLERY_FILTERS = [
   { value: 'completed', label: 'Completed' },
 ]
 
-/** The page's state from its URL (?tab=&q=&status=); anything unknown falls back to the default. */
+/** The page's state from its URL (?tab=&q=&status=&group=); anything unknown falls back to the default. */
 export function readAllEventsParams(params) {
   const tab = params.get('tab')
   const status = params.get('status') ?? ''
@@ -24,6 +25,8 @@ export function readAllEventsParams(params) {
     tab: ALL_EVENTS_TABS.some((item) => item.key === tab) ? tab : ALL_EVENTS_TABS[0].key,
     q: params.get('q') ?? '',
     status: GALLERY_FILTERS.some((item) => item.value === status) ? status : '',
+    // The group open on the Groups tab: its id, 'all' for all saved members, or none.
+    group: params.get('group') ?? '',
   }
 }
 

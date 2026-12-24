@@ -32,11 +32,11 @@ export function AllEventsTabs({ value, onChange, idPrefix }) {
         role="tablist"
         aria-label="All Events sections"
         onKeyDown={onKeyDown}
-        className="pointer-events-auto relative mx-auto grid max-w-md grid-cols-3 rounded-2xl bg-card/90 p-1 shadow-lg ring-1 ring-storm-gray/10 backdrop-blur-md"
+        className="pointer-events-auto relative mx-auto grid max-w-lg grid-cols-4 rounded-2xl bg-card/90 p-1 shadow-lg ring-1 ring-storm-gray/10 backdrop-blur-md"
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl bg-sun-yellow shadow-sm transition-transform duration-300 ease-out-soft"
+          className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-xl bg-sun-yellow shadow-sm transition-transform duration-300 ease-out-soft"
           style={{ transform: `translateX(${index * 100}%)` }}
         />
         {ALL_EVENTS_TABS.map((tab) => {
@@ -52,7 +52,8 @@ export function AllEventsTabs({ value, onChange, idPrefix }) {
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.key)}
               className={cn(
-                'relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm transition-colors duration-200',
+                // Icon over label on phones, where four tabs don't fit side by side.
+                'relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs transition-colors duration-200 min-[30rem]:min-h-11 min-[30rem]:flex-row min-[30rem]:gap-1.5 min-[30rem]:text-sm',
                 selected ? 'font-bold text-storm-gray' : 'font-medium text-ink-muted hover:text-ink',
               )}
             >

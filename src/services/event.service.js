@@ -1,4 +1,5 @@
 import { EVENT_COVER_MAX_BYTES, EVENT_COVER_MIME_TYPES } from '@/config/constants'
+import { toParticipantPayload } from '@/features/groups/peopleRules'
 import { paiseToDecimalString, toPaise } from '@/utils/money'
 import { requireSupabase } from './supabase'
 
@@ -58,7 +59,9 @@ export async function getEventSummary(eventId) {
 /**
  * Creates the event and the caller's organizer membership in one transaction.
  * `requestId` is generated once per form, so a retried submit returns the
- * event it already created instead of making a duplicate.
+ * event it already created instead of making a duplicate. With `values.people`
+ * the participants are added in the same transaction: names and contact
+ * details only.
  */
 export async function createEvent(values, { requestId, status }) {
   const supabase = requireSupabase()
@@ -72,8 +75,11 @@ export async function createEvent(values, { requestId, status }) {
         deadline: values.collection.deadline || null,
       }
     : null
-  const { data, error } = await supabase.rpc(collection ? 'create_event_with_collection' : 'create_event', {
-    ...(collection ? { p_collection: collection } : {}),
+  const people = values.people ?? []
+  const rpc = people.length ? 'create_event_with_members' : collection ? 'create_event_with_collection' : 'create_event'
+  const { data, error } = await supabase.rpc(rpc, {
+    ...(collection || people.length ? { p_collection: collection } : {}),
+    ...(people.length ? { p_members: people.map(toParticipantPayload) } : {}),
     p_name: columns.name,
     p_start_date: columns.start_date,
     p_event_type: columns.event_type,

@@ -17,6 +17,9 @@ export const queryKeys = {
   coverUrls: (paths) => ['events', 'covers', [...paths].sort()],
   /** The full roster with contact details and invitation state (list_event_members). */
   roster: (eventId) => ['events', 'roster', eventId],
+  /** Your saved members and groups. */
+  directory: (userId) => ['directory', userId],
+  memberImages: (paths) => ['memberImages', [...paths].sort()],
   invitation: (token) => ['invitation', token],
   categories: () => ['categories'],
   expenses: (eventId) => ['events', 'expenses', eventId],

@@ -20,6 +20,7 @@ const PERSISTED = [
   (key) => key[0] === 'membership',
   (key) => key[0] === 'categories',
   (key) => key[0] === 'notifications',
+  (key) => key[0] === 'directory',
   (key) =>
     key[0] === 'events' &&
     [

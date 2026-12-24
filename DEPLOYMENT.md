@@ -97,7 +97,7 @@ These live in the hosted project, not in the repository:
    - daily backups come with the Pro plan;
    - add Point-in-Time Recovery if you need restores to the minute;
    - on the Free plan there are none, so export regularly with `npx supabase db dump --remote`.
-6. **Storage:** the four buckets (expense receipts, event covers, settlement proofs, collection receipts) are created by the migrations, all **private**; files are shown through short-lived signed URLs to event members only. Nothing to do by hand.
+6. **Storage:** the five buckets (expense receipts, event covers, settlement proofs, collection receipts, member images) are created by the migrations, all **private**; files are shown through short-lived signed URLs, to event members only (member images: only to whoever saved them). Nothing to do by hand.
 
 ## 5. Custom domain
 
