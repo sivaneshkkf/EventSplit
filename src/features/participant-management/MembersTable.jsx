@@ -4,7 +4,6 @@ import { StatusBadge } from '@/components/common/StatusBadge'
 import { CellActions, DataTable } from '@/components/tables/DataTable'
 import { ROLE_LABELS } from '@/config/constants'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
-import { BalanceAmount } from '@/features/settlement-management/BalanceAmount'
 import { formatMoney } from '@/utils/money'
 import { MemberActionsMenu } from './MemberActionsMenu'
 import { canManageMembers, inviteNote, joinState } from './memberRules'
@@ -13,16 +12,15 @@ import { canManageMembers, inviteNote, joinState } from './memberRules'
  * The Participants page's table view: the same people and actions as the
  * card list, one row each. The name carries the contact details (when the
  * viewer may see them). A narrow table shows the name (with role, joined,
- * collection status and amount collected under it), the net and the actions;
- * wider ones add collection (status and the amount collected of what's
- * expected), role and status, then share columns.
- * `contributions` and `balances` are Maps by member id (either may be empty).
+ * collection status and amount collected under it) and the actions; wider
+ * ones add collection (status and the amount collected of what's expected),
+ * then role and status. Shares and balances are shown on the Split page only.
+ * `contributions` is a Map by member id (may be empty).
  */
-export function MembersTable({ members, me, onAction, contributions, balances, currency = 'INR', caption }) {
+export function MembersTable({ members, me, onAction, contributions, currency = 'INR', caption }) {
   const manager = canManageMembers(me.role)
   const money = (paise) => formatMoney(paise, currency)
   const hasCollection = contributions.size > 0
-  const hasBalances = balances.size > 0
   const collectionOf = (m) => {
     const row = contributions.get(m.id)
     return row ? COLLECTION_STATUS[collectionStatus(row)] : null
@@ -116,24 +114,6 @@ export function MembersTable({ members, me, onAction, contributions, balances, c
           '—'
         )
       },
-    },
-    hasBalances && {
-      key: 'share',
-      header: 'Share',
-      align: 'right',
-      hideBelow: 'xl',
-      render: (m) => (balances.has(m.id) ? money(balances.get(m.id).sharePaise) : '—'),
-    },
-    hasBalances && {
-      key: 'net',
-      header: 'Net',
-      align: 'right',
-      render: (m) =>
-        balances.has(m.id) ? (
-          <BalanceAmount paise={balances.get(m.id).netPaise} currency={currency} showLabel stacked />
-        ) : (
-          '—'
-        ),
     },
     {
       key: 'actions',

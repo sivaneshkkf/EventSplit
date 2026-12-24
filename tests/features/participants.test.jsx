@@ -22,6 +22,7 @@ import {
 } from '@/services/member.service'
 import { getCollection, getMemberHistory } from '@/services/collection.service'
 import { listExpenses } from '@/services/expense.service'
+import { getBalances } from '@/services/settlement.service'
 import { LocationProbe, makeAuth, renderRoutes } from '../test-utils'
 
 vi.mock('@/services/member.service', () => ({
@@ -46,6 +47,10 @@ vi.mock('@/services/collection.service', async (importOriginal) => ({
 vi.mock('@/services/expense.service', async (importOriginal) => ({
   ...(await importOriginal()),
   listExpenses: vi.fn(),
+}))
+vi.mock('@/services/settlement.service', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getBalances: vi.fn(),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
 
@@ -127,6 +132,7 @@ beforeEach(() => {
   vi.mocked(listMembers).mockResolvedValue(ROSTER)
   vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
   vi.mocked(listExpenses).mockResolvedValue([])
+  vi.mocked(getBalances).mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -182,6 +188,42 @@ describe('ParticipantsPage', () => {
     expect(within(table).getByRole('button', { name: 'Bob' }).closest('td')).toHaveTextContent(
       'Partial₹1,000.00 of ₹4,000.00',
     )
+  })
+
+  it('leaves shares and balances to the Split page: not in the list, the table or the details', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getCollection).mockResolvedValue({
+      settings: { enabled: true, status: 'active', defaultPaise: 400000 },
+      fund: { balancePaise: 100000 },
+      members: [{ memberId: 'm2', name: 'Bob', expectedPaise: 400000, receivedPaise: 100000 }],
+    })
+    vi.mocked(getBalances).mockResolvedValue([
+      {
+        memberId: 'm2',
+        name: 'Bob',
+        status: 'active',
+        contributedPaise: 100000,
+        paidPaise: 70000,
+        sharePaise: 333300,
+        netPaise: -163300,
+      },
+    ])
+    const splitAmounts = /\bShare\b|3,333\.00|1,633\.00|Owes|Gets back|Settled|\bNet\b/
+    openParticipants()
+    await screen.findByRole('list', { name: 'Current participants' })
+    await waitFor(() => expect(rowFor('Bob')).toHaveTextContent('Contributed ₹1,000.00'))
+    expect(list()).not.toHaveTextContent(splitAmounts)
+
+    await user.click(screen.getByRole('radio', { name: 'Table' }))
+    const table = screen.getByRole('table', { name: 'Current participants' })
+    expect(within(table).getByRole('button', { name: 'Bob' }).closest('tr')).toHaveTextContent('₹1,000.00 of ₹4,000.00')
+    expect(table).not.toHaveTextContent(splitAmounts)
+
+    await user.click(within(table).getByRole('button', { name: 'Bob' }))
+    const details = await screen.findByRole('dialog', { name: 'Bob' })
+    await waitFor(() => expect(details).toHaveTextContent('Paid personally₹700.00'))
+    expect(details).toHaveTextContent('Total contributed₹1,000.00')
+    expect(details).not.toHaveTextContent(splitAmounts)
   })
 
   it('switches between the list and a table, and remembers the choice on this device', async () => {

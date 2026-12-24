@@ -314,3 +314,9 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Browser (a local copy with the real migrations and made-up data): the full flow at 390 px, and no sideways scroll on ten screens and dialogs at 320, 390, 768, 1024 and 1440 px
 - [x] Migration 18 applied to the hosted database on 2026-12-24 and verified read-only; existing rows unchanged
 - [x] Frontend deployed by the push to `main`
+
+## Split amounts on the Split page only (2026-12-24)
+
+- [x] Share and balance (Gets back / Owes / Settled) removed from the participants list, table and details; collection status and amounts stay
+- [x] Split: on phones each person's share now shows under their name (before, only the net fitted)
+- [x] Tests: 458 pass; lint, Prettier and build clean

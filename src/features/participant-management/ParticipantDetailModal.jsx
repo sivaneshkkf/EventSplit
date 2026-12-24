@@ -7,7 +7,6 @@ import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { Modal } from '@/components/modals/Modal'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
-import { BalanceAmount } from '@/features/settlement-management/BalanceAmount'
 import { PAYMENT_METHOD_LABELS } from '@/features/settlement-management/settlementRules'
 import { useMemberHistory } from '@/hooks/useCollection'
 import { formatDate } from '@/utils/dates'
@@ -26,7 +25,8 @@ function Figure({ label, children }) {
 /**
  * One participant (mobile-first spec §6): their details, collection status
  * and every collection payment (to themselves and to managers), total
- * contributed, personal expense payments, share and net balance.
+ * contributed and personal expense payments. Their share and balance are on
+ * the Split page only.
  */
 export function ParticipantDetailModal({
   eventId,
@@ -81,13 +81,9 @@ export function ParticipantDetailModal({
           )}
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3">
           <Figure label="Total contributed">{money(balance?.contributedPaise ?? contribution?.receivedPaise)}</Figure>
           <Figure label="Paid personally">{money(balance?.paidPaise)}</Figure>
-          <Figure label="Share">{money(balance?.sharePaise)}</Figure>
-          <Figure label="Balance">
-            {balance ? <BalanceAmount paise={balance.netPaise} currency={currency} showLabel /> : '—'}
-          </Figure>
         </dl>
 
         {contribution && (

@@ -251,6 +251,8 @@ describe('Split page: summary', () => {
     expect(anish.cells[headers.indexOf('Paid personally')]).toHaveTextContent('₹2,000.00')
     expect(anish.cells[headers.indexOf('Share')]).toHaveTextContent('₹3,000.00')
     expect(anish.cells[headers.indexOf('Net')]).toHaveTextContent('Owes')
+    // On a phone the share sits under the name, where the column is hidden.
+    expect(anish.cells[headers.indexOf('Participant')]).toHaveTextContent('Share ₹3,000.00')
     // Without a fund there is nothing contributed to show.
     expect(headers).not.toContain('Contributed')
   })

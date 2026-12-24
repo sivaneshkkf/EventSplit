@@ -10,8 +10,8 @@ const STATUS_NOTES = { invited: 'Not joined yet', left: 'Left', removed: 'Remove
  * contributed to the event fund, paid personally, their share, and the net
  * with an explicit "Gets back" / "Owes" / "Settled" label. Refunds from the
  * fund and confirmed payments get columns when anyone has them (they are
- * part of the net). Phones show the name and the net; wider screens add the
- * rest. Approved expenses and confirmed payments only; payments waiting for
+ * part of the net). Phones show the name with the share under it, and the
+ * net; wider screens add the rest. Approved expenses and confirmed payments only; payments waiting for
  * confirmation are noted under the name, not counted.
  */
 export function BalanceList({ balances, currency, meId, showContributed = true }) {
@@ -38,6 +38,9 @@ export function BalanceList({ balances, currency, meId, showContributed = true }
             <p className="font-medium break-words">
               {b.name}
               {b.memberId === meId && <span className="font-normal text-ink-muted"> (you)</span>}
+            </p>
+            <p className="text-xs text-ink-muted @sm:hidden">
+              Share <span className="font-semibold text-ink tabular-nums">{money(b.sharePaise)}</span>
             </p>
             {STATUS_NOTES[b.status] && <p className="text-xs text-ink-muted">{STATUS_NOTES[b.status]}</p>}
             {b.pendingOutPaise + b.pendingInPaise > 0 && (

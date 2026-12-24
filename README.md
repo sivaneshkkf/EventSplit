@@ -354,7 +354,7 @@ Phase 5 decisions (the spec leaves these open; easy to change):
 |---|---|
 | **Balances** (`/events/:id/split`, the "Balances" tab) | Your balance, total spent and what's waiting for confirmation. **Who pays whom**: the fewest payments that settle everyone (yours first), each with a button to record it. **Everyone's balance**: paid, share, paid back or received, the balance with a sign and a word ("Gets back +₹4,000.00", "Owes −₹3,000.00", "Settled"), and anything marked as paid but not confirmed |
 | **Settlements** (`/events/:id/settlements`) | Record a payment; "Waiting for you to confirm" for payments sent to you; the full payment history with status, method, reference, date, who recorded it, notes and proof, filtered by status or "only my payments". Confirm (with a second look), reject (reason required), cancel, attach proof |
-| **Participants** | Each person now shows paid, share and balance |
+| **Participants** | Each person showed paid, share and balance here until 2026-12-24; shares and balances are now on the Split page only |
 | **Activity → Audit log** | For the organizer and admins: every change with who made it and the values before and after |
 
 Who can do what (UI and server agree; the server decides):
@@ -495,7 +495,7 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 **Screens.**
 - Landing: four count cards, search by name or location, All / Upcoming / Active / Completed; event cards show type, location, dates, participants, status and cover, no money.
 - Overview: event header, three shortcuts (Add Participant, Record Collection, Add Expense by role), five figures (participants, collected, pending, expenses, remaining fund) and the spec's empty-state lines as next steps.
-- Participants: a card per person, or a table (List / Table switch, remembered on the device), with collection status, contributed, share and net; former members behind Filters; detail sheet (contact, notes, every collection payment, personal expense payments); edit; add one or several (one per line).
+- Participants: a card per person, or a table (List / Table switch, remembered on the device), with collection status and contributed (shares and balances are on Split only, at the owner's request on 2026-12-24); former members behind Filters; detail sheet (contact, notes, every collection payment, personal expense payments); edit; add one or several (one per line).
 - Collections: expected / received / pending at the top, a table of each participant's status, and the payment history (a row per payment with method, reference, notes, recorded by; search, with method, date and reversed filters behind Filters; reversals kept and marked, never counted).
 - Expenses: totals for all, event fund and personal; a table of expenses with "Paid through: Event Fund" or the payer; search, with category, payment source, status, date and "only mine" behind Filters.
 - Split: totals (expenses, shares allocated, remaining fund), unresolved items, each participant's contributed / paid personally / share / net, fund refunds, who pays whom, and the organizer's "Review and finalize" (all checks must pass before "Mark event completed"). Expense splits, payments between members and the event fund ledger are views of the same page, all as tables; the payment table's actions are in a "⋯" menu per row (the "waiting for you to confirm" card keeps its buttons).

@@ -3,7 +3,6 @@ import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
-import { BalanceAmount } from '@/features/settlement-management/BalanceAmount'
 import { formatMoney } from '@/utils/money'
 import { MemberActionsMenu } from './MemberActionsMenu'
 import { canManageMembers, inviteNote, joinState } from './memberRules'
@@ -14,10 +13,10 @@ import { canManageMembers, inviteNote, joinState } from './memberRules'
  * the actions the viewer's role allows. `onAction(kind, member)` runs them
  * ('view' opens their details, 'edit' their edit form).
  * `contribution` (their initial-collection row, optional): collection status
- * and what they've contributed. `balance` (from get_event_balances,
- * optional): their share and net.
+ * and what they've contributed. Shares and balances are shown on the Split
+ * page only.
  */
-export function MemberRow({ member, me, onAction, balance, contribution, currency = 'INR' }) {
+export function MemberRow({ member, me, onAction, contribution, currency = 'INR' }) {
   const state = joinState(member)
   const note = inviteNote(member, canManageMembers(me.role))
   const isSelf = member.id === me.id
@@ -58,20 +57,12 @@ export function MemberRow({ member, me, onAction, balance, contribution, currenc
           </p>
         )}
         {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
-        {(status || balance) && (
+        {status && (
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-            {status && <Badge tone={status.tone}>Collection: {status.label}</Badge>}
-            {contribution && (
-              <span>
-                Contributed <span className="tabular-nums">{formatMoney(contribution.receivedPaise, currency)}</span>
-              </span>
-            )}
-            {balance && (
-              <span>
-                Share <span className="tabular-nums">{formatMoney(balance.sharePaise, currency)}</span>
-              </span>
-            )}
-            {balance && <BalanceAmount paise={balance.netPaise} currency={currency} showLabel className="text-xs" />}
+            <Badge tone={status.tone}>Collection: {status.label}</Badge>
+            <span>
+              Contributed <span className="tabular-nums">{formatMoney(contribution.receivedPaise, currency)}</span>
+            </span>
           </p>
         )}
       </div>

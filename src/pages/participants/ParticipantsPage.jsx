@@ -117,11 +117,11 @@ function RosterSkeleton() {
 
 /**
  * Participants (mobile-first spec §6): a card per person with initials,
- * contact, collection status, total contributed, share and balance, or the
- * same as a table (List / Table switch, remembered on this device); search,
- * with former members behind the Filters button;
- * their detail view (contact, notes, collection payments, personal expense
- * payments, share, balance). For the organizer and admins: adding one or
+ * contact, collection status and total contributed, or the same as a table
+ * (List / Table switch, remembered on this device); search, with former
+ * members behind the Filters button; their detail view (contact, notes,
+ * collection payments, personal expense payments). Shares and balances are on
+ * the Split page only. For the organizer and admins: adding one or
  * several people (or from contacts, groups or another event), editing details, invite links and
  * removing people (history stays); for the organizer, roles and handing over
  * the event.
@@ -347,7 +347,6 @@ export default function ParticipantsPage() {
               me={membership}
               onAction={onAction}
               contributions={contributions}
-              balances={balances}
               currency={event.currency}
             />
           ) : visibleCurrent.length > 0 ? (
@@ -358,7 +357,6 @@ export default function ParticipantsPage() {
                   member={member}
                   me={membership}
                   onAction={onAction}
-                  balance={balances.get(member.id)}
                   contribution={contributions.get(member.id)}
                   currency={event.currency}
                 />
@@ -381,7 +379,6 @@ export default function ParticipantsPage() {
                     me={membership}
                     onAction={onAction}
                     contributions={new Map()}
-                    balances={balances}
                     currency={event.currency}
                   />
                 </div>
@@ -393,7 +390,6 @@ export default function ParticipantsPage() {
                       member={member}
                       me={membership}
                       onAction={onAction}
-                      balance={balances.get(member.id)}
                       currency={event.currency}
                     />
                   ))}
