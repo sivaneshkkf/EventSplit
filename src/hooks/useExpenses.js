@@ -130,7 +130,7 @@ export const useUpdateExpense = (eventId) =>
  * the version it was shown with. One that fails doesn't stop the rest:
  * returns { saved, failed: [{ expense, error }] }.
  */
-export const useAddPeopleToExpenses = () =>
+export const useResplitExpenses = () =>
   useExpenseMutation(async (updates) => {
     const failed = []
     for (const { expense, values } of updates) {

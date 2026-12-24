@@ -69,7 +69,7 @@ export function reportRows(
     participants: roster
       .filter((m) => m.status !== 'removed')
       .map((m) => ({
-        name: m.display_name,
+        name: m.is_child ? `${m.display_name} (child)` : m.display_name,
         role: ROLE_LABELS[m.role] ?? m.role,
         status: m.status === 'invited' ? 'Not joined yet' : label(m.status),
       })),

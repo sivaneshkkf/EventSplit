@@ -78,7 +78,7 @@ export function searchGroups(groups, q) {
     .filter((group) => !group.matching || group.matching.length > 0)
 }
 
-/** People in the event → people for the picker. Only names and contact details; no role, status or money. */
+/** People in the event → people for the picker. Names, contact details and who is a child; no role, status or money. */
 export function peopleFromRoster(roster, { eventName, exceptUserId } = {}) {
   return (roster ?? [])
     .filter((m) => (m.status === 'invited' || m.status === 'active') && !(exceptUserId && m.user_id === exceptUserId))
@@ -89,6 +89,7 @@ export function peopleFromRoster(roster, { eventName, exceptUserId } = {}) {
       phone: m.phone ?? '',
       email: m.email ?? '',
       source: eventName,
+      ...(m.is_child ? { isChild: true } : {}),
     }))
     .sort(byName)
 }
@@ -205,6 +206,7 @@ export function toParticipantPayload(person) {
     role: 'participant',
     ...(person.profileId ? { member_profile_id: person.profileId } : {}),
     ...(person.save ? { save: true } : {}),
+    ...(person.isChild ? { is_child: true } : {}),
   }
 }
 

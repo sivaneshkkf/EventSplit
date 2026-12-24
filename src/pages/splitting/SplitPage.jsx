@@ -27,6 +27,7 @@ import { eventPath } from '@/config/navigation'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { RefundModal } from '@/features/collection/CollectionModals'
 import { EventFundSection } from '@/features/collection/EventFundSection'
+import { ChildShares } from '@/features/expense-management/ChildShares'
 import { ExpenseSplitList } from '@/features/expense-management/ExpenseSplitList'
 import { LeftOutCard } from '@/features/expense-management/LeftOutCard'
 import { expenseTotals, isManager } from '@/features/expense-management/expenseRules'
@@ -240,6 +241,7 @@ function SummaryView({ membership, balances, expenses, collection, onRecord }) {
       </section>
 
       <LeftOutCard membership={membership} roster={roster.data} expenses={expenses.data} keepNoShare />
+      <ChildShares membership={membership} roster={roster.data} expenses={expenses.data} />
 
       {open.length > 0 && (
         <Card className="border-pending/40">

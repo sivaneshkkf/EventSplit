@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TriangleAlert, UserMinus, X } from 'lucide-react'
 import { Avatar } from '@/components/common/Avatar'
 import { Button } from '@/components/common/Button'
+import { ChildToggle } from '@/components/forms/ChildToggle'
 import { TextField } from '@/components/forms/TextField'
 import { contactLine, skippedText } from '../peopleRules'
 
@@ -78,8 +79,9 @@ function Issue({ person, onEdit, onRemove }) {
 /**
  * The people about to be added: remove anyone, settle the possible
  * duplicates, and see who was left out because they're surely already there.
+ * With `withChildren` (events) each can be marked as a child.
  */
-export function ReviewStep({ review, edits, onEdit, onRemove }) {
+export function ReviewStep({ review, edits, withChildren = false, onEdit, onRemove }) {
   const { people, skipped, unresolved } = review
   // Who needs a decision comes first, and keeps that place once it's settled.
   const [first] = useState(() => new Set(people.filter((person) => person.issue).map((person) => person.id)))
@@ -100,8 +102,8 @@ export function ReviewStep({ review, edits, onEdit, onRemove }) {
           const contact = contactLine(person)
           const renamed = edits[person.id]?.displayName !== undefined
           return (
-            <li key={person.id} className="rounded-2xl border border-line bg-card p-3">
-              <div className="flex items-center gap-3">
+            <li key={person.id} className="@container rounded-2xl border border-line bg-card p-3">
+              <div className="flex flex-wrap items-center gap-x-3">
                 <Avatar name={person.displayName} src={person.avatarUrl} className="bg-pale-sky!" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{person.displayName || 'No name'}</p>
@@ -110,6 +112,13 @@ export function ReviewStep({ review, edits, onEdit, onRemove }) {
                       'No contact details'}
                   </p>
                 </div>
+                {withChildren && (
+                  <ChildToggle
+                    name={person.displayName}
+                    checked={person.isChild}
+                    onChange={(isChild) => onEdit(person.id, { isChild })}
+                  />
+                )}
                 <button
                   type="button"
                   aria-label={`Leave out ${person.displayName}`}

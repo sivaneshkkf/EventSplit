@@ -3,6 +3,7 @@ import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
 import { StatusBadge } from '@/components/common/StatusBadge'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
+import { childLabel } from '@/utils/childRates'
 import { formatMoney } from '@/utils/money'
 import { MemberActionsMenu } from './MemberActionsMenu'
 import { canManageMembers, inviteNote, joinState } from './memberRules'
@@ -38,6 +39,7 @@ export function MemberRow({ member, me, onAction, contribution, currency = 'INR'
             {isSelf && <span className="font-normal text-ink-muted"> (you)</span>}
           </button>
           <StatusBadge kind="role" status={member.role} />
+          {member.is_child && <Badge tone="brand">{childLabel(member)}</Badge>}
           <Badge tone={state.tone}>{state.label}</Badge>
         </div>
         {contact.length > 0 && (

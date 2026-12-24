@@ -17,6 +17,7 @@ import { displayNameFor, usePreferences, useProfile } from '@/hooks/useProfile'
 import { EVENT_FORM_DEFAULTS } from '@/validations/event.schemas'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { validateCoverFile } from '@/services/event.service'
+import { DEFAULT_CHILD_RATE } from '@/utils/childRates'
 import { statusForDates } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { collectionSettingsErrors } from '@/validations/collection.schemas'
@@ -115,6 +116,9 @@ export default function CreateEventPage() {
                   disabled={createEvent.isPending}
                   onAdd={setAddingFrom}
                   onRemove={(person) => setPeople((now) => now.filter((other) => other.id !== person.id))}
+                  onChild={(person, isChild) =>
+                    setPeople((now) => now.map((other) => (other.id === person.id ? { ...other, isChild } : other)))
+                  }
                   onClear={() => setPeople([])}
                 />
                 <div className="border-t border-line pt-5">
@@ -131,6 +135,7 @@ export default function CreateEventPage() {
                     errors={collectionErrors}
                     currency={currency}
                     people={1 + people.length}
+                    childRates={people.filter((person) => person.isChild).map(() => DEFAULT_CHILD_RATE)}
                     disabled={createEvent.isPending}
                   />
                 </div>

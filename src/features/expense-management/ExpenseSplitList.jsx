@@ -15,7 +15,7 @@ import { useRoster } from '@/hooks/useMembers'
 import { formatDate } from '@/utils/dates'
 import { formatMoney, toPaise } from '@/utils/money'
 import { CategoryIcon } from './CategoryIcon'
-import { expenseCandidates, expensePermissions, myShare, SPLIT_TYPE_LABELS } from './expenseRules'
+import { expenseCandidates, expensePermissions, myShare, splitLabel } from './expenseRules'
 import { SplitExpenseModal } from './SplitExpenseModal'
 
 const PREVIEW = 8
@@ -111,7 +111,6 @@ export function ExpenseSplitList({ membership }) {
                 key: 'expense',
                 header: 'Expense',
                 render: (e) => {
-                  const type = e.splits?.[0]?.split_type ?? 'equal'
                   const people = e.splits?.length ?? 0
                   const mine = myShare(e, membership.id)
                   return (
@@ -127,7 +126,7 @@ export function ExpenseSplitList({ membership }) {
                           {e.title}
                         </Link>
                         <p className="text-xs text-ink-muted @lg:hidden">
-                          {formatDate(e.expense_date)} · {SPLIT_TYPE_LABELS[type]} · {people}{' '}
+                          {formatDate(e.expense_date)} · {splitLabel(e, roster.data)} · {people}{' '}
                           {people === 1 ? 'person' : 'people'}
                           {mine !== null && ` · your share ${money(mine)}`}
                         </p>
@@ -152,7 +151,7 @@ export function ExpenseSplitList({ membership }) {
                 key: 'split',
                 header: 'Split',
                 hideBelow: 'md',
-                render: (e) => SPLIT_TYPE_LABELS[e.splits?.[0]?.split_type ?? 'equal'],
+                render: (e) => splitLabel(e, roster.data),
               },
               {
                 key: 'people',
@@ -207,7 +206,7 @@ export function ExpenseSplitList({ membership }) {
       <CardHeader
         icon={Split}
         title="Expense splits"
-        description="Who shares each expense, and how. New expenses are shared equally by everyone until you change them."
+        description="Who shares each expense, and how. New expenses are shared equally by everyone, children at their rate, until you change them."
       />
       {body}
       {editing &&

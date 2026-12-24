@@ -19,6 +19,7 @@ import {
   useUpdateContribution,
 } from '@/hooks/useCollection'
 import { formatDate, todayISO } from '@/utils/dates'
+import { paiseAtRate, rateText } from '@/utils/childRates'
 import { getErrorMessage } from '@/utils/errors'
 import { formatMoney, paiseToDecimalString, toPaise } from '@/utils/money'
 import {
@@ -430,8 +431,11 @@ export function AdjustmentModal({ eventId, members, fundPaise, currency = 'INR',
   )
 }
 
-/** Change one member's expected contribution (0 = not required), or put them back on the default. */
-export function ExpectedAmountModal({ member, defaultPaise, currency = 'INR', onClose }) {
+/**
+ * Change one member's expected contribution (0 = not required), or put them
+ * back on the default. `rate`: what they pay of it in percent (a child's rate).
+ */
+export function ExpectedAmountModal({ member, defaultPaise, rate = 100, currency = 'INR', onClose }) {
   const update = useUpdateContribution()
   const {
     register,
@@ -458,7 +462,11 @@ export function ExpectedAmountModal({ member, defaultPaise, currency = 'INR', on
       open
       onClose={onClose}
       title={`Expected from ${member.name}`}
-      description={`The default is ${formatMoney(defaultPaise, currency)}. Use 0 if they don’t need to contribute.`}
+      description={`${
+        rate === 100
+          ? `The default is ${formatMoney(defaultPaise, currency)}`
+          : `As a child (${rateText(rate)}) they pay ${formatMoney(paiseAtRate(defaultPaise, rate), currency)}`
+      }. Use 0 if they don’t need to contribute.`}
       size="sm"
       dismissible={!update.isPending}
       footer={
@@ -471,7 +479,7 @@ export function ExpectedAmountModal({ member, defaultPaise, currency = 'INR', on
               fullWidth
               className="sm:mr-auto sm:w-auto"
             >
-              Use the default
+              {rate === 100 ? 'Use the default' : 'Use the child’s rate'}
             </Button>
           )}
           {footerButtons({ onClose, pending: update.isPending, form: 'expected-amount', label: 'Save' })}

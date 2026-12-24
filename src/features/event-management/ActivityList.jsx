@@ -1,5 +1,6 @@
 import {
   Activity,
+  Baby,
   Ban,
   CalendarPlus,
   CircleCheck,
@@ -30,6 +31,7 @@ const ICONS = {
   event_updated: Pencil,
   event_status_changed: RefreshCw,
   members_added: UserPlus,
+  member_child_changed: Baby,
   member_removed: UserMinus,
   member_left: LogOut,
   member_joined: UserCheck,

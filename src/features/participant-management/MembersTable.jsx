@@ -4,6 +4,7 @@ import { StatusBadge } from '@/components/common/StatusBadge'
 import { CellActions, DataTable } from '@/components/tables/DataTable'
 import { ROLE_LABELS } from '@/config/constants'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
+import { childLabel } from '@/utils/childRates'
 import { formatMoney } from '@/utils/money'
 import { MemberActionsMenu } from './MemberActionsMenu'
 import { canManageMembers, inviteNote, joinState } from './memberRules'
@@ -58,6 +59,7 @@ export function MembersTable({ members, me, onAction, contributions, currency = 
               {m.display_name}
               {m.id === me.id && <span className="font-normal text-ink-muted"> (you)</span>}
             </button>
+            {m.is_child && <p className="text-xs font-medium text-ink">{childLabel(m)}</p>}
             {hasCollection && <p className="text-xs text-ink-muted @2xl:hidden">{shortState(m)}</p>}
             {(m.phone || m.email) && (
               <p className="hidden text-xs text-ink-muted @lg:block">

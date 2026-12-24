@@ -6,6 +6,7 @@ import { Card, CardHeader } from '@/components/common/Card'
 import { ImageField } from '@/components/forms/ImageField'
 import { useEventMembership } from '@/context/eventMembershipContext'
 import { CollectionSettingsCard } from '@/features/collection/CollectionSettingsCard'
+import { ChildRateCard } from '@/features/participant-management/ChildRateCard'
 import { DeleteEventCard } from '@/features/event-management/DeleteEventCard'
 import { EventForm } from '@/features/event-management/EventForm'
 import { EventStatusCard } from '@/features/event-management/EventStatusCard'
@@ -63,7 +64,8 @@ function CoverCard({ event }) {
  * RLS refuses their writes): details, cover, status, and deleting the event.
  */
 export default function EventSettingsPage() {
-  const { event } = useEventMembership()
+  const membership = useEventMembership()
+  const { event } = membership
   usePageTitle(`Settings · ${event?.name ?? 'Event'}`)
   const summary = useEventSummary(event.id)
   const updateEvent = useUpdateEvent(event.id)
@@ -102,6 +104,9 @@ export default function EventSettingsPage() {
       <CoverCard event={event} />
       <div id="collection" className="scroll-mt-20">
         <CollectionSettingsCard event={event} />
+      </div>
+      <div id="children" className="scroll-mt-20">
+        <ChildRateCard membership={membership} />
       </div>
       <EventStatusCard key={event.status} event={event} />
       <DeleteEventCard event={event} />

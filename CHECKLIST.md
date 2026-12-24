@@ -350,3 +350,13 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Still shown for the older expenses after a newer one includes everybody; people left out on purpose are not reported
 - [x] "No share" instead of "Settled" for someone in no expense
 - [x] Checked in the browser on a local stand-in with the real database functions: totals, fund and nets agree, also when the amount doesn't divide evenly
+
+## Children's rates (2026-12-24)
+
+- [x] Adult or Child when adding or editing; the event's rate in Event settings (half by default); a rate for one child, free to 100%
+- [x] Expected collection at the rate; typed amounts stay; someone who already paid more is settled at the end
+- [x] New expenses use the rates; free children are left out
+- [x] Saved expenses change only after a manager has seen the new shares and agreed
+- [x] Migration 19 tested on PGlite with every earlier suite
+- [x] Checked in the browser at 320, 390 and 1280 px on a local stand-in
+- [x] Migration 19 applied to the hosted database on 2026-12-24, before the new frontend was deployed, and verified read-only; no amount changed

@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { SwitchField } from '@/components/forms/SwitchField'
 import { ConfirmDialog } from '@/components/modals/ConfirmDialog'
 import { useEventMembership } from '@/context/eventMembershipContext'
+import { ChildShares } from '@/features/expense-management/ChildShares'
 import { LeftOutCard } from '@/features/expense-management/LeftOutCard'
 import { peopleFromRoster } from '@/features/groups/peopleRules'
 import { PeoplePickerModal } from '@/features/groups/picker/PeoplePickerModal'
@@ -46,6 +47,7 @@ import {
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useBalances } from '@/hooks/useSettlements'
 import { balancesById } from '@/features/settlement-management/settlementRules'
+import { memberRate } from '@/utils/childRates'
 import { getErrorMessage } from '@/utils/errors'
 import { canPickContacts, pickContacts } from '@/utils/share'
 
@@ -140,6 +142,7 @@ export default function ParticipantsPage() {
   const contributions = new Map(
     collection.data?.settings?.enabled ? collection.data.members.map((m) => [m.memberId, m]) : [],
   )
+  const defaultPaise = collection.data?.settings?.enabled ? collection.data.settings.defaultPaise : undefined
   const manager = canManageMembers(membership.role)
 
   const [query, setQuery] = useState('')
@@ -154,6 +157,7 @@ export default function ParticipantsPage() {
   const [confirm, setConfirm] = useState(null) // { kind, member }
   const [viewing, setViewing] = useState(null) // member id
   const [editing, setEditing] = useState(null) // member id
+  const [rateChanged, setRateChanged] = useState(null) // whose rate was just changed, for ChildShares
 
   const addMembers = useAddMembers(event.id)
   const createInvitation = useCreateInvitation(event.id)
@@ -301,6 +305,13 @@ export default function ParticipantsPage() {
       ) : (
         <>
           <LeftOutCard membership={membership} roster={roster.data} expenses={expenses.data} />
+          <ChildShares
+            membership={membership}
+            roster={roster.data}
+            expenses={expenses.data}
+            changed={rateChanged}
+            onReviewed={() => setRateChanged(null)}
+          />
 
           <FilterBar
             search={
@@ -421,6 +432,9 @@ export default function ParticipantsPage() {
         eventId={event.id}
         myRole={membership.role}
         roster={roster.data}
+        eventRate={event.child_rate}
+        defaultPaise={defaultPaise}
+        currency={event.currency}
         onInvited={setInvite}
       />
       {picking && (
@@ -457,7 +471,23 @@ export default function ParticipantsPage() {
           onClose={() => setViewing(null)}
         />
       )}
-      {edited && <EditParticipantModal eventId={event.id} member={edited} onClose={() => setEditing(null)} />}
+      {edited && (
+        <EditParticipantModal
+          eventId={event.id}
+          member={edited}
+          canSetChild={
+            membership.role === 'organizer' &&
+            ['invited', 'active'].includes(edited.status) &&
+            event.status !== 'completed'
+          }
+          eventRate={event.child_rate}
+          defaultPaise={defaultPaise}
+          contribution={contributions.get(edited.id)}
+          currency={event.currency}
+          onChildChanged={(before) => setRateChanged([{ id: before.id, before: memberRate(before) }])}
+          onClose={() => setEditing(null)}
+        />
+      )}
       <InviteLinkModal
         open={Boolean(invite)}
         onClose={() => setInvite(null)}

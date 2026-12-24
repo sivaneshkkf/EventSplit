@@ -1,4 +1,5 @@
 import { FUND_PAYER_ID } from '@/config/constants'
+import { memberWeight } from '@/utils/childRates'
 import { todayISO } from '@/utils/dates'
 import { paiseToDecimalString, toPaise } from '@/utils/money'
 
@@ -51,16 +52,22 @@ export const payerKey = (payment) => (payment.source === 'fund' ? FUND_PAYER_ID 
 /** "Event fund" or the member's name. */
 export const payerName = (payment, nameOf) => (payment.source === 'fund' ? 'Event fund' : nameOf(payment.member_id))
 
+/** The weight a person starts with; someone free still needs one if they are chosen by hand. */
+const usualWeight = (member) => String(memberWeight(member) || 1)
+
 const payerRowsFor = (candidates, withFund, amountOf = () => '') => [
   ...(withFund ? [{ memberId: FUND_PAYER_ID, amount: amountOf(FUND_PAYER_ID) }] : []),
   ...candidates.map((m) => ({ memberId: m.id, amount: amountOf(m.id) })),
 ]
 
 /**
- * Form defaults for a new expense: you paid, everyone shares equally.
+ * Form defaults for a new expense: you paid, everyone shares equally. With
+ * children it becomes a weighted split at their rates; free ones are left out.
  * fund: the event has an event fund, so it can be chosen as the payer.
  */
 export function newExpenseForm(me, candidates, { fund = false } = {}) {
+  const paying = candidates.filter((m) => memberWeight(m) > 0)
+  const sharing = new Set((paying.length ? paying : candidates).map((m) => m.id))
   return {
     title: '',
     amount: '',
@@ -71,14 +78,14 @@ export function newExpenseForm(me, candidates, { fund = false } = {}) {
     payerMode: 'single',
     payerId: candidates.some((m) => m.id === me.id) ? me.id : (candidates[0]?.id ?? ''),
     payerRows: payerRowsFor(candidates, fund),
-    splitType: 'equal',
+    splitType: paying.some((m) => memberWeight(m) !== 1) ? 'weighted' : 'equal',
     shareRows: candidates.map((m) => ({
       memberId: m.id,
       name: m.display_name,
-      selected: true,
+      selected: sharing.has(m.id),
       amount: '',
       percent: '',
-      weight: '1',
+      weight: usualWeight(m),
     })),
   }
 }
@@ -109,7 +116,7 @@ export function expenseToForm(expense, candidates, { fund = false } = {}) {
         selected: Boolean(split),
         amount: split ? amountText(split.share_amount) : '',
         percent: split?.percentage != null ? String(Number(split.percentage)) : '',
-        weight: split?.weight != null ? String(Number(split.weight)) : '1',
+        weight: split?.weight != null ? String(Number(split.weight)) : usualWeight(m),
       }
     }),
   }
@@ -230,6 +237,42 @@ export const SPLIT_TYPE_LABELS = {
   custom: 'Custom amounts',
   percentage: 'By percentage',
   weighted: 'By weight',
+}
+
+/**
+ * Whether weights are exactly "an adult 1, a child their rate", with at least
+ * one child paying less. rows: [{ member_id, weight }] of the people sharing.
+ */
+export function followsChildRates(rows, roster) {
+  const members = new Map((roster ?? []).map((m) => [m.id, m]))
+  return (
+    rows.some((row) => Number(row.weight) !== 1) &&
+    rows.every((row) => Number(row.weight) === memberWeight(members.get(row.member_id)))
+  )
+}
+
+/** How a saved expense is split, in words. */
+export function splitLabel(expense, roster) {
+  const type = expense.splits?.[0]?.split_type ?? 'equal'
+  if (type === 'weighted' && followsChildRates(expense.splits, roster)) return 'Equally, children at their rate'
+  return SPLIT_TYPE_LABELS[type]
+}
+
+/** Who shares the expense in the form, and how, in one line. */
+export function sharedByText({ splitType, shareRows }, roster) {
+  const rows = shareRows.filter((row) => row.selected)
+  const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`
+  const members = new Map((roster ?? []).map((m) => [m.id, m]))
+  const free = shareRows.filter((row) => !row.selected && memberWeight(members.get(row.memberId)) === 0).length
+  const everyone = rows.length + free === shareRows.length
+  const all = `(${people(rows.length)}${free ? `, ${free === 1 ? '1 child' : `${free} children`} free` : ''})`
+  const some = `by ${rows.length} of ${shareRows.length} people`
+  if (splitType === 'equal') return everyone ? `Everyone shares it equally ${all}` : `Shared equally ${some}`
+  const weights = rows.map((row) => ({ member_id: row.memberId, weight: row.weight }))
+  if (splitType === 'weighted' && followsChildRates(weights, roster)) {
+    return everyone ? `Everyone shares it, children at their rate ${all}` : `Shared ${some}, children at their rate`
+  }
+  return `${SPLIT_TYPE_LABELS[splitType]} between ${people(rows.length)}`
 }
 
 /** The expense's own timeline, newest first: added, edits, reviews, voided. */

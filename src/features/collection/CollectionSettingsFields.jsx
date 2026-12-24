@@ -7,7 +7,8 @@ import { expectedPreview } from './collectionRules'
  * Initial collection settings (INITIAL_COLLECTION_SPEC §4), controlled:
  * value = { enabled, collectionType, defaultAmount, deadline }. `people` is how
  * many participants there are now (1 when creating: just you), for the
- * expected-total preview. Nobody is ever marked as paid automatically.
+ * expected-total preview, and `childRates` the percentages of the children
+ * among them. Nobody is ever marked as paid automatically.
  */
 export function CollectionSettingsFields({
   value,
@@ -15,10 +16,11 @@ export function CollectionSettingsFields({
   errors = {},
   currency = 'INR',
   people = 1,
+  childRates = [],
   disabled = false,
 }) {
   const set = (patch) => onChange({ ...value, ...patch })
-  const preview = expectedPreview(value.defaultAmount, people)
+  const preview = expectedPreview(value.defaultAmount, people, childRates)
 
   return (
     <fieldset className="space-y-4" disabled={disabled}>
@@ -80,8 +82,12 @@ export function CollectionSettingsFields({
             <span className="text-ink-muted">
               {' '}
               ({people} {people === 1 ? 'participant' : 'participants'}
-              {preview !== null && people > 0 ? ` × ${formatMoney(preview / people, currency)}` : ''}). It grows as
-              people join.
+              {childRates.length > 0
+                ? `, ${childRates.length === 1 ? '1 child' : `${childRates.length} children`} at a lower rate`
+                : preview !== null && people > 0
+                  ? ` × ${formatMoney(preview / people, currency)}`
+                  : ''}
+              ). It grows as people join.
             </span>
           </p>
         </div>

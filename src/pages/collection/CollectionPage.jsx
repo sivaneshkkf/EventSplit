@@ -45,9 +45,11 @@ import { MemberPaymentsModal } from '@/features/collection/MemberPaymentsModal'
 import { PaymentHistory } from '@/features/collection/PaymentHistory'
 import { QuickEntryModal } from '@/features/collection/QuickEntryModal'
 import { useCollection, useCollectionDrafts, useSetCollectionStatus } from '@/hooks/useCollection'
+import { useRoster } from '@/hooks/useMembers'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { eventPath } from '@/config/navigation'
+import { childLabel, memberRate } from '@/utils/childRates'
 import { formatDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { countActiveFilters } from '@/utils/filters'
@@ -114,6 +116,7 @@ export default function CollectionPage() {
   const { event } = membership
   usePageTitle(`Collection · ${event.name}`)
   const collection = useCollection(event.id)
+  const roster = useRoster(event.id)
   const drafts = useCollectionDrafts(event.id)
   const setStatus = useSetCollectionStatus(event.id)
   const online = useOnlineStatus()
@@ -167,6 +170,7 @@ export default function CollectionPage() {
   const closed = settings.status === 'closed'
   const overdue = isOverdue(settings)
   const isMe = (id) => id === membership.id
+  const children = new Map((roster.data ?? []).filter((m) => m.is_child).map((m) => [m.id, m]))
   const canOpen = (m) => can.viewAllHistory || isMe(m.memberId)
 
   function toggleStatus() {
@@ -209,6 +213,9 @@ export default function CollectionPage() {
               </button>
             ) : (
               <span className="font-medium break-words">{name}</span>
+            )}
+            {children.has(m.memberId) && (
+              <p className="text-xs text-ink-muted">{childLabel(children.get(m.memberId))}</p>
             )}
             <p className="mt-1 @lg:hidden">
               <Badge tone={s.tone}>{s.label}</Badge>
@@ -265,6 +272,7 @@ export default function CollectionPage() {
           <p className="text-sm text-ink-muted">
             {money(settings.defaultPaise)} per participant
             {settings.collectionType === 'custom' ? ' by default, with individual amounts' : ''}
+            {children.size > 0 ? ' · children at their rate' : ''}
             {settings.deadline ? ` · due ${formatDate(settings.deadline)}` : ''}
           </p>
         </div>
@@ -492,6 +500,7 @@ export default function CollectionPage() {
         <ExpectedAmountModal
           member={byId.get(modal.memberId)}
           defaultPaise={settings.defaultPaise}
+          rate={memberRate(children.get(modal.memberId))}
           currency={currency}
           onClose={close}
         />

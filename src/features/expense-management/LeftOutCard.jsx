@@ -1,20 +1,10 @@
 import { UserPlus, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/common/Button'
+import { useDismissed } from '@/hooks/useDismissed'
 import { IncludePeopleModal } from './IncludePeopleModal'
 import { isManager } from './expenseRules'
 import { leftOutPeople } from './leftOutRules'
-
-const DISMISS_KEY = 'eventsplit.leftOut.'
-
-function readDismissed(eventId) {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(DISMISS_KEY + eventId) ?? '[]')
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return []
-  }
-}
 
 /** Putting the card away for someone with no share doesn't hide it once they are only missing from the older expenses. */
 const dismissToken = (m) => (m.noShare ? m.id : `${m.id}:some`)
@@ -35,7 +25,7 @@ function nameList(people) {
  */
 export function LeftOutCard({ membership, roster, expenses, keepNoShare = false }) {
   const { event } = membership
-  const [dismissed, setDismissed] = useState(() => readDismissed(event.id))
+  const [dismissed, setDismissed] = useDismissed(`eventsplit.leftOut.${event.id}`)
   const [adding, setAdding] = useState(null) // the people the dialog opened with
   const usable = isManager(membership.role) && !['completed', 'cancelled', 'archived'].includes(event.status)
   const everyone = usable ? leftOutPeople(roster, expenses) : []
@@ -43,16 +33,6 @@ export function LeftOutCard({ membership, roster, expenses, keepNoShare = false 
   const stays = keepNoShare && noShare.length > 0
   const people = stays || everyone.some((m) => !dismissed.includes(dismissToken(m))) ? everyone : []
   const one = people.length === 1
-
-  function dismiss() {
-    const tokens = everyone.map(dismissToken)
-    setDismissed(tokens)
-    try {
-      window.localStorage.setItem(DISMISS_KEY + event.id, JSON.stringify(tokens))
-    } catch {
-      // Private mode or full storage: it stays away until the page is closed.
-    }
-  }
 
   return (
     <>
@@ -86,7 +66,7 @@ export function LeftOutCard({ membership, roster, expenses, keepNoShare = false 
             <button
               type="button"
               aria-label="Dismiss"
-              onClick={dismiss}
+              onClick={() => setDismissed(everyone.map(dismissToken))}
               className="-mt-2 -mr-2 flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-ink"
             >
               <X className="size-5" aria-hidden="true" />

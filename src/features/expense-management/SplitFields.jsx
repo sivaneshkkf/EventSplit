@@ -2,6 +2,7 @@ import { Button } from '@/components/common/Button'
 import { SegmentedControl } from '@/components/forms/SegmentedControl'
 import { controlClasses } from '@/components/forms/fieldStyles'
 import { FUND_PAYER_ID } from '@/config/constants'
+import { childLabel } from '@/utils/childRates'
 import { cn } from '@/utils/cn'
 import { formatMoney } from '@/utils/money'
 import { previewSplit } from '@/validations/expense.schemas'
@@ -66,9 +67,16 @@ export function SplitFields({ values, register, setValue, errors, candidates, cu
         options={SPLIT_OPTIONS}
         className="mb-4"
       />
+      {values.splitType !== 'weighted' && candidates.some((m) => m.is_child) && (
+        <p className="mb-3 text-sm text-ink-muted">To let children pay their rate, choose Weights.</p>
+      )}
+      {values.splitType === 'weighted' && (
+        <p className="mb-3 text-sm text-ink-muted">1 is a full part, 0.5 is half of one.</p>
+      )}
       <ul className="divide-y divide-line rounded-lg border border-line" aria-label="People sharing this expense">
         {values.shareRows.map((row, index) => {
           const rowError = errors.shareRows?.[index]?.[input?.key]
+          const member = candidates.find((m) => m.id === row.memberId) ?? {}
           return (
             <li key={row.memberId} className="flex items-center gap-2 px-3 py-2 sm:gap-3">
               <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
@@ -77,9 +85,12 @@ export function SplitFields({ values, register, setValue, errors, candidates, cu
                   className="size-5 shrink-0 accent-brand-strong"
                   {...register(`shareRows.${index}.selected`)}
                 />
-                <span className={cn('truncate text-sm', row.selected ? 'text-ink' : 'text-ink-muted')}>
-                  {nameOf(row.memberId)}
-                  {statusSuffix(candidates.find((m) => m.id === row.memberId) ?? {})}
+                <span className={cn('min-w-0 text-sm', row.selected ? 'text-ink' : 'text-ink-muted')}>
+                  <span className="block truncate">
+                    {nameOf(row.memberId)}
+                    {statusSuffix(member)}
+                  </span>
+                  {member.is_child && <span className="block text-xs text-ink-muted">{childLabel(member)}</span>}
                 </span>
               </label>
               {input && row.selected && (

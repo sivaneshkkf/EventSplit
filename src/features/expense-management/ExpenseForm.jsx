@@ -15,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 import { formatMoney } from '@/utils/money'
 import { expenseSchema, payerProgress, previewSplit, toExpenseValues } from '@/validations/expense.schemas'
-import { SPLIT_TYPE_LABELS } from './expenseRules'
+import { sharedByText } from './expenseRules'
 import { CategoryModal } from './CategoryModal'
 import { ReceiptPicker } from './ReceiptPicker'
 
@@ -28,7 +28,8 @@ const firstRowError = (error) =>
 
 /**
  * Add / edit expense (spec §6.1–§6.4). Who shares the expense and how is not
- * chosen here: a new expense is shared equally by everyone (newExpenseForm),
+ * chosen here: a new expense is shared equally by everyone, children at
+ * their rate (newExpenseForm),
  * an edited one keeps its split, and the split is changed on the Split
  * Management screen (SplitFields). The form shows a summary of the split; it
  * still validates it, since a new amount must fit it. The server computes
@@ -87,9 +88,12 @@ export function ExpenseForm({
 
   const submit = handleSubmit((formValues) => onSubmit(toExpenseValues(formValues), files))
   const sharers = values.shareRows.filter((row) => row.selected)
-  const everyone = sharers.length === values.shareRows.length
-  // Equal shares can differ by a paisa (₹1000 / 3): show the range then.
-  const equalShares = values.splitType === 'equal' ? sharers.map((row) => shares[row.memberId]) : []
+  const paysLess = sharers.some((row) => row.weight !== '1')
+  const byParts = values.splitType === 'equal' || values.splitType === 'weighted'
+  // What a full part costs. Equal shares can differ by a paisa (₹1000 / 3): show the range then.
+  const equalShares = byParts
+    ? sharers.filter((row) => values.splitType === 'equal' || row.weight === '1').map((row) => shares[row.memberId])
+    : []
   const equalShare =
     equalShares.length && equalShares.every((paise) => paise !== undefined)
       ? { low: Math.min(...equalShares), high: Math.max(...equalShares) }
@@ -255,11 +259,7 @@ export function ExpenseForm({
         <Card>
           <CardHeader icon={Users} title="Shared by" />
           <p className="text-sm text-ink" aria-live="polite">
-            {values.splitType === 'equal'
-              ? everyone
-                ? `Everyone shares it equally (${sharers.length} ${sharers.length === 1 ? 'person' : 'people'})`
-                : `Shared equally by ${sharers.length} of ${values.shareRows.length} people`
-              : `${SPLIT_TYPE_LABELS[values.splitType]} between ${sharers.length} ${sharers.length === 1 ? 'person' : 'people'}`}
+            {sharedByText(values, candidates)}
             {equalShare !== undefined && (
               <>
                 {' · '}
@@ -267,7 +267,7 @@ export function ExpenseForm({
                   {equalShare.low === equalShare.high
                     ? money(equalShare.low)
                     : `${money(equalShare.low)}–${money(equalShare.high)}`}{' '}
-                  each
+                  {values.splitType === 'weighted' && paysLess ? 'per adult' : 'each'}
                 </span>
               </>
             )}

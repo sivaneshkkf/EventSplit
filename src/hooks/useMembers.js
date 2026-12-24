@@ -8,6 +8,8 @@ import {
   leaveEvent,
   listMembers,
   removeMember,
+  setEventChildRate,
+  setMemberChild,
   revokeInvitation,
   transferOwnership,
   updateMember,
@@ -58,8 +60,22 @@ export function useAddMembers(eventId) {
   })
 }
 
-export const useUpdateMember = (eventId) =>
-  useMemberMutation(eventId, ({ memberId, values }) => updateMember(memberId, values))
+/** Saves someone's details (`values`) and whether they're a child (`child`: { isChild, childRate }), whichever is given. */
+export function useUpdateMember(eventId) {
+  const invalidate = useInvalidateMembers(eventId)
+  return useMutation({
+    mutationFn: async ({ memberId, values, child }) => {
+      if (values) await updateMember(memberId, values)
+      if (child) await setMemberChild(memberId, child)
+    },
+    onSuccess: () => invalidate(),
+    // The details may be saved even when the second step fails.
+    onError: () => {
+      invalidate()
+    },
+  })
+}
+export const useSetEventChildRate = (eventId) => useMemberMutation(eventId, (rate) => setEventChildRate(eventId, rate))
 export const useRemoveMember = (eventId) => useMemberMutation(eventId, (memberId) => removeMember(memberId))
 export const useChangeMemberRole = (eventId) =>
   useMemberMutation(eventId, ({ memberId, role }) => changeMemberRole(memberId, role))

@@ -26,7 +26,7 @@ import { CategoryIcon } from '@/features/expense-management/CategoryIcon'
 import { ReceiptList } from '@/features/expense-management/ReceiptList'
 import { ReceiptPicker } from '@/features/expense-management/ReceiptPicker'
 import { ReviewModal } from '@/features/expense-management/ReviewModal'
-import { expenseHistory, expensePermissions, SPLIT_TYPE_LABELS } from '@/features/expense-management/expenseRules'
+import { expenseHistory, expensePermissions, splitLabel } from '@/features/expense-management/expenseRules'
 import {
   useAddReceipts,
   useApproveExpense,
@@ -38,6 +38,7 @@ import {
 import { useRoster } from '@/hooks/useMembers'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/utils/cn'
+import { childLabel, memberWeight } from '@/utils/childRates'
 import { formatDate, formatDateTime, formatRelative } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { formatAmount } from '@/utils/money'
@@ -58,6 +59,13 @@ function Banner({ tone, icon: Icon, title, children, action }) {
       {action}
     </div>
   )
+}
+
+/** "Child · half" when that is the weight, nothing for a full part, otherwise the weight. */
+function weightNote(split, member) {
+  const weight = Number(split.weight)
+  if (member?.is_child && weight === memberWeight(member)) return childLabel(member)
+  return weight === 1 ? null : `weight ${weight}`
 }
 
 function PeopleList({ rows, currency, nameOf, meId, detail }) {
@@ -130,7 +138,7 @@ export default function ExpenseDetailsPage() {
   const lastRejection = expense.approvals
     .filter((a) => a.decision === 'rejected')
     .sort((a, b) => b.reviewed_at.localeCompare(a.reviewed_at))[0]
-  const splitType = expense.splits[0]?.split_type ?? 'equal'
+  const memberOf = (memberId) => roster.data?.find((m) => m.id === memberId)
   const splitRows = expense.splits
     .map((s) => ({ ...s, amount: s.share_amount }))
     .sort((a, b) => nameOf(a.member_id).localeCompare(nameOf(b.member_id)))
@@ -306,7 +314,7 @@ export default function ExpenseDetailsPage() {
           <CardHeader
             icon={Users}
             title="Split between"
-            description={`${SPLIT_TYPE_LABELS[splitType]} · ${expense.splits.length} ${expense.splits.length === 1 ? 'person' : 'people'}`}
+            description={`${splitLabel(expense, roster.data)} · ${expense.splits.length} ${expense.splits.length === 1 ? 'person' : 'people'}`}
             action={
               can.edit && (
                 <ButtonLink
@@ -329,7 +337,7 @@ export default function ExpenseDetailsPage() {
               row.split_type === 'percentage'
                 ? `${Number(row.percentage)}%`
                 : row.split_type === 'weighted'
-                  ? `weight ${Number(row.weight)}`
+                  ? weightNote(row, memberOf(row.member_id))
                   : null
             }
           />

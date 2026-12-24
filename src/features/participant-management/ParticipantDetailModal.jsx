@@ -9,6 +9,7 @@ import { Modal } from '@/components/modals/Modal'
 import { COLLECTION_STATUS, collectionStatus } from '@/features/collection/collectionRules'
 import { PAYMENT_METHOD_LABELS } from '@/features/settlement-management/settlementRules'
 import { useMemberHistory } from '@/hooks/useCollection'
+import { childLabel } from '@/utils/childRates'
 import { formatDate } from '@/utils/dates'
 import { formatMoney } from '@/utils/money'
 import { joinState, personalPayments } from './memberRules'
@@ -56,6 +57,7 @@ export function ParticipantDetailModal({
           <div className="min-w-0 flex-1 space-y-1 text-sm">
             <div className="flex flex-wrap gap-2">
               <StatusBadge kind="role" status={member.role} />
+              {member.is_child && <Badge tone="brand">{childLabel(member)}</Badge>}
               <Badge tone={state.tone}>{state.label}</Badge>
               {status && <Badge tone={status.tone}>Collection: {status.label}</Badge>}
             </div>

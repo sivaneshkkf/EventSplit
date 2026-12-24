@@ -22,6 +22,7 @@ EventSplit is a group trip and event expense-splitting PWA for personal use with
 | + | Redesign: landing page at `/` (overall statistics, My Events) and an event workspace with its own sidebar, event dashboard and Event Fund page | **Done.** Migration 16 (`20261219100000_event_stats.sql`) applied to the hosted project on 2026-12-19: `get_my_event_stats()` is security definer with an empty search path, executable by signed-in users and not by `anon`; 16 migrations in the remote history; advisors unchanged apart from one more expected lint 0029 (41 RPCs). The landing page and event dashboard show live totals |
 | + | Mobile-first simplification ([`EventSplit_Mobile_First_Implementation_Spec.md`](EventSplit_Mobile_First_Implementation_Spec.md)): five event destinations with a phone bottom bar, compact Overview, participant edit/detail/notes, collection payment history, expense totals by payment source, one Split page with organizer review | **Done.** Migration 17 (`20261221100000_participant_details.sql`) applied to the hosted project on 2026-12-21 and verified read-only: `update_event_member`, `list_collection_payments`, `list_event_members` and `add_event_members` are security definer with an empty search path, callable by signed-in users and not by `anon`; `event_members.notes` is not readable through the table; 17 migrations in the remote history |
 | + | [Groups and saved members](#groups-and-saved-members-2026-12-23): a Groups tab, reusable people, and adding them to events from groups or another event | **Done.** Migration 18 (`20261223100000_member_groups.sql`) applied to the hosted project on 2026-12-24 and verified read-only: RLS on the three new tables with owner-only reads and no direct writes, nothing for `anon`; the ten RPCs are security definer with an empty search path, callable by signed-in users only; `member-images` is private; existing event, participant, expense and collection rows unchanged; 18 migrations in the remote history; advisors list the expected lint 0029 (51 RPCs) and the leaked-password setting, nothing else |
+| + | [Children's rates](#childrens-rates-2026-12-24): mark a participant as a child, who pays a percentage of an adult's part in the collection and in expenses | **Done.** Migration 19 (`20261224150000_child_rates.sql`) applied to the hosted project on 2026-12-24 and verified read-only: expected amounts, payments, expenses and shares identical before and after; everybody still an adult and the event at 50%; the new columns readable by members and not writable directly; helpers not callable, the RPCs for signed-in users only, all with an empty search path; 19 migrations in the remote history |
 
 > **Phase 9 migration applied (2026-12-17).** `npx supabase db push --remote --yes` applied `20261217190000_preferences_and_notifications.sql`; the remote history has fifteen migrations. Read-only checks confirmed:
 > - **Profile columns:** `default_currency` (default `'INR'`) and `notification_preferences` (default `{}`) exist with both check constraints. The existing profile has the defaults.
@@ -657,6 +658,29 @@ Up to 200 people at a time. A new event, its collection and its people are saved
 
 **Code.** `src/features/groups/`: the rules in `peopleRules.js` (no React), the shared picker in `picker/`, and `GroupsPanel.jsx` for the tab.
 
+## Children's rates (2026-12-24)
+
+A participant is an adult or a child. A child pays a percentage of an adult's part: the event's rate (half unless the organizer changes it in Event settings → Children), or a rate of their own, from free to 100%, in whole percentages. A child has their own row; a parent's payment for them is recorded under the child's name.
+
+| Where | What happens |
+|---|---|
+| Adding people | Adult or Child in the form and in "Several people"; a **Child** button per person on Create Event and in the picker's review. No invite link for a child unless it's switched on. Copying from another event keeps who is a child, not their own rate |
+| Collection | A child is expected to pay the default amount × their rate, to the paisa. An amount typed by the organizer stays; "Use the child's rate" goes back |
+| New expenses | A weighted split with weight 1 per adult and the rate per child (0.5 for half). Free children are left out. The split can still be changed by hand |
+| Saved expenses | Never change by themselves. After a rate changes, and on a card on Participants and Split, a manager sees the new shares and chooses which expenses to split again. "Keep as they are" is remembered on the device until that child's rate changes |
+
+**Who may do it.** The organizer marks people as adult or child later, sets one child's rate and the event's rate, because these change what people are expected to pay. An admin can add a new person as a child at the event's rate, and can review saved expenses.
+
+**Someone who already paid more** than their new amount as a child keeps the payment. The extra is part of their balance and is settled at the end; no more is collected from them.
+
+**Data.** Migration `20261224150000_child_rates.sql` (19): `events.child_rate` (default 50), `event_members.is_child` and `event_members.child_rate` (null follows the event). New RPCs `set_member_child` and `set_event_child_rate`; `add_event_members` accepts `is_child` and `child_rate`; `list_event_members` also returns `share_rate`, the percentage that applies. The columns can't be written directly. Everybody already in an event stays an adult, so applying it changes no amount.
+
+**Order of release.** Apply migration 19 before deploying this frontend: it reads `events.child_rate`, so without the column no event opens. The previous frontend works with the migration applied.
+
+**Code.** `src/utils/childRates.js` (rates, weights, wording), `src/features/expense-management/shareWeights.js` (saved expenses as weights) and `childShareRules.js` (which ones don't follow the rates).
+
+**Not included.** Linking a child to a parent, with one total per family.
+
 ## PWA and offline (Phase 8)
 
 EventSplit installs as an app (spec §16): Android and desktop Chrome/Edge through the browser's install prompt or **Install app** in the account menu, iPhone through Share → Add to Home Screen.
@@ -735,6 +759,7 @@ Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them)
 
 ## Testing
 
+- **Children's rates (2026-12-24):** **542 tests in 40 files**, all passing. The new ones cover the rates, new and saved splits (shares always add up to the paisa), who may change what, and the question before saved expenses change. On **PGlite**, migration 19 passed 54 SQL checks with real roles; the suites for phases 3–12 still pass with it applied. The whole flow was used in the browser at 320, 390 and 1280 px with the real migrations on a throwaway local database and made-up people.
 - **Groups and saved members (2026-12-23):** **457 tests in 34 files**, all passing. The new ones cover the matching rules, what is sent to the server, the Groups tab, the picker, Create Event and the Participants page. On **PGlite**, migration 18 passed **130 SQL checks**: ownership and RLS, duplicates, all-or-nothing saves, repeated requests, collections and expenses with added people, and deleting groups and people without changing event or money rows. The suites for phases 3–11 still pass with it applied. The whole flow was also used in the browser with the real migrations on a throwaway local database and made-up people.
 - **Install section (after Phase 9):** **371 tests in 28 files**, all passing. The 15 new ones cover device detection (Android Chrome and Samsung, Windows Edge and Firefox, iPhone Safari and in-app browser, iPad as "Mac" with touch, Mac Chrome) and the section: the install dialog and its success message on Android; the Windows steps when the browser hasn't offered the dialog, then the dialog once it does; no button and the inline steps on iPhone; Safari first from an in-app browser; Firefox; another device's steps; installed. In the browser (production build): Windows and Android (375 px) both show Install app. The pane never offers the browser's own install dialog, so the button opened the steps, and the iPhone steps fit a phone screen.
 - **Phase 9:** `npm test` runs **356 tests in 27 files**, all passing; lint, build and the build check are clean. The 38 new ones, mapped to spec §23:

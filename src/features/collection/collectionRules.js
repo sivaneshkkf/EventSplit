@@ -1,3 +1,4 @@
+import { paiseAtRate } from '@/utils/childRates'
 import { todayISO } from '@/utils/dates'
 import { toPaise } from '@/utils/money'
 import { isMoney } from '@/validations/expense.schemas'
@@ -120,11 +121,16 @@ export function isOverdue(settings, today = todayISO()) {
   return Boolean(settings?.deadline && settings.status === 'active' && settings.deadline < today)
 }
 
-/** Expected total shown before an event is saved: people × amount, or null if the amount isn't valid yet. */
-export function expectedPreview(amount, people) {
+/**
+ * Expected total before saving: people × amount, or null if the amount isn't
+ * valid yet. `childRates`: the percentages of the children among them.
+ */
+export function expectedPreview(amount, people, childRates = []) {
   if (!isMoney(amount)) return null
   try {
-    return toPaise(String(amount).trim()) * Math.max(1, people)
+    const paise = toPaise(String(amount).trim())
+    const adults = Math.max(1, people) - childRates.length
+    return childRates.reduce((sum, rate) => sum + paiseAtRate(paise, rate), paise * adults)
   } catch {
     return null
   }

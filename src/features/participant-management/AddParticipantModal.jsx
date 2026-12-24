@@ -13,6 +13,8 @@ import { Modal } from '@/components/modals/Modal'
 import { useAddMembers } from '@/hooks/useMembers'
 import { getErrorMessage } from '@/utils/errors'
 import { MEMBER_FORM_DEFAULTS, memberSchema } from '@/validations/member.schemas'
+import { ChildFields } from './ChildFields'
+import { ADULT, childValueError } from './childRules'
 import { parsePeopleList } from './memberRules'
 
 const addParticipantSchema = memberSchema.extend({ invite: z.boolean() })
@@ -20,6 +22,11 @@ const addParticipantSchema = memberSchema.extend({ invite: z.boolean() })
 const ROLE_OPTIONS = [
   { value: 'participant', label: 'Participant' },
   { value: 'admin', label: 'Admin: can add people and approve expenses' },
+]
+
+const KINDS = [
+  { value: 'adults', label: 'All adults' },
+  { value: 'children', label: 'All children' },
 ]
 
 const MODES = [
@@ -44,6 +51,7 @@ function Actions({ pending, onCancel, label, pendingLabel }) {
 function SeveralForm({ eventId, roster, onDone, onCancel }) {
   const addMembers = useAddMembers(eventId)
   const [text, setText] = useState('')
+  const [kind, setKind] = useState('adults')
   const [problems, setProblems] = useState([])
 
   function submit(event) {
@@ -53,7 +61,7 @@ function SeveralForm({ eventId, roster, onDone, onCancel }) {
     setProblems(found)
     if (found.length) return
     addMembers.mutate(
-      { people },
+      { people: kind === 'children' ? people.map((person) => ({ ...person, isChild: true })) : people },
       {
         onSuccess: ({ members }) => {
           toast.success(`${members.length} ${members.length === 1 ? 'person was' : 'people were'} added.`)
@@ -76,6 +84,12 @@ function SeveralForm({ eventId, roster, onDone, onCancel }) {
         onChange={(e) => setText(e.target.value)}
         error={problems.length ? problems.join(' ') : undefined}
       />
+      <SegmentedControl label="Adults or children" options={KINDS} value={kind} onChange={setKind} />
+      {kind === 'children' && (
+        <p className="text-sm text-ink-muted">
+          They pay this event’s rate for children. You can set a different rate for one child later.
+        </p>
+      )}
       <Actions pending={addMembers.isPending} onCancel={onCancel} label="Add people" pendingLabel="Adding…" />
     </form>
   )
@@ -85,16 +99,30 @@ function SeveralForm({ eventId, roster, onDone, onCancel }) {
  * Add participants (mobile-first spec §6): one person (name, mobile, email,
  * notes and, for the organizer, role) or several at once. They're in the
  * event straight away, so expenses can include them before they have an
- * account. With "Create an invite link" on, a link for them follows.
+ * account. With "Create an invite link" on, a link for them follows. A child
+ * pays the event's rate for children, or one the organizer sets here.
  * Duplicates (same name, mobile or email) are refused.
  */
-export function AddParticipantModal({ open, onClose, eventId, myRole, roster = [], onInvited }) {
+export function AddParticipantModal({
+  open,
+  onClose,
+  eventId,
+  myRole,
+  roster = [],
+  eventRate,
+  defaultPaise,
+  currency,
+  onInvited,
+}) {
   const addMembers = useAddMembers(eventId)
   const [mode, setMode] = useState('one')
+  const [child, setChild] = useState(ADULT)
+  const [childError, setChildError] = useState(null)
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(addParticipantSchema),
@@ -108,6 +136,8 @@ export function AddParticipantModal({ open, onClose, eventId, myRole, roster = [
   // Next time it opens on "One person" again.
   function finish() {
     setMode('one')
+    setChild(ADULT)
+    setChildError(null)
     onClose()
   }
 
@@ -115,9 +145,19 @@ export function AddParticipantModal({ open, onClose, eventId, myRole, roster = [
     if (!addMembers.isPending) finish()
   }
 
+  function changeChild(next) {
+    // Children rarely have an account of their own: no invite link unless it's switched back on.
+    if (next.isChild !== child.isChild) setValue('invite', !next.isChild)
+    setChild(next)
+    setChildError(null)
+  }
+
   function onSubmit(values) {
+    const problem = childValueError(child)
+    setChildError(problem)
+    if (problem) return
     addMembers.mutate(
-      { people: [values], inviteFirst: values.invite },
+      { people: [child.isChild ? { ...values, ...child } : values], inviteFirst: values.invite },
       {
         onSuccess: ({ members, invitation, invitationError }) => {
           const name = members[0]?.display_name ?? values.displayName
@@ -155,6 +195,16 @@ export function AddParticipantModal({ open, onClose, eventId, myRole, roster = [
             placeholder="Priya Sharma"
             error={errors.displayName?.message}
             {...register('displayName')}
+          />
+          <ChildFields
+            value={child}
+            onChange={changeChild}
+            eventRate={eventRate}
+            canSetRate={myRole === 'organizer'}
+            error={childError}
+            defaultPaise={defaultPaise}
+            currency={currency}
+            disabled={addMembers.isPending}
           />
           <TextField
             label="Mobile number"

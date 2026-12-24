@@ -12,7 +12,7 @@ export async function getMyMembership(eventId, userId) {
   const { data, error } = await supabase
     .from('event_members')
     .select(
-      'id, event_id, role, status, display_name, event:events(id, name, description, event_type, location, status, currency, budget, cover_image, start_date, end_date, require_expense_approval, created_at)',
+      'id, event_id, role, status, display_name, event:events(id, name, description, event_type, location, status, currency, budget, cover_image, start_date, end_date, require_expense_approval, child_rate, created_at)',
     )
     .eq('event_id', eventId)
     .eq('user_id', userId)
@@ -35,7 +35,7 @@ export async function listMembers(eventId) {
 }
 
 /** Form rows → the shape add_event_members expects. */
-function toMemberPayload({ displayName, phone, email, role, notes, profileId, save }) {
+function toMemberPayload({ displayName, phone, email, role, notes, profileId, save, isChild, childRate }) {
   return {
     display_name: displayName.trim(),
     phone: phone?.trim() || null,
@@ -45,6 +45,8 @@ function toMemberPayload({ displayName, phone, email, role, notes, profileId, sa
     // One of your saved members, or someone to keep there for next time.
     ...(profileId ? { member_profile_id: profileId } : {}),
     ...(save ? { save: true } : {}),
+    // A child, at the event's rate unless the organizer gave them their own.
+    ...(isChild ? { is_child: true, child_rate: childRate ?? null } : {}),
   }
 }
 
@@ -86,6 +88,18 @@ async function callRpc(name, args) {
   if (error) throw error
   return data
 }
+
+/** Makes someone a child (childRate null: at the event's rate) or an adult again. Organizer only. */
+export const setMemberChild = (memberId, { isChild, childRate }) =>
+  callRpc('set_member_child', {
+    p_member_id: memberId,
+    p_is_child: Boolean(isChild),
+    p_child_rate: isChild && childRate !== null && childRate !== '' ? Number(childRate) : null,
+  })
+
+/** What children without their own rate pay, in percent. Organizer only. */
+export const setEventChildRate = (eventId, rate) =>
+  callRpc('set_event_child_rate', { p_event_id: eventId, p_rate: rate })
 
 export const removeMember = (memberId) => callRpc('remove_event_member', { p_member_id: memberId })
 export const leaveEvent = (eventId) => callRpc('leave_event', { p_event_id: eventId })

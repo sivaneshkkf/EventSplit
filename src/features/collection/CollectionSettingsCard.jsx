@@ -6,6 +6,8 @@ import { Card, CardHeader } from '@/components/common/Card'
 import { ErrorMessage } from '@/components/feedback/ErrorMessage'
 import { SkeletonBlock } from '@/components/feedback/Skeleton'
 import { useCollection, useSetupCollection } from '@/hooks/useCollection'
+import { useRoster } from '@/hooks/useMembers'
+import { memberRate } from '@/utils/childRates'
 import { getErrorMessage } from '@/utils/errors'
 import { paiseToDecimalString } from '@/utils/money'
 import { collectionSettingsErrors } from '@/validations/collection.schemas'
@@ -25,10 +27,12 @@ const toForm = (settings) =>
 /** Event settings → initial collection: turn it on or off, the default amount and the deadline. Organizer only. */
 function SettingsForm({ event, collection }) {
   const setup = useSetupCollection(event.id)
+  const roster = useRoster(event.id)
   const [value, setValue] = useState(() => toForm(collection.settings))
   const [errors, setErrors] = useState({})
   const closed = collection.settings?.status === 'closed'
-  const people = Math.max(1, collection.members.filter((m) => ['invited', 'active'].includes(m.status)).length)
+  const current = (roster.data ?? collection.members).filter((m) => ['invited', 'active'].includes(m.status))
+  const childRates = current.map(memberRate).filter((rate) => rate < 100)
 
   function save(event_) {
     event_.preventDefault()
@@ -53,7 +57,8 @@ function SettingsForm({ event, collection }) {
           onChange={setValue}
           errors={errors}
           currency={event.currency}
-          people={collection.settings ? people : Math.max(1, people)}
+          people={Math.max(1, current.length)}
+          childRates={childRates}
           disabled={setup.isPending}
         />
       )}

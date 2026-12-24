@@ -1,6 +1,7 @@
 import { CalendarDays, UserPlus, Users, UsersRound, X } from 'lucide-react'
 import { Avatar } from '@/components/common/Avatar'
 import { Button } from '@/components/common/Button'
+import { ChildToggle } from '@/components/forms/ChildToggle'
 import { contactLine, countLabel } from './peopleRules'
 
 const WAYS = [
@@ -13,8 +14,9 @@ const WAYS = [
  * "Add members" on the Create Event form: three ways to add people, and who
  * is in so far. `onAdd(source)` opens the picker (outside this form, because
  * it has forms of its own). Everyone is added together with the event.
+ * `onChild(person, isChild)` marks someone as a child.
  */
-export function AddMembersSection({ people, onAdd, onRemove, onClear, disabled }) {
+export function AddMembersSection({ people, onAdd, onRemove, onChild, onClear, disabled }) {
   return (
     <section aria-labelledby="add-members" className="@container border-t border-line pt-5">
       <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-x-3">
@@ -53,24 +55,32 @@ export function AddMembersSection({ people, onAdd, onRemove, onClear, disabled }
             {people.map((person) => (
               <li
                 key={person.id}
-                className="flex min-w-0 animate-fade-in items-center gap-3 rounded-xl border border-line bg-card py-1.5 pr-1 pl-3"
+                className="@container min-w-0 animate-fade-in rounded-xl border border-line bg-card py-1.5 pr-1 pl-3"
               >
-                <Avatar name={person.displayName} src={person.avatarUrl} className="bg-pale-sky!" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{person.displayName}</span>
-                  {contactLine(person) && (
-                    <span className="block truncate text-xs text-ink-muted">{contactLine(person)}</span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${person.displayName}`}
-                  disabled={disabled}
-                  onClick={() => onRemove(person)}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-ink"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </button>
+                <div className="flex flex-wrap items-center gap-x-3">
+                  <Avatar name={person.displayName} src={person.avatarUrl} className="bg-pale-sky!" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{person.displayName}</span>
+                    {contactLine(person) && (
+                      <span className="block truncate text-xs text-ink-muted">{contactLine(person)}</span>
+                    )}
+                  </span>
+                  <ChildToggle
+                    name={person.displayName}
+                    checked={person.isChild}
+                    disabled={disabled}
+                    onChange={(on) => onChild(person, on)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove ${person.displayName}`}
+                    disabled={disabled}
+                    onClick={() => onRemove(person)}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-canvas hover:text-ink"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

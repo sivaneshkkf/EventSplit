@@ -1,40 +1,26 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/common/Button'
-import { Checkbox } from '@/components/forms/Checkbox'
 import { Modal } from '@/components/modals/Modal'
-import { useAddPeopleToExpenses } from '@/hooks/useExpenses'
+import { useResplitExpenses } from '@/hooks/useExpenses'
 import { formatDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { formatMoney, toPaise } from '@/utils/money'
+import { ExpensePickRow } from './ExpensePickRow'
 import { includableExpenses, includePreview, valuesWithPeople } from './leftOutRules'
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-function Row({ checked, onChange, disabled, label, title, children }) {
-  return (
-    <li>
-      <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-canvas">
-        <Checkbox label={label} checked={checked} onChange={onChange} disabled={disabled} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium break-words text-ink">{title}</span>
-          {children}
-        </span>
-      </label>
-    </li>
-  )
-}
-
 /**
  * Adds people to expenses that were saved before they joined the event: who,
  * which expenses, and what each share becomes. The expenses everybody else
- * shares start ticked. Each expense is saved on its own with the version shown
+ * shares start ticked. An adult pays a full part, a child their rate. Each expense is saved on its own with the version shown
  * here, so a newer edit is never overwritten; one that fails stays listed.
  */
 export function IncludePeopleModal({ membership, people, roster, expenses, onClose }) {
   const { event } = membership
   const money = (paise) => formatMoney(paise, event.currency)
-  const save = useAddPeopleToExpenses()
+  const save = useResplitExpenses()
   const { options, others } = includableExpenses(membership, roster, expenses, people)
   const [who, setWho] = useState(() => new Set(people.map((m) => m.id)))
   const [which, setWhich] = useState(() => new Set(options.filter((o) => o.everyone).map((o) => o.expense.id)))
@@ -49,13 +35,11 @@ export function IncludePeopleModal({ membership, people, roster, expenses, onClo
 
   const addIds = people.filter((m) => who.has(m.id)).map((m) => m.id)
   const rows = options
-    .map((o) => ({ ...o, preview: includePreview(o.expense, addIds) }))
+    .map((o) => ({ ...o, preview: includePreview(o.expense, addIds, roster) }))
     .filter((o) => !addIds.length || o.preview.added.length > 0)
   const chosen = rows.filter((o) => which.has(o.expense.id))
   // What each person gains; shown only when it is the same for everyone being added.
-  const gains = addIds.map((id) =>
-    chosen.reduce((sum, o) => sum + (o.preview.added.includes(id) ? o.preview.after.paise : 0), 0),
-  )
+  const gains = addIds.map((id) => chosen.reduce((sum, o) => sum + (o.preview.gains.get(id) ?? 0), 0))
   const sameGain = gains.every((g) => g === gains[0])
   const exact = chosen.every((o) => o.preview.after.exact)
   const ready = addIds.length > 0 && chosen.length > 0
@@ -81,7 +65,11 @@ export function IncludePeopleModal({ membership, people, roster, expenses, onClo
       size="lg"
       dismissible={!save.isPending}
       title="Add people to expenses"
-      description="Each expense is split again, equally, with them in it. The totals stay the same."
+      description={
+        roster.some((m) => m.is_child)
+          ? 'Each expense is split again with them in it, children at their rate. The totals stay the same.'
+          : 'Each expense is split again, equally, with them in it. The totals stay the same.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={save.isPending}>
@@ -100,7 +88,7 @@ export function IncludePeopleModal({ membership, people, roster, expenses, onClo
           </h3>
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
             {people.map((m) => (
-              <Row
+              <ExpensePickRow
                 key={m.id}
                 label={m.display_name}
                 title={m.display_name}
@@ -119,7 +107,7 @@ export function IncludePeopleModal({ membership, people, roster, expenses, onClo
           {rows.length ? (
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
               {rows.map(({ expense, everyone, preview }) => (
-                <Row
+                <ExpensePickRow
                   key={expense.id}
                   label={expense.title}
                   title={`${expense.title} · ${money(toPaise(expense.amount))}`}
@@ -135,10 +123,11 @@ export function IncludePeopleModal({ membership, people, roster, expenses, onClo
                   {which.has(expense.id) && preview.added.length > 0 && (
                     <span className="mt-0.5 block text-xs text-ink tabular-nums">
                       {preview.before.count} → {preview.after.count} people · {each(preview.before)} →{' '}
-                      <strong className="font-semibold">{each(preview.after)}</strong> each
+                      <strong className="font-semibold">{each(preview.after)}</strong>{' '}
+                      {preview.mixed ? 'per adult' : 'each'}
                     </span>
                   )}
-                </Row>
+                </ExpensePickRow>
               ))}
             </ul>
           ) : (

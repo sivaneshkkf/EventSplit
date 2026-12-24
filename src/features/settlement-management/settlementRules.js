@@ -150,6 +150,7 @@ const AUDIT_ACTIONS = {
   'member.left': 'Left the event',
   'invitation.accepted': 'Joined with an invite link',
   'member.role_changed': 'Changed a role',
+  'member.child_changed': 'Changed who is a child',
   'event.ownership_transferred': 'Handed over the event',
   'invitation.created': 'Created an invite link',
   'invitation.revoked': 'Cancelled an invite link',

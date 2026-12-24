@@ -215,6 +215,7 @@ export function PeoplePickerModal({ sources, target = 'event', taken = [], excep
           <ReviewStep
             review={review}
             edits={edits}
+            withChildren={target === 'event'}
             onEdit={(id, patch) => setEdits((now) => ({ ...now, [id]: { ...now[id], ...patch } }))}
             onRemove={(person) => picker.toggle([person], false)}
           />
