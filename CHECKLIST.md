@@ -320,3 +320,19 @@ Last updated: 2026-12-17 (Phases 1–4).
 - [x] Share and balance (Gets back / Owes / Settled) removed from the participants list, table and details; collection status and amounts stay
 - [x] Split: on phones each person's share now shows under their name (before, only the net fitted)
 - [x] Tests: 458 pass; lint, Prettier and build clean
+
+## Invitations survive sign-up (2026-12-24)
+
+- [x] Cause: the confirmation email went to `localhost:3000`, the invitation in the address was lost, and the new account signed in to an empty All Events (account made, invitation still pending)
+- [x] Supabase Site URL and Redirect URLs set to the live address
+- [x] The opened invitation is remembered on the device; signing in, confirming the email or resetting a password leads back to it
+- [x] All Events: invitation card, and "Join with a link" when there are no events
+- [x] Checked in the browser with made-up people on a local stand-in (320, 390 and 1280 px): normal email link, email link that lost the address, plain sign-in, pasted message
+- [ ] Not checked: a real sign-up on the live site (needs a real inbox)
+
+## Participants table on phones (2026-12-24)
+
+- [x] Real columns instead of stacked blocks: Participant, Collected, Payment and the actions menu, with column lines and right-aligned amounts
+- [x] Phone number, email and invite link are in the person's details (tap the row); details now also show whether they've joined and their invite link
+- [x] The smallest phones (320 px) show the payment status under the amount; an event without a collection shows Role and status instead
+- [x] Checked in the browser at 320, 360, 390, 430, 768 and 1280 px: no sideways scroll, nothing cut off

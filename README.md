@@ -85,7 +85,7 @@ npm run dev                         # http://localhost:5173
 
 ## Supabase setup
 
-Done for the hosted project `gijnvvqovipsuhgasanq`: steps 1, 2 and 4a (2026-12-17). Step 5 wasn't needed because the project had no users yet. Step 3's Site URL and redirect URLs still have to be set in the dashboard. These steps are kept here for a new environment, such as production.
+Done for the hosted project `gijnvvqovipsuhgasanq`: steps 1, 2 and 4a (2026-12-17). Step 5 wasn't needed because the project had no users yet. Step 3's Site URL and redirect URLs were set to the live address on 2026-12-24 ([DEPLOYMENT.md](DEPLOYMENT.md)). These steps are kept here for a new environment, such as production.
 
 1. **Create a project** at [supabase.com](https://supabase.com) (or run one locally; see step 4b).
 2. **Frontend env**: in `.env.local`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Dashboard → Project Settings → API). Only the anon/publishable key goes here. **Never put the service-role key in a `VITE_` variable.** Restart `npm run dev` afterwards.
@@ -153,7 +153,7 @@ These are implemented as described and are easy to change:
   - Net balance sign convention: **positive = gets money back, negative = owes**, always shown with a "Gets back" / "Owes" label. Net = contributed − refunded by the fund + paid personally − share + confirmed payments sent − confirmed payments received. The spec's "+ refunds received" is written from the other side: a refund the fund pays a member reduces what they are still owed, so it is subtracted here. All nets add up to what the event fund holds (the fund is its own counterparty).
   - The Description field is shown only on older expenses that already have one (the spec's form has no description).
   - Payment source "Mixed" (the fund paid part, people the rest) is kept, because existing records use it; the totals split it by payment row, so Event fund + Personal payments = Total.
-  - Lists are tables at every size instead of the spec's cards (asked for on 2026-12-21). Each table drops its less important columns as **it** gets narrower (container queries, so it also fits beside the tablet sidebar and inside cards), and a cell carries those details instead. Participants keep the card list too, with a List / Table switch remembered on the device.
+  - Lists are tables at every size instead of the spec's cards (asked for on 2026-12-21). Each table drops its less important columns as **it** gets narrower (container queries, so it also fits beside the tablet sidebar and inside cards), and a cell carries those details instead. Participants keep the card list too, with a List / Table switch remembered on the device. On a phone the participants table keeps real columns (Participant, Collected, Payment, actions); contact and invite link are in the details, one tap away.
   - Filters sit behind a **Filters** button (with a count of the filters that are on and "Clear filters"); the search box stays in view. The landing page's status tabs stay visible.
   - Reports and Activity stay as pages, reached from the event menu ("⋯"), not from the main navigation.
 - **React Router 7**, not 8: v8 needs Node ≥ 22.22 and this machine has 22.13.1. Upgrade Node to move to v8.
@@ -288,6 +288,8 @@ Phase 3 decisions (the spec leaves these open; easy to change):
 | **From contacts** | Contact Picker (Method 1), shown only where the browser supports it (Chrome on Android over HTTPS). Only the picked contacts are read; they're shown for review and editing, with duplicates flagged, and nothing is saved until you confirm |
 | **Invite link** | Method 3: a link for one person, shown once with Copy, WhatsApp and the system share sheet. One live link per person; a new one replaces the old |
 | **Invitation** (`/invite/:token`) | Signed out: sign in or register, then back. Signed in: what the event is, who invited you and who you'll join as; then **Join event**. Expired, cancelled, used and already-a-member links each get their own explanation |
+
+**How an invited person gets in (2026-12-24).** Open the link → create an account (or sign in) → confirm the email → **Join event** → the event. Signing up alone gives no access: joining is what links the account to the person the organizer added. The opened invitation is remembered on that device for seven days (`eventsplit.pendingInvite`, `src/utils/pendingInvite.js`), so signing in from anywhere leads back to it, and All Events shows a "You're invited to …" card until they join or dismiss it. With no events, All Events also offers **Join with a link**, which takes a pasted link or the whole message.
 
 Who can do what (UI and server agree; the server decides):
 
@@ -724,7 +726,6 @@ Migration `20261217190000_preferences_and_notifications.sql` (15):
 
 Still needed from you (dashboard and accounts; DEPLOYMENT.md walks through them):
 - choose Netlify or Vercel and set the two `VITE_` variables;
-- set the Supabase Site URL and redirect URLs to your domain;
 - turn on leaked-password protection;
 - set up your own SMTP for auth emails;
 - check that backups fit your plan;

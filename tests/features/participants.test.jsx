@@ -174,20 +174,37 @@ describe('ParticipantsPage', () => {
     })
     openParticipants()
     const table = await screen.findByRole('table', { name: 'Current participants' })
-    const collection = (name) => {
-      const headers = within(table)
-        .getAllByRole('columnheader')
-        .map((h) => h.textContent)
-      return within(table).getByRole('button', { name }).closest('tr').cells[headers.indexOf('Collection')]
+    const headers = () => within(table).getAllByRole('columnheader')
+    const cell = (name, header) => {
+      const at = headers().findIndex((h) => h.textContent === header)
+      return within(table).getByRole('button', { name }).closest('tr').cells[at]
     }
-    await waitFor(() => expect(collection('Bob')).toHaveTextContent('Partial'))
-    expect(collection('Bob')).toHaveTextContent('₹1,000.00 of ₹4,000.00')
-    expect(collection(/^Test User/)).toHaveTextContent('Paid₹4,000.00 of ₹4,000.00')
-    expect(collection('Carol')).toHaveTextContent('Pending₹0.00 of ₹4,000.00')
-    // On a phone the same sits under the name, where the column is hidden.
-    expect(within(table).getByRole('button', { name: 'Bob' }).closest('td')).toHaveTextContent(
-      'Partial₹1,000.00 of ₹4,000.00',
-    )
+    await waitFor(() => expect(headers().map((h) => h.textContent)).toContain('Payment'))
+    expect(cell('Bob', 'Payment')).toHaveTextContent(/^Partial$/)
+    expect(cell('Bob', 'Collected')).toHaveTextContent(/^₹1,000.00 of ₹4,000.00/)
+    expect(cell(/^Test User/, 'Payment')).toHaveTextContent(/^Paid$/)
+    expect(cell(/^Test User/, 'Collected')).toHaveTextContent(/^₹4,000.00 of ₹4,000.00/)
+    expect(cell('Carol', 'Payment')).toHaveTextContent(/^Pending$/)
+    expect(cell('Carol', 'Collected')).toHaveTextContent(/^₹0.00 of ₹4,000.00/)
+    // Both are real columns on a phone too (from 320px of table); role and status waits for a wide one.
+    const shownFrom = (header) =>
+      headers()
+        .find((h) => h.textContent === header)
+        .className.match(/@(\w+):table-cell/)?.[1]
+    expect(['Participant', 'Collected', 'Payment', 'Role and status', 'Actions'].map(shownFrom)).toEqual([
+      undefined,
+      undefined,
+      'xs',
+      '2xl',
+      undefined,
+    ])
+    // The name cell says who hasn't joined instead; the invite link is in their details.
+    expect(cell('Priya', 'Participant')).toHaveTextContent('Not joined')
+    await userEvent.click(within(table).getByRole('button', { name: 'Priya' }))
+    const details = await screen.findByRole('dialog', { name: 'Priya' })
+    expect(details).toHaveTextContent('Not joined yet')
+    expect(details).toHaveTextContent('+91 98765 43210')
+    expect(details).toHaveTextContent(/invite link/i)
   })
 
   it('leaves shares and balances to the Split page: not in the list, the table or the details', async () => {

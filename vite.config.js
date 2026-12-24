@@ -91,6 +91,8 @@ export default defineConfig({
     strictPort: true,
   },
   test: {
+    // Long screen tests take about a second alone, but over 5 s on a busy computer.
+    testTimeout: 15_000,
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.js'],

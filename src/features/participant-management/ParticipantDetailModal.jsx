@@ -1,4 +1,4 @@
-import { Mail, Pencil, Phone, StickyNote } from 'lucide-react'
+import { Link2, Mail, Pencil, Phone, StickyNote } from 'lucide-react'
 import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
@@ -11,7 +11,7 @@ import { PAYMENT_METHOD_LABELS } from '@/features/settlement-management/settleme
 import { useMemberHistory } from '@/hooks/useCollection'
 import { formatDate } from '@/utils/dates'
 import { formatMoney } from '@/utils/money'
-import { personalPayments } from './memberRules'
+import { joinState, personalPayments } from './memberRules'
 
 function Figure({ label, children }) {
   return (
@@ -23,7 +23,8 @@ function Figure({ label, children }) {
 }
 
 /**
- * One participant (mobile-first spec §6): their details, collection status
+ * One participant (mobile-first spec §6): their details, whether they've
+ * joined (`note`: their invite link, for managers), collection status
  * and every collection payment (to themselves and to managers), total
  * contributed and personal expense payments. Their share and balance are on
  * the Split page only.
@@ -31,6 +32,7 @@ function Figure({ label, children }) {
 export function ParticipantDetailModal({
   eventId,
   member,
+  note,
   contribution,
   balance,
   expenses,
@@ -42,6 +44,7 @@ export function ParticipantDetailModal({
 }) {
   const history = useMemberHistory(eventId, member.id, { enabled: Boolean(contribution) && canSeeHistory })
   const money = (p) => formatMoney(p ?? 0, currency)
+  const state = joinState(member)
   const personal = personalPayments(expenses, member.id)
   const status = contribution ? COLLECTION_STATUS[collectionStatus(contribution)] : null
 
@@ -53,6 +56,7 @@ export function ParticipantDetailModal({
           <div className="min-w-0 flex-1 space-y-1 text-sm">
             <div className="flex flex-wrap gap-2">
               <StatusBadge kind="role" status={member.role} />
+              <Badge tone={state.tone}>{state.label}</Badge>
               {status && <Badge tone={status.tone}>Collection: {status.label}</Badge>}
             </div>
             {member.phone && (
@@ -65,6 +69,12 @@ export function ParticipantDetailModal({
               <p className="flex min-w-0 items-center gap-1.5 text-ink-muted">
                 <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-all">{member.email}</span>
+              </p>
+            )}
+            {note && (
+              <p className="flex items-center gap-1.5 text-ink-muted">
+                <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+                {note}
               </p>
             )}
             {member.notes && (

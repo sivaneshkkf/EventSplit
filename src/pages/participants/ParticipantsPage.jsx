@@ -24,6 +24,7 @@ import { ParticipantDetailModal } from '@/features/participant-management/Partic
 import {
   canEditMember,
   canManageMembers,
+  inviteNote,
   matchesMemberSearch,
   MEMBER_VIEW_KEY,
   MEMBER_VIEWS,
@@ -442,6 +443,7 @@ export default function ParticipantsPage() {
         <ParticipantDetailModal
           eventId={event.id}
           member={viewed}
+          note={inviteNote(viewed, manager)}
           contribution={contributions.get(viewed.id)}
           balance={balances.get(viewed.id)}
           expenses={expenses.data}
