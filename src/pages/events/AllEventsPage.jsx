@@ -58,11 +58,11 @@ export default function AllEventsPage() {
   return (
     <div className="min-h-dvh">
       <SkipLink />
-      <OfflineBanner />
-      <div className="mx-auto w-full max-w-6xl min-w-0 sm:px-4 sm:pt-4 lg:px-6 lg:pt-6">
+      <div className="mx-auto w-full max-w-6xl min-w-0 sm:px-4 sm:pt-[max(1rem,calc(var(--safe-top)+0.5rem))] lg:px-6 lg:pt-[max(1.5rem,calc(var(--safe-top)+0.5rem))]">
         <AllEventsHeader total={total} floatingCreate={tab === 'events' && total !== 0} />
         <AllEventsTabs value={tab} onChange={(next) => update({ tab: next, group: '' })} idPrefix={idPrefix} />
         <main id="main" className="@container px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-7 sm:pb-12">
+          <OfflineBanner className="mb-4 rounded-xl border" />
           <div
             key={tab}
             role="tabpanel"

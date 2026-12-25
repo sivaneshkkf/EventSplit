@@ -85,7 +85,7 @@ export function EventWorkspaceLayout() {
         data-print="hide"
         aria-label="Event navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-card transition-[width] duration-200 md:block',
+          'below-status-bar fixed inset-y-0 left-0 z-30 hidden border-r border-line bg-card transition-[width] duration-200 md:block',
           collapsed ? 'w-16' : 'w-64',
         )}
       >

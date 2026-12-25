@@ -146,8 +146,17 @@
   background-image: linear-gradient(135deg, var(--color-pale-sky), var(--color-pale-sky-deep));
 }
 
+/*
+ * The height of the phone's status bar where the page runs behind it (the
+ * installed app on an iPhone or iPad); 0 everywhere else.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
 @layer base {
   html {
+    scroll-padding-top: var(--safe-top);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
@@ -175,6 +184,68 @@
 }
 
 /*
+ * Behind the status bar. Its clock and battery are always white there, so a
+ * dark glass shade lies under them on every screen, whatever scrolls past.
+ * Where a photo or the mountain scene fills the top of a phone
+ * (data-top="photo"), the shade only fades in once the page is scrolled.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: var(--safe-top);
+  pointer-events: none;
+  background-color: rgb(30 37 45 / 0.92);
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    body::before {
+      background-color: rgb(30 37 45 / 0.62);
+      -webkit-backdrop-filter: blur(12px) brightness(0.45);
+      backdrop-filter: blur(12px) brightness(0.45);
+    }
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (width < 40rem) {
+    html:has([data-top='photo']) body::before {
+      opacity: 0;
+      animation: status-shade-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 3rem;
+    }
+  }
+}
+@keyframes status-shade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Phones and tablets: the app keeps its size. Fingers can scroll but not pinch
+ * or double-tap to zoom, and form text is 16px because iPhones zoom the whole
+ * page in when a field with smaller text is tapped. Unlayered, so it wins over
+ * the fields' own text size.
+ */
+@media (pointer: coarse) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+/*
  * On the dark storm gray surfaces a storm gray focus outline would vanish:
  * anything focused there gets a yellow one. Unlayered, so it wins over the
  * focus utilities on buttons.
@@ -189,6 +260,18 @@
 
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* For a white bar at the top of the screen: its content starts below the status bar, over a storm gray band. */
+@utility below-status-bar {
+  padding-top: var(--safe-top);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--safe-top);
+    background-color: var(--color-storm-gray);
+  }
 }
 
 /*

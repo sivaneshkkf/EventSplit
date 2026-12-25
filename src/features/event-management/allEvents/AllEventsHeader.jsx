@@ -18,7 +18,8 @@ function canParallax() {
  * clouds, a breathing sun, ridges that follow the pointer) under a storm gray
  * wash, with the title, the event count, Create Event, notifications and the
  * profile menu. On phones Create Event floats at the bottom right instead,
- * in reach of the thumb; `floatingCreate` says whether to show it there.
+ * in reach of the thumb; `floatingCreate` says whether to show it there. In
+ * the installed app on an iPhone the scene runs behind the status bar.
  *
  * The header isn't a stacking context: the scene stays under the tabs that
  * overlap it, and the profile menu opens over them.
@@ -44,7 +45,8 @@ export function AllEventsHeader({ total, floatingCreate = true }) {
       ref={ref}
       onPointerMove={follow}
       onPointerLeave={settle}
-      className="relative px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-14 text-white sm:px-7 sm:pt-8 sm:pb-16"
+      data-top="photo"
+      className="relative px-4 pt-[max(1.5rem,calc(var(--safe-top)+0.75rem))] pb-14 text-white sm:px-7 sm:pt-8 sm:pb-16"
     >
       <div className="absolute inset-0 isolate overflow-hidden bg-storm-gray-deep sm:rounded-3xl" aria-hidden="true">
         <div className="absolute inset-0 animate-ken-burns">

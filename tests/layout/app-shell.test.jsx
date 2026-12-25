@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -138,6 +139,16 @@ describe('EventWorkspaceLayout', () => {
     expect(within(bar).getByRole('link', { name: 'Split' })).toHaveAttribute('aria-current', 'page')
     // The yellow capsule slides under the fifth destination.
     expect(bar.querySelector('span[aria-hidden="true"]')).toHaveStyle({ transform: 'translateX(400%)' })
+  })
+
+  it('leaves room for the status bar where the installed app runs behind it', async () => {
+    expect(readFileSync('index.html', 'utf8')).toContain(
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+    )
+    asMember('participant')
+    renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/overview`] })
+    expect(await screen.findByRole('banner')).toHaveClass('below-status-bar')
+    expect(screen.getByRole('complementary', { name: 'Event navigation' })).toHaveClass('below-status-bar')
   })
 
   it('keeps a section active on its sub-pages, without a second title', async () => {

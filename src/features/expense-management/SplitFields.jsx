@@ -94,7 +94,9 @@ export function SplitFields({ values, register, setValue, errors, candidates, cu
                 </span>
               </label>
               {input && row.selected && (
-                <div className="flex w-24 shrink-0 items-center gap-1">
+                <div
+                  className={cn('flex shrink-0 items-center gap-1', values.splitType === 'custom' ? 'w-28' : 'w-24')}
+                >
                   <input
                     inputMode={input.inputMode}
                     placeholder={input.placeholder}
@@ -108,8 +110,12 @@ export function SplitFields({ values, register, setValue, errors, candidates, cu
                   {input.suffix && <span className="text-sm text-ink-muted">{input.suffix}</span>}
                 </div>
               )}
+              {/* With amounts, the share is what was just typed: phones leave it out for the name. */}
               <span
-                className="w-20 shrink-0 text-right text-sm font-medium text-ink tabular-nums sm:w-24"
+                className={cn(
+                  'w-20 shrink-0 text-right text-sm font-medium text-ink tabular-nums sm:w-24',
+                  values.splitType === 'custom' && 'max-sm:hidden',
+                )}
                 aria-label={`Share of ${nameOf(row.memberId)}`}
               >
                 {row.selected && shares[row.memberId] !== undefined ? money(shares[row.memberId]) : '—'}

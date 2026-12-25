@@ -21,7 +21,14 @@ export default function App() {
           <OfflineCache />
           <RouterProvider router={router} />
           <PwaUpdatePrompt />
-          <Toaster position="top-center" richColors closeButton toastOptions={{ className: 'font-sans' }} />
+          <Toaster
+            position="top-center"
+            offset={{ top: 'calc(var(--safe-top) + 24px)' }}
+            mobileOffset={{ top: 'calc(var(--safe-top) + 16px)' }}
+            richColors
+            closeButton
+            toastOptions={{ className: 'font-sans' }}
+          />
         </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>

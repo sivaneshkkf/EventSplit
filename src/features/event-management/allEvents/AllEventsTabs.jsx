@@ -26,7 +26,7 @@ export function AllEventsTabs({ value, onChange, idPrefix }) {
 
   return (
     // The strip beside the bar lets clicks through to the cards passing under it.
-    <div className="pointer-events-none sticky top-[max(0.75rem,env(safe-area-inset-top))] z-20 -mt-7 px-4 sm:px-7">
+    <div className="pointer-events-none sticky top-[calc(var(--safe-top)+0.75rem)] z-20 -mt-7 px-4 sm:px-7">
       <div
         ref={listRef}
         role="tablist"

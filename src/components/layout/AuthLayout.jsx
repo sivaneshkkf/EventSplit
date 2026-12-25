@@ -73,7 +73,7 @@ function PhotoCredit({ className }) {
  */
 export function AuthLayout() {
   return (
-    <div className="relative isolate grid min-h-dvh lg:grid-cols-2">
+    <div data-top="photo" className="relative isolate grid min-h-dvh lg:grid-cols-2">
       <PhotoBackdrop />
 
       <aside className="hidden text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
@@ -100,7 +100,7 @@ export function AuthLayout() {
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-col items-center px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 lg:py-10">
+      <main className="flex min-w-0 flex-col items-center px-4 pt-[max(2rem,calc(var(--safe-top)+1rem))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 lg:py-10">
         <div className="lg:hidden" data-surface="dark">
           <Link
             to="/login"
