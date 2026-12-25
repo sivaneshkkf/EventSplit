@@ -6,10 +6,11 @@ import { NAV_ITEM_STYLES } from './navStyles'
 /**
  * The event workspace's phone navigation: the five destinations in workflow
  * order (Overview, Members, Collections, Expenses, Split) in a rounded dark
- * glass bar that floats over the page, above the home indicator (safe area). A sun
- * yellow capsule marks the active one and slides to the next (it goes away on
- * the "⋯" menu's pages). Each target is 56px high; the active link also has a
- * bold label and aria-current.
+ * glass bar that floats over the page, above the home indicator (safe area),
+ * with a thin yellow outline and two lights running around it. A sun yellow
+ * capsule marks the active one and slides to the next (it goes away on the "⋯"
+ * menu's pages). Each target is 56px high; the active link also has a bold
+ * label and aria-current.
  */
 export function EventBottomNav({ eventId }) {
   const { pathname } = useLocation()
@@ -22,7 +23,11 @@ export function EventBottomNav({ eventId }) {
       aria-label="Event sections"
       className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 px-2 min-[360px]:px-3 md:hidden"
     >
-      <div data-surface="dark" className="glass-bar pointer-events-auto mx-auto max-w-md rounded-full p-1">
+      <div data-surface="dark" className="glass-bar pointer-events-auto relative mx-auto max-w-md rounded-full p-1">
+        <span aria-hidden="true" className="neon-chase neon-chase-glow" />
+        <span aria-hidden="true" className="neon-chase neon-chase-glow neon-chase-opposite" />
+        <span aria-hidden="true" className="neon-chase" />
+        <span aria-hidden="true" className="neon-chase neon-chase-opposite" />
         <div className="relative">
           <span
             aria-hidden="true"

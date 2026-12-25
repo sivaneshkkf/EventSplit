@@ -137,7 +137,10 @@ describe('EventWorkspaceLayout', () => {
     expect(await screen.findByText('split body')).toBeInTheDocument()
     expect(within(bar).getByRole('link', { name: 'Split' })).toHaveAttribute('aria-current', 'page')
     // The yellow capsule slides under the fifth destination.
-    expect(bar.querySelector('span[aria-hidden="true"]')).toHaveStyle({ transform: 'translateX(400%)' })
+    expect(bar.querySelector('.bg-sun-yellow')).toHaveStyle({ transform: 'translateX(400%)' })
+    // The two lights running around the bar, each with its glow, are decoration only.
+    const lights = [...bar.querySelectorAll('.neon-chase')]
+    expect(lights.map((light) => light.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true'])
   })
 
   it('keeps a section active on its sub-pages, without a second title', async () => {
