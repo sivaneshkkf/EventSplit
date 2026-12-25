@@ -133,6 +133,8 @@ const rowFor = (name) => within(list()).getByText(name).closest('li')
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
+  // Most tests read the card list; the page itself opens as a table.
+  window.localStorage.setItem('eventsplit.membersView', 'list')
   vi.mocked(listMembers).mockResolvedValue(ROSTER)
   vi.mocked(getCollection).mockResolvedValue({ settings: null, fund: null, members: [] })
   vi.mocked(listExpenses).mockResolvedValue([])
@@ -247,15 +249,12 @@ describe('ParticipantsPage', () => {
     expect(details).not.toHaveTextContent(splitAmounts)
   })
 
-  it('switches between the list and a table, and remembers the choice on this device', async () => {
+  it('opens as a table, switches to the list, and remembers the choice on this device', async () => {
     const user = userEvent.setup()
+    window.localStorage.clear()
     const first = openParticipants()
-    await screen.findByRole('list', { name: 'Current participants' })
-    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked()
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('radio', { name: 'Table' }))
-    const table = screen.getByRole('table', { name: 'Current participants' })
+    const table = await screen.findByRole('table', { name: 'Current participants' })
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
     expect(screen.queryByRole('list', { name: 'Current participants' })).not.toBeInTheDocument()
     expect(within(table).getAllByRole('row').slice(1)).toHaveLength(4)
     const headers = within(table)
@@ -265,18 +264,23 @@ describe('ParticipantsPage', () => {
     const priya = within(table).getByRole('button', { name: 'Priya' }).closest('tr')
     expect(within(priya).getAllByText('Not joined yet').length).toBeGreaterThan(0)
     expect(within(priya).getByText('+91 98765 43210')).toBeInTheDocument()
-    expect(window.localStorage.getItem('eventsplit.membersView')).toBe('table')
 
     // The same actions work from the table.
     await user.click(within(priya).getByRole('button', { name: 'Actions for Priya' }))
     await user.click(screen.getByRole('menuitem', { name: 'View details' }))
-    expect(await screen.findByRole('dialog', { name: 'Priya' })).toBeInTheDocument()
+    const details = await screen.findByRole('dialog', { name: 'Priya' })
+    await user.click(within(details).getAllByRole('button', { name: 'Close' })[0])
+
+    await user.click(screen.getByRole('radio', { name: 'List' }))
+    expect(list()).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('eventsplit.membersView')).toBe('list')
     first.unmount()
 
-    // Opening the page again keeps the table.
+    // Opening the page again keeps the list.
     openParticipants()
-    expect(await screen.findByRole('table', { name: 'Current participants' })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
+    expect(await screen.findByRole('list', { name: 'Current participants' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked()
   })
 
   it('searches the roster', async () => {

@@ -100,7 +100,8 @@ function DraftsCard({ drafts, nameOf, currency, online, onSync, syncing, onDisca
   )
 }
 
-const FILTER_DEFAULTS = { query: '', status: '', sort: 'name' }
+/** Whoever has paid the most comes first until another order is chosen. */
+const FILTER_DEFAULTS = { query: '', status: '', sort: 'received' }
 
 /**
  * Collections (mobile-first spec §7–§8): expected, received and pending at

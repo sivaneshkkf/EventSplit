@@ -91,13 +91,13 @@ const VIEW_OPTIONS = MEMBER_VIEWS.map(({ value, label }) => {
   }
 })
 
-/** List or table, remembered on this device. */
+/** A table unless this person chose the list; the choice is remembered on this device. */
 function useMemberView() {
   const [view, setView] = useState(() => {
     try {
-      return window.localStorage.getItem(MEMBER_VIEW_KEY) === 'table' ? 'table' : 'list'
+      return window.localStorage.getItem(MEMBER_VIEW_KEY) === 'list' ? 'list' : 'table'
     } catch {
-      return 'list'
+      return 'table'
     }
   })
   function change(next) {

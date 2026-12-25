@@ -169,7 +169,7 @@ export function inviteNote(member, isManager) {
   }
 }
 
-/** The Participants page shows people as a card list or a table; the choice is kept on this device. */
+/** The Participants page shows people as a table (the default) or a card list; the choice is kept on this device. */
 export const MEMBER_VIEWS = [
   { value: 'list', label: 'List' },
   { value: 'table', label: 'Table' },

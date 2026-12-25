@@ -208,6 +208,26 @@ describe('CollectionPage', () => {
     expect(getFundLedger).not.toHaveBeenCalled()
   })
 
+  it('lists whoever has paid the most first, until another order is chosen', async () => {
+    const user = userEvent.setup()
+    open()
+    const table = await screen.findByRole('table', { name: 'Participant collection' })
+    const names = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row.cells[0]).getByRole('button').textContent)
+    expect(names()).toEqual(['Arun', 'Siva (you)', 'Bala', 'Ajith', 'Anish', 'Kumar'])
+    // It is the normal order, so it doesn't count as a filter that is on.
+    const section = screen.getByRole('region', { name: 'Participants' })
+    await user.click(within(section).getByRole('button', { name: 'Filters' }))
+    const sort = within(section).getByRole('combobox', { name: 'Sort by' })
+    expect(sort).toHaveValue('received')
+    await user.selectOptions(sort, 'name')
+    expect(names()).toEqual(['Ajith', 'Anish', 'Arun', 'Bala', 'Kumar', 'Siva (you)'])
+    expect(within(section).getByRole('button', { name: 'Filters (1 on)' })).toBeInTheDocument()
+  })
+
   it('filters to the unpaid participants', async () => {
     const user = userEvent.setup()
     open()

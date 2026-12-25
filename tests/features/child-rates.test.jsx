@@ -118,7 +118,7 @@ const routes = [
 async function open(role) {
   vi.mocked(getMyMembership).mockResolvedValue(membership(role))
   renderRoutes(routes, { initialEntries: [`/events/${EVENT_ID}/participants`] })
-  return screen.findByRole('list', { name: 'Current participants' })
+  return screen.findByRole('table', { name: 'Current participants' })
 }
 async function editKavi() {
   await userEvent.click(screen.getByRole('button', { name: 'Kavi' }))

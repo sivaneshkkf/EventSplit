@@ -28,9 +28,9 @@ export const COLLECTION_FILTERS = [
 ]
 
 export const COLLECTION_SORTS = [
-  { value: 'name', label: 'Name' },
-  { value: 'pending', label: 'Most pending' },
   { value: 'received', label: 'Most received' },
+  { value: 'pending', label: 'Most pending' },
+  { value: 'name', label: 'Name' },
   { value: 'status', label: 'Status' },
 ]
 

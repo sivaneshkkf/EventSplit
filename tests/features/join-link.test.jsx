@@ -344,7 +344,7 @@ describe('the organizer', () => {
 
     vi.mocked(listJoinRequests).mockClear()
     openParticipants('participant')
-    expect(await screen.findByRole('list', { name: 'Current participants' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Current participants' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'One link for all' })).not.toBeInTheDocument()
     expect(listJoinRequests).not.toHaveBeenCalled()
   })
