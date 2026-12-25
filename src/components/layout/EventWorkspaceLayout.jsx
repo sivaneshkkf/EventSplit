@@ -51,7 +51,7 @@ function HeaderStart({ event, section }) {
 /**
  * The event workspace (/events/:eventId/*), mobile-first:
  *  - phones: a header (back to All Events, the event's name, the "⋯" event
- *    menu, notifications, profile) and a fixed bottom bar with the five
+ *    menu, notifications, profile) and a floating dark glass bar with the five
  *    destinations; the page leaves room for the bar and the safe area.
  *  - from `md`: the same five destinations in a collapsible sidebar.
  * Pages without a title of their own get one here; the overview draws its own.
@@ -104,7 +104,7 @@ export function EventWorkspaceLayout() {
         <main
           id="main"
           data-print="flat"
-          className="min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-12 lg:px-8"
+          className="min-w-0 flex-1 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-12 lg:px-8"
         >
           {/* Keyed by section, so switching sections fades the new one in. */}
           <div key={section?.key ?? pathname} className="mx-auto w-full max-w-5xl animate-page-in">

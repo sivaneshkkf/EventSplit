@@ -191,6 +191,30 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/*
+ * Dark frosted glass for a bar floating over the page: what scrolls behind it
+ * is blurred, dimmed and shows through, with a light rim and a sheen along the
+ * top. White text keeps at least 7:1 even over a white card. Nearly solid where
+ * blur isn't supported or the person asked for less transparency.
+ */
+@utility glass-bar {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background-color: rgb(30 37 45 / 0.96);
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 55%);
+  box-shadow:
+    0 0 0 1px rgb(30 37 45 / 0.25),
+    0 14px 34px -8px rgb(30 37 45 / 0.5),
+    0 3px 10px -3px rgb(30 37 45 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      background-color: rgb(30 37 45 / 0.62);
+      -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(0.45);
+      backdrop-filter: blur(16px) saturate(180%) brightness(0.45);
+    }
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {

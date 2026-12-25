@@ -136,6 +136,8 @@ describe('EventWorkspaceLayout', () => {
     await userEvent.click(within(bar).getByRole('link', { name: 'Split' }))
     expect(await screen.findByText('split body')).toBeInTheDocument()
     expect(within(bar).getByRole('link', { name: 'Split' })).toHaveAttribute('aria-current', 'page')
+    // The yellow capsule slides under the fifth destination.
+    expect(bar.querySelector('span[aria-hidden="true"]')).toHaveStyle({ transform: 'translateX(400%)' })
   })
 
   it('keeps a section active on its sub-pages, without a second title', async () => {

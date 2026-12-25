@@ -496,7 +496,7 @@ The request asked to follow an attached screenshot; no screenshot came with it, 
 
 ## Mobile-first simplification (2026-12-21)
 
-**Navigation.** The event workspace has five destinations in workflow order (`src/config/navigation.js` → `EVENT_NAV`): Overview, Participants ("Members" on the bar), Collections, Expenses, Split. Phones get a fixed bottom bar (`EventBottomNav`: 56 px targets, safe-area padding, `aria-current`) and a header with back to All Events, the event's name and a "⋯" menu (`EventMenu`: Edit event details and Event settings for the organizer, Reports and export, Activity history, All Events). From `md` the same five sit in the collapsible sidebar, with the menu pages under "More". The event id stays in every URL; older paths redirect (`LEGACY_EVENT_PATHS`).
+**Navigation.** The event workspace has five destinations in workflow order (`src/config/navigation.js` → `EVENT_NAV`): Overview, Participants ("Members" on the bar), Collections, Expenses, Split. Phones get a floating glass bar (`EventBottomNav`: 56 px targets, above the safe area, `aria-current`; since 2026-12-25 a rounded dark frosted capsule like Instagram's, with a yellow marker that slides to the active section and is hidden on the "⋯" pages) and a header with back to All Events, the event's name and a "⋯" menu (`EventMenu`: Edit event details and Event settings for the organizer, Reports and export, Activity history, All Events). From `md` the same five sit in the collapsible sidebar, with the menu pages under "More". The event id stays in every URL; older paths redirect (`LEGACY_EVENT_PATHS`).
 
 **Screens.**
 - Landing: four count cards, search by name or location, All / Upcoming / Active / Completed; event cards show type, location, dates, participants, status and cover, no money.
@@ -587,6 +587,8 @@ Replaces the navy and slate-blue palette above, at the owner's request (a three-
 - the logo dot
 
 Focus outlines are storm gray, and yellow on dark surfaces (`data-surface="dark"`).
+
+**Glass.** The phone's floating bar uses the `glass-bar` utility (`src/styles/index.css`): dark storm gray at 62% over a blurred, dimmed backdrop, with a light rim. Its labels are white (at least 7:1 even over a white card), and storm gray on the yellow marker. It is nearly solid (96%) where the browser can't blur or the person asked for reduced transparency.
 
 **Surfaces.** The landing welcome, event header and highlight cards use the storm gray gradient. Figure cards are tinted pale sky, with the accent tone in light yellow and the money colours as before. Icon circles and placeholders use pale sky.
 
