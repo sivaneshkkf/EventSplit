@@ -1,13 +1,12 @@
 import { CloudOff, RefreshCw } from 'lucide-react'
 import { useOfflineSync } from '@/hooks/useOfflineExpenses'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
-import { cn } from '@/utils/cn'
 
 /**
  * Offline status for the whole app (spec §16): what still works, and how
  * many expenses wait to sync. Also runs the sync itself.
  */
-export function OfflineBanner({ className }) {
+export function OfflineBanner() {
   const online = useOnlineStatus()
   const { pendingCount, syncing } = useOfflineSync()
   const waiting = pendingCount
@@ -20,7 +19,7 @@ export function OfflineBanner({ className }) {
     <div
       role="status"
       data-print="hide"
-      className={cn('border-b border-pending/30 bg-pending/10 px-4 py-2 text-sm text-ink sm:px-6 lg:px-8', className)}
+      className="border-b border-pending/30 bg-pending/10 px-4 py-2 text-sm text-ink sm:px-6 lg:px-8"
     >
       <p className="mx-auto flex max-w-7xl items-start gap-2">
         {online ? (

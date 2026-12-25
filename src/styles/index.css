@@ -146,17 +146,8 @@
   background-image: linear-gradient(135deg, var(--color-pale-sky), var(--color-pale-sky-deep));
 }
 
-/*
- * The height of the phone's status bar where the page runs behind it (the
- * installed app on an iPhone or iPad); 0 everywhere else.
- */
-:root {
-  --safe-top: env(safe-area-inset-top, 0px);
-}
-
 @layer base {
   html {
-    scroll-padding-top: var(--safe-top);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
@@ -180,51 +171,6 @@
     background: rgb(30 37 45 / 0.5);
     backdrop-filter: blur(2px);
     animation: var(--animate-fade-in);
-  }
-}
-
-/*
- * Behind the status bar. Its clock and battery are always white there, so a
- * dark glass shade lies under them on every screen, whatever scrolls past.
- * Where a photo or the mountain scene fills the top of a phone
- * (data-top="photo"), the shade only fades in once the page is scrolled.
- */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 40;
-  height: var(--safe-top);
-  pointer-events: none;
-  background-color: rgb(30 37 45 / 0.92);
-  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
-  mask-image: linear-gradient(to bottom, #000 75%, transparent);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media not (prefers-reduced-transparency: reduce) {
-    body::before {
-      background-color: rgb(30 37 45 / 0.62);
-      -webkit-backdrop-filter: blur(12px) brightness(0.45);
-      backdrop-filter: blur(12px) brightness(0.45);
-    }
-  }
-}
-@supports (animation-timeline: scroll()) {
-  @media (width < 40rem) {
-    html:has([data-top='photo']) body::before {
-      opacity: 0;
-      animation: status-shade-in linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 3rem;
-    }
-  }
-}
-@keyframes status-shade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -262,23 +208,12 @@ body::before {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* For a white bar at the top of the screen: its content starts below the status bar, over a storm gray band. */
-@utility below-status-bar {
-  padding-top: var(--safe-top);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: var(--safe-top);
-    background-color: var(--color-storm-gray);
-  }
-}
-
 /*
- * Dark frosted glass for a bar floating over the page: what scrolls behind it
- * is blurred, dimmed and shows through, with a light rim and a sheen along the
- * top. White text keeps at least 7:1 even over a white card. Nearly solid where
- * blur isn't supported or the person asked for less transparency.
+ * Dark see-through glass for a bar floating over the page: what scrolls behind
+ * it is dimmed and softly blurred, little enough that its shapes still show,
+ * with a light rim and a sheen along the top. White text keeps at least 5:1
+ * even over a white card. Nearly solid where blur isn't supported or the
+ * person asked for less transparency.
  */
 @utility glass-bar {
   border: 1px solid rgb(255 255 255 / 0.18);
@@ -291,9 +226,9 @@ body::before {
     inset 0 1px 0 rgb(255 255 255 / 0.22);
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     @media not (prefers-reduced-transparency: reduce) {
-      background-color: rgb(30 37 45 / 0.62);
-      -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(0.45);
-      backdrop-filter: blur(16px) saturate(180%) brightness(0.45);
+      background-color: rgb(30 37 45 / 0.36);
+      -webkit-backdrop-filter: blur(4px) saturate(180%) brightness(0.5);
+      backdrop-filter: blur(4px) saturate(180%) brightness(0.5);
     }
   }
 }

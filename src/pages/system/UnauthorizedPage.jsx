@@ -6,7 +6,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 export default function UnauthorizedPage() {
   usePageTitle('No access')
   return (
-    <div className="mx-auto max-w-xl px-4 pt-[calc(var(--safe-top)+2.5rem)] pb-10">
+    <div className="mx-auto max-w-xl px-4 py-10">
       <EmptyState
         icon={ShieldX}
         title="You don't have access to this page"
